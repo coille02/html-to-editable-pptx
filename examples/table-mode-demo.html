@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Table Mode Demo</title>
+  <style>
+    :root {
+      --slide-w: 1280px;
+      --slide-h: 720px;
+      --bg: #f8fafc;
+      --ink: #111827;
+      --muted: #64748b;
+      --line: #cbd5e1;
+      --head: #1e40af;
+      --good: #dcfce7;
+      --warn: #fef3c7;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      font-family: Aptos, Arial, sans-serif;
+      color: var(--ink);
+    }
+
+    .slide {
+      width: var(--slide-w);
+      height: var(--slide-h);
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+      padding: 70px 82px;
+      box-sizing: border-box;
+    }
+
+    h1 {
+      margin: 0 0 18px;
+      font-size: 44px;
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+
+    .deck-table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      background: white;
+      box-shadow: 0 18px 44px rgba(15, 23, 42, 0.12);
+      font-size: 22px;
+      line-height: 1.2;
+    }
+
+    .deck-table col:nth-child(1) { width: 21%; }
+    .deck-table col:nth-child(2) { width: 18%; }
+    .deck-table col:nth-child(3) { width: 25%; }
+    .deck-table col:nth-child(4) { width: 18%; }
+    .deck-table col:nth-child(5) { width: 18%; }
+
+    .deck-table th,
+    .deck-table td {
+      border: 2px solid var(--line);
+      padding: 14px 16px;
+      vertical-align: middle;
+      text-align: left;
+    }
+
+    .deck-table th {
+      background: var(--head);
+      color: white;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .deck-table td.metric {
+      font-weight: 700;
+      text-align: right;
+    }
+
+    .deck-table .group {
+      background: #dbeafe;
+      color: #1e3a8a;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .deck-table .good { background: var(--good); }
+    .deck-table .warn { background: var(--warn); }
+
+    @page {
+      size: 13.333333in 7.5in;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <section class="slide" data-pptx-slide aria-label="Table Mode Demo">
+    <h1 data-pptx-native="text">Editable Table Geometry Demo</h1>
+
+    <table class="deck-table" data-pptx-native="table">
+      <colgroup>
+        <col>
+        <col>
+        <col>
+        <col>
+        <col>
+      </colgroup>
+      <thead>
+        <tr>
+          <th rowspan="2">Market</th>
+          <th colspan="2">Pipeline</th>
+          <th colspan="2">Execution</th>
+        </tr>
+        <tr>
+          <th>Leads</th>
+          <th>Qualified</th>
+          <th>Win rate</th>
+          <th>Risk</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="group" rowspan="2">Enterprise</td>
+          <td class="metric good">1,240</td>
+          <td class="metric good">482</td>
+          <td class="metric">38.9%</td>
+          <td class="warn">Procurement delay</td>
+        </tr>
+        <tr>
+          <td class="metric">910</td>
+          <td class="metric good">390</td>
+          <td class="metric good">42.8%</td>
+          <td>Stable</td>
+        </tr>
+        <tr>
+          <td class="group">SMB</td>
+          <td class="metric">2,880</td>
+          <td class="metric">704</td>
+          <td class="metric">24.4%</td>
+          <td>Needs follow-up</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</body>
+</html>

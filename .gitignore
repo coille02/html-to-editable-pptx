@@ -1,0 +1,17 @@
+node_modules/
+dist/
+dist-*/
+style-benchmark/
+examples/kakaopay*.html
+
+*.zip
+*.pdf
+*.pptx
+*.manifest.json
+*-slides-png/
+*-hybrid-slides-png/
+
+.DS_Store
+Thumbs.db
+.env
+.env.*

@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ko" class="theme-light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Korean Hybrid Demo</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-hover: #f1f5f9;
+      --border: rgba(15, 23, 42, 0.1);
+      --text: #111827;
+      --text-secondary: #64748b;
+      --accent: #2563eb;
+      --accent-secondary: #7c3aed;
+      --positive: #059669;
+      --negative: #e11d48;
+      --warning: #d97706;
+      --slide-w: 1280px;
+      --slide-h: 720px;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Pretendard, 'Noto Sans KR', 'Malgun Gothic', Arial, sans-serif;
+    }
+    body { display: grid; place-items: center; gap: 24px; padding: 24px; }
+    .slide {
+      width: var(--slide-w);
+      height: var(--slide-h);
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 86% 12%, rgba(124, 58, 237, 0.18), transparent 34%),
+        radial-gradient(circle at 18% 82%, rgba(37, 99, 235, 0.18), transparent 32%),
+        linear-gradient(135deg, #ffffff 0%, #f8fafc 58%, #eef2ff 100%);
+      border: 1px solid var(--border);
+      box-shadow: 0 30px 80px rgba(15, 23, 42, 0.12);
+    }
+    .slide::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 23, 42, 0.05) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: linear-gradient(to bottom, black, transparent 88%);
+      pointer-events: none;
+    }
+    h1, h2, h3, p { margin: 0; }
+    [data-pptx-line] { display: block; }
+    .eyebrow {
+      position: absolute;
+      left: 80px;
+      top: 72px;
+      color: var(--accent);
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .title {
+      position: absolute;
+      left: 80px;
+      top: 128px;
+      width: 720px;
+      font-size: 64px;
+      line-height: 1.08;
+      letter-spacing: -0.045em;
+      font-weight: 850;
+    }
+    .subtitle {
+      position: absolute;
+      left: 84px;
+      top: 300px;
+      width: 620px;
+      font-size: 24px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      letter-spacing: -0.02em;
+    }
+    .hero-card {
+      position: absolute;
+      right: 72px;
+      top: 98px;
+      width: 390px;
+      height: 470px;
+      border-radius: 32px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(15, 23, 42, 0.09);
+      box-shadow: 0 28px 80px rgba(37, 99, 235, 0.18);
+      backdrop-filter: blur(20px);
+    }
+    .hero-card img {
+      position: absolute;
+      left: 24px;
+      top: 26px;
+      width: 342px;
+      height: 176px;
+      border-radius: 22px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+    .metric {
+      position: absolute;
+      width: 154px;
+      height: 112px;
+      border-radius: 22px;
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+    }
+    .metric strong {
+      position: absolute;
+      left: 18px;
+      top: 18px;
+      font-size: 34px;
+      line-height: 1;
+      font-weight: 850;
+      letter-spacing: -0.05em;
+    }
+    .metric span {
+      position: absolute;
+      left: 20px;
+      bottom: 18px;
+      font-size: 15px;
+      color: var(--text-secondary);
+      font-weight: 650;
+    }
+    .m1 { left: 26px; bottom: 138px; }
+    .m2 { right: 26px; bottom: 138px; }
+    .m3 { left: 26px; bottom: 22px; width: 338px; height: 94px; }
+    .m3 strong { font-size: 30px; }
+    .cta {
+      position: absolute;
+      left: 82px;
+      bottom: 74px;
+      width: 260px;
+      height: 56px;
+      border-radius: 18px;
+      background: #111827;
+      color: #ffffff;
+      font-size: 18px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 16px 36px rgba(17, 24, 39, 0.2);
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: 500px 1fr;
+      gap: 64px;
+      position: absolute;
+      left: 80px;
+      top: 118px;
+      right: 80px;
+      bottom: 72px;
+    }
+    .slide-title {
+      font-size: 54px;
+      line-height: 1.08;
+      letter-spacing: -0.04em;
+      font-weight: 850;
+    }
+    .body-copy {
+      margin-top: 28px;
+      width: 470px;
+      font-size: 22px;
+      line-height: 1.56;
+      color: var(--text-secondary);
+      letter-spacing: -0.02em;
+    }
+    .chart-panel {
+      position: relative;
+      height: 410px;
+      border-radius: 30px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 70px rgba(15, 23, 42, 0.1);
+      padding: 34px;
+    }
+    .chart-title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .bar-chart {
+      position: absolute;
+      left: 52px;
+      right: 52px;
+      bottom: 44px;
+      height: 270px;
+      display: flex;
+      align-items: end;
+      gap: 26px;
+      border-bottom: 1px solid var(--border);
+    }
+    .bar {
+      flex: 1;
+      border-radius: 16px 16px 0 0;
+      background: linear-gradient(180deg, var(--accent), var(--accent-secondary));
+      position: relative;
+    }
+    .bar::after {
+      content: attr(data-label);
+      position: absolute;
+      left: 50%;
+      bottom: -32px;
+      transform: translateX(-50%);
+      color: var(--text-secondary);
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .bar:nth-child(1) { height: 38%; }
+    .bar:nth-child(2) { height: 56%; }
+    .bar:nth-child(3) { height: 74%; }
+    .bar:nth-child(4) { height: 92%; }
+    .pill-list {
+      position: absolute;
+      left: 80px;
+      bottom: 68px;
+      display: flex;
+      gap: 14px;
+    }
+    .pill {
+      width: 164px;
+      height: 48px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: var(--accent);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+    }
+    @page { size: 13.333333in 7.5in; margin: 0; }
+    @media print {
+      body { display: block; padding: 0; }
+      .slide { width: 13.333333in !important; height: 7.5in !important; break-after: page; page-break-after: always; border: none; box-shadow: none; }
+      .slide:last-child { break-after: auto; page-break-after: auto; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="slide" data-pptx-slide aria-label="Title slide">
+      <div class="eyebrow" data-pptx-native="text">HYBRID EXPORT</div>
+      <h1 class="title" data-pptx-native="text" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
+        <span data-pptx-line>CSS 디자인은 그대로</span>
+        <span data-pptx-line>PowerPoint에서는 수정 가능</span>
+      </h1>
+      <p class="subtitle" data-pptx-native="text" data-pptx-margin-pt="0">
+        배경·그리드·글로우는 이미지로 보존하고, 핵심 텍스트와 카드, 이미지, 차트는 네이티브 객체로 다시 올립니다.
+      </p>
+
+      <div class="hero-card" data-pptx-native="shape">
+        <img src="./assets/product-ui.png" alt="제품 대시보드 이미지" data-pptx-native="image">
+        <div class="metric m1" data-pptx-native="shape">
+          <strong data-pptx-native="text">+42%</strong>
+          <span data-pptx-native="text">전환율</span>
+        </div>
+        <div class="metric m2" data-pptx-native="shape">
+          <strong data-pptx-native="text">3.1x</strong>
+          <span data-pptx-native="text">속도 개선</span>
+        </div>
+        <div class="metric m3" data-pptx-native="shape">
+          <strong data-pptx-native="text">DOMRect 기반 좌표</strong>
+          <span data-pptx-native="text">브라우저 렌더 결과를 그대로 사용</span>
+        </div>
+      </div>
+      <div class="cta" data-pptx-native="shape text" data-pptx-margin-pt="0">하이브리드 PPTX 생성</div>
+    </section>
+
+    <section class="slide" data-pptx-slide aria-label="Native chart slide">
+      <div class="two-col">
+        <div>
+          <h2 class="slide-title" data-pptx-native="text" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
+            <span data-pptx-line>디자인은 CSS,</span>
+            <span data-pptx-line>수정은 PPTX 네이티브</span>
+          </h2>
+          <p class="body-copy" data-pptx-native="text" data-pptx-margin-pt="0">
+            자동 줄바꿈이 중요한 긴 문장은 raster로 남기거나, 명시적 줄 단위로 분리하면 PowerPoint에서 위치 오차를 줄일 수 있습니다.
+          </p>
+        </div>
+        <div class="chart-panel" data-pptx-native="shape">
+          <h3 class="chart-title" data-pptx-native="text">분기별 전환 지표</h3>
+          <div class="bar-chart" data-pptx-native="chart" data-pptx-chart='{"type":"bar","labels":["Q1","Q2","Q3","Q4"],"series":[{"name":"Conversion","values":[38,56,74,92]}],"title":"분기별 전환 지표","showLegend":false,"showValue":true}'>
+            <div class="bar" data-label="Q1"></div>
+            <div class="bar" data-label="Q2"></div>
+            <div class="bar" data-label="Q3"></div>
+            <div class="bar" data-label="Q4"></div>
+          </div>
+        </div>
+      </div>
+      <div class="pill-list">
+        <div class="pill" data-pptx-native="shape text" data-pptx-margin-pt="0">TEXT</div>
+        <div class="pill" data-pptx-native="shape text" data-pptx-margin-pt="0">SHAPE</div>
+        <div class="pill" data-pptx-native="shape text" data-pptx-margin-pt="0">CHART</div>
+        <div class="pill" data-pptx-native="shape text" data-pptx-margin-pt="0">IMAGE</div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

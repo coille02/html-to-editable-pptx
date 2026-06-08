@@ -1,0 +1,21 @@
+{
+  "name": "html-to-editable-pptx",
+  "version": "0.2.0",
+  "type": "module",
+  "description": "Standalone Codex skill and exporter for HTML/CSS slides to PDF and hybrid editable PPTX.",
+  "license": "MIT",
+  "author": "coille02",
+  "scripts": {
+    "export": "node scripts/export-html-editable-deck.mjs",
+    "export:hybrid": "node scripts/export-html-editable-deck.mjs examples/korean-hybrid-demo.html dist --mode=hybrid --theme=light",
+    "export:table-native": "node scripts/export-html-editable-deck.mjs examples/table-mode-demo.html dist-table-native --mode=hybrid --table-mode=native --theme=light",
+    "export:table-boxy": "node scripts/export-html-editable-deck.mjs examples/table-mode-demo.html dist-table-boxy --mode=hybrid --table-mode=boxy --theme=light",
+    "export:image": "node scripts/export-html-editable-deck.mjs examples/korean-hybrid-demo.html dist --mode=image --theme=light",
+    "export:native": "node scripts/export-html-editable-deck.mjs examples/korean-hybrid-demo.html dist --mode=native --theme=light"
+  },
+  "dependencies": {
+    "playwright": ">=1.40.0",
+    "pptxgenjs": ">=3.12.0"
+  },
+  "devDependencies": {}
+}

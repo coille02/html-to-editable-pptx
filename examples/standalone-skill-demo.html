@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ko" class="theme-light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Standalone HTML to Editable PPTX Demo</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-hover: #eef4f8;
+      --border: rgba(23, 32, 51, 0.12);
+      --text: #172033;
+      --text-secondary: #5b687c;
+      --accent: #0f8f8c;
+      --accent-secondary: #2f63d7;
+      --positive: #1f9d64;
+      --negative: #d64b6a;
+      --warning: #d28a19;
+      --surface-soft: #eef4f8;
+      --ink: #172033;
+      --muted: #5b687c;
+      --line: rgba(23, 32, 51, 0.12);
+      --teal: #0f8f8c;
+      --blue: #2f63d7;
+      --green: #1f9d64;
+      --rose: #d64b6a;
+      --amber: #d28a19;
+      --slide-w: 1280px;
+      --slide-h: 720px;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", Arial, sans-serif;
+    }
+    body {
+      display: grid;
+      place-items: center;
+      gap: 28px;
+      padding: 28px;
+    }
+    h1, h2, h3, p { margin: 0; }
+    [data-pptx-line] { display: block; }
+    .slide {
+      width: var(--slide-w);
+      height: var(--slide-h);
+      position: relative;
+      overflow: hidden;
+      background:
+        linear-gradient(90deg, rgba(47, 99, 215, 0.06) 1px, transparent 1px),
+        linear-gradient(rgba(15, 143, 140, 0.06) 1px, transparent 1px),
+        linear-gradient(135deg, #ffffff 0%, #f8fbff 48%, #eef7f4 100%);
+      background-size: 40px 40px, 40px 40px, auto;
+      border: 1px solid var(--line);
+    }
+    .slide::after {
+      content: "";
+      position: absolute;
+      inset: auto -120px -180px auto;
+      width: 430px;
+      height: 430px;
+      background: radial-gradient(circle, rgba(15, 143, 140, 0.16), transparent 66%);
+      pointer-events: none;
+    }
+    .kicker {
+      position: absolute;
+      left: 72px;
+      top: 62px;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--teal);
+      text-transform: uppercase;
+    }
+    .slide-title {
+      position: absolute;
+      left: 72px;
+      top: 104px;
+      width: 760px;
+      font-size: 54px;
+      line-height: 1.12;
+      font-weight: 850;
+      letter-spacing: 0;
+    }
+    .lead {
+      position: absolute;
+      left: 76px;
+      top: 252px;
+      width: 610px;
+      font-size: 23px;
+      line-height: 1.58;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .badge-row {
+      position: absolute;
+      left: 72px;
+      bottom: 68px;
+      display: flex;
+      gap: 14px;
+    }
+    .badge {
+      height: 44px;
+      min-width: 132px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--blue);
+      font-size: 15px;
+      font-weight: 800;
+      box-shadow: 0 14px 36px rgba(23, 32, 51, 0.08);
+    }
+    .hero-panel {
+      position: absolute;
+      right: 78px;
+      top: 86px;
+      width: 390px;
+      height: 520px;
+      background: rgba(255,255,255,0.88);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 30px 72px rgba(47, 99, 215, 0.18);
+    }
+    .panel-head {
+      position: absolute;
+      left: 28px;
+      top: 28px;
+      right: 28px;
+      height: 74px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--ink), #2b3a56);
+    }
+    .panel-head span {
+      position: absolute;
+      left: 22px;
+      top: 21px;
+      color: #ffffff;
+      font-size: 20px;
+      font-weight: 800;
+    }
+    .metric {
+      position: absolute;
+      left: 28px;
+      width: 160px;
+      height: 112px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 16px 36px rgba(23, 32, 51, 0.08);
+    }
+    .metric strong {
+      position: absolute;
+      left: 20px;
+      top: 22px;
+      font-size: 34px;
+      line-height: 1;
+      font-weight: 850;
+      color: var(--ink);
+    }
+    .metric span {
+      position: absolute;
+      left: 20px;
+      top: 68px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .m1 { top: 136px; }
+    .m2 { top: 136px; left: 202px; }
+    .m3 { top: 270px; width: 334px; height: 120px; }
+    .m3 strong { color: var(--teal); }
+    .m3 span { width: 260px; line-height: 1.35; }
+    .mini-bars {
+      position: absolute;
+      left: 32px;
+      right: 32px;
+      bottom: 34px;
+      height: 74px;
+      display: flex;
+      align-items: end;
+      gap: 12px;
+      border-bottom: 2px solid rgba(23, 32, 51, 0.14);
+    }
+    .mini-bars i {
+      flex: 1;
+      display: block;
+      border-radius: 6px 6px 0 0;
+      background: var(--teal);
+    }
+    .mini-bars i:nth-child(2) { height: 50%; background: var(--blue); }
+    .mini-bars i:nth-child(1) { height: 38%; }
+    .mini-bars i:nth-child(3) { height: 62%; }
+    .mini-bars i:nth-child(4) { height: 86%; background: var(--green); }
+
+    .section-title {
+      position: absolute;
+      left: 72px;
+      top: 62px;
+      width: 760px;
+      font-size: 42px;
+      line-height: 1.18;
+      font-weight: 850;
+    }
+    .section-copy {
+      position: absolute;
+      left: 76px;
+      top: 160px;
+      width: 540px;
+      font-size: 20px;
+      line-height: 1.55;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .pipeline {
+      position: absolute;
+      left: 72px;
+      right: 72px;
+      top: 304px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+    }
+    .step-card {
+      height: 204px;
+      background: rgba(255,255,255,0.92);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 18px 44px rgba(23, 32, 51, 0.08);
+      position: relative;
+      padding: 28px;
+    }
+    .step-card b {
+      display: block;
+      color: var(--blue);
+      font-size: 18px;
+      margin-bottom: 22px;
+    }
+    .step-card strong {
+      display: block;
+      font-size: 26px;
+      line-height: 1.2;
+      margin-bottom: 14px;
+    }
+    .step-card span {
+      display: block;
+      font-size: 16px;
+      line-height: 1.45;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .callout {
+      position: absolute;
+      right: 76px;
+      top: 78px;
+      width: 350px;
+      height: 168px;
+      background: var(--ink);
+      color: #fff;
+      border-radius: 8px;
+      padding: 30px;
+      box-shadow: 0 22px 54px rgba(23, 32, 51, 0.22);
+    }
+    .callout h3 {
+      font-size: 22px;
+      line-height: 1.25;
+      margin-bottom: 14px;
+    }
+    .callout p {
+      font-size: 16px;
+      line-height: 1.45;
+      color: rgba(255,255,255,0.72);
+    }
+
+    .split {
+      position: absolute;
+      left: 72px;
+      right: 72px;
+      top: 248px;
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 28px;
+    }
+    .strategy-card {
+      height: 404px;
+      background: rgba(255,255,255,0.92);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 34px;
+      box-shadow: 0 18px 44px rgba(23, 32, 51, 0.08);
+    }
+    .strategy-card h3 {
+      font-size: 28px;
+      margin-bottom: 22px;
+    }
+    .strategy-card p {
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1.55;
+      margin-bottom: 22px;
+      font-weight: 500;
+    }
+    .rule {
+      height: 54px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border-top: 1px solid var(--line);
+      color: var(--ink);
+      font-size: 17px;
+      font-weight: 750;
+    }
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--teal);
+    }
+    .chart-box {
+      height: 404px;
+      background: rgba(255,255,255,0.92);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 30px;
+      box-shadow: 0 18px 44px rgba(23, 32, 51, 0.08);
+      position: relative;
+    }
+    .chart-box h3 {
+      font-size: 24px;
+      margin-bottom: 18px;
+    }
+    .bar-chart {
+      position: absolute;
+      left: 34px;
+      right: 34px;
+      bottom: 58px;
+      height: 245px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      align-items: end;
+      border-left: 2px solid rgba(23, 32, 51, 0.12);
+      border-bottom: 2px solid rgba(23, 32, 51, 0.12);
+      padding-left: 18px;
+    }
+    .bar {
+      position: relative;
+      border-radius: 8px 8px 0 0;
+      background: linear-gradient(180deg, var(--teal), var(--blue));
+    }
+    .bar span {
+      position: absolute;
+      top: -32px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 15px;
+      color: var(--ink);
+      font-weight: 850;
+    }
+    .bar small {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -32px;
+      text-align: center;
+      font-size: 14px;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .check-table {
+      position: absolute;
+      left: 72px;
+      top: 252px;
+      width: 735px;
+      border-collapse: collapse;
+      background: rgba(255,255,255,0.94);
+      box-shadow: 0 18px 44px rgba(23, 32, 51, 0.08);
+    }
+    .check-table th,
+    .check-table td {
+      border: 1px solid rgba(23, 32, 51, 0.16);
+      padding: 18px 20px;
+      text-align: center;
+      vertical-align: middle;
+      font-size: 18px;
+      line-height: 1.35;
+    }
+    .check-table th {
+      background: var(--ink);
+      color: #ffffff;
+      font-weight: 850;
+    }
+    .check-table td {
+      color: var(--muted);
+      font-weight: 650;
+    }
+    .final-panel {
+      position: absolute;
+      right: 72px;
+      top: 252px;
+      width: 360px;
+      height: 376px;
+      background: linear-gradient(135deg, var(--teal), var(--blue));
+      color: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 24px 58px rgba(47, 99, 215, 0.22);
+      padding: 34px;
+    }
+    .final-panel h3 {
+      font-size: 30px;
+      line-height: 1.22;
+      margin-bottom: 22px;
+    }
+    .final-panel p {
+      font-size: 18px;
+      line-height: 1.52;
+      color: rgba(255,255,255,0.82);
+      font-weight: 600;
+    }
+    .big-number {
+      position: absolute;
+      left: 34px;
+      bottom: 34px;
+      font-size: 72px;
+      line-height: 1;
+      font-weight: 900;
+      color: #ffffff;
+    }
+    @page {
+      size: 13.333333in 7.5in;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <section class="slide" data-pptx-slide aria-label="Title">
+    <div class="kicker" data-pptx-native="text">Standalone Skill Demo</div>
+    <h1 class="slide-title" data-pptx-native="text" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
+      <span data-pptx-line>HTML/CSS 디자인을</span>
+      <span data-pptx-line>PDF와 PPTX로 변환</span>
+    </h1>
+    <p class="lead" data-pptx-native="text" data-pptx-margin-pt="0">
+      Visualize 스킬 없이도 CSS로 만든 슬라이드를 Chromium으로 렌더링하고, 핵심 텍스트와 도형은 PowerPoint에서 편집 가능하게 유지합니다.
+    </p>
+    <div class="badge-row">
+      <div class="badge" data-pptx-native="shape text" data-pptx-margin-pt="0">CSS 원본</div>
+      <div class="badge" data-pptx-native="shape text" data-pptx-margin-pt="0">PDF 출력</div>
+      <div class="badge" data-pptx-native="shape text" data-pptx-margin-pt="0">PPTX 편집</div>
+    </div>
+    <div class="hero-panel">
+      <div class="panel-head">
+        <span data-pptx-native="text">Hybrid Export</span>
+      </div>
+      <div class="metric m1" data-pptx-native="shape">
+        <strong data-pptx-native="text">4</strong>
+        <span data-pptx-native="text">데모 슬라이드</span>
+      </div>
+      <div class="metric m2" data-pptx-native="shape">
+        <strong data-pptx-native="text">3</strong>
+        <span data-pptx-native="text">출력 모드</span>
+      </div>
+      <div class="metric m3" data-pptx-native="shape">
+        <strong data-pptx-native="text">DOMRect</strong>
+        <span data-pptx-native="text">브라우저 좌표를 PPTX 좌표로 변환</span>
+      </div>
+      <div class="mini-bars"><i></i><i></i><i></i><i></i></div>
+    </div>
+  </section>
+
+  <section class="slide" data-pptx-slide aria-label="Pipeline">
+    <h2 class="section-title" data-pptx-native="text" data-pptx-margin-pt="0">단독 변환 파이프라인</h2>
+    <p class="section-copy" data-pptx-native="text" data-pptx-margin-pt="0">
+      스킬은 HTML 작성 규칙과 exporter를 자체 포함합니다. 외부 Visualize 플러그인 없이도 같은 흐름으로 산출물을 만들 수 있습니다.
+    </p>
+    <div class="callout" data-pptx-native="shape">
+      <h3 data-pptx-native="text">핵심 원칙</h3>
+      <p data-pptx-native="text">CSS를 디자인 원본으로 두고 Chromium 렌더 결과를 신뢰합니다.</p>
+    </div>
+    <div class="pipeline">
+      <div class="step-card" data-pptx-native="shape">
+        <b data-pptx-native="text">01</b>
+        <strong data-pptx-native="text">HTML 작성</strong>
+        <span data-pptx-native="text">1280x720 고정 슬라이드와 CSS 디자인을 구성합니다.</span>
+      </div>
+      <div class="step-card" data-pptx-native="shape">
+        <b data-pptx-native="text">02</b>
+        <strong data-pptx-native="text">Native 표시</strong>
+        <span data-pptx-native="text">편집할 텍스트, 카드, 차트, 표에 속성을 붙입니다.</span>
+      </div>
+      <div class="step-card" data-pptx-native="shape">
+        <b data-pptx-native="text">03</b>
+        <strong data-pptx-native="text">Chromium 렌더</strong>
+        <span data-pptx-native="text">브라우저가 실제 CSS 레이아웃과 좌표를 계산합니다.</span>
+      </div>
+      <div class="step-card" data-pptx-native="shape">
+        <b data-pptx-native="text">04</b>
+        <strong data-pptx-native="text">PDF/PPTX 출력</strong>
+        <span data-pptx-native="text">PDF와 hybrid editable PPTX를 동시에 생성합니다.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-pptx-slide aria-label="Hybrid Strategy">
+    <h2 class="section-title" data-pptx-native="text" data-pptx-margin-pt="0">Hybrid 모드가 맞는 이유</h2>
+    <p class="section-copy" data-pptx-native="text" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
+      <span data-pptx-line>CSS 재현과 PPTX 편집성을 함께 얻기 위해</span>
+      <span data-pptx-line>배경과 편집 레이어를 분리합니다.</span>
+    </p>
+    <div class="split">
+      <div class="strategy-card" data-pptx-native="shape">
+        <h3 data-pptx-native="text">분리 전략</h3>
+        <p data-pptx-native="text">복잡한 그라디언트, 그림자, 배경 질감은 raster 배경으로 보존합니다.</p>
+        <div class="rule"><i class="dot"></i><span data-pptx-native="text">제목과 지표는 editable text</span></div>
+        <div class="rule"><i class="dot"></i><span data-pptx-native="text">카드와 패널은 editable shape</span></div>
+        <div class="rule"><i class="dot"></i><span data-pptx-native="text">데이터는 editable chart/table</span></div>
+      </div>
+      <div class="chart-box" data-pptx-native="shape">
+        <h3 data-pptx-native="text">편집 가능 요소 수</h3>
+        <div class="bar-chart"
+          data-pptx-native="chart"
+          data-pptx-chart='{"type":"bar","labels":["Text","Shape","Chart","Table"],"series":[{"name":"Native objects","values":[28,15,1,1]}],"title":"편집 가능 요소 수","showLegend":false,"showValue":true}'>
+          <div class="bar" style="height: 84%;"><span>28</span><small>Text</small></div>
+          <div class="bar" style="height: 56%;"><span>15</span><small>Shape</small></div>
+          <div class="bar" style="height: 28%;"><span>1</span><small>Chart</small></div>
+          <div class="bar" style="height: 28%;"><span>1</span><small>Table</small></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-pptx-slide aria-label="Outputs">
+    <h2 class="section-title" data-pptx-native="text" data-pptx-margin-pt="0">생성 산출물 체크</h2>
+    <p class="section-copy" data-pptx-native="text" data-pptx-margin-pt="0">
+      exporter 실행 후 PDF, PPTX, manifest, slide PNG가 함께 생성됩니다. manifest는 좌표와 경고를 추적하는 진단 파일입니다.
+    </p>
+    <table class="check-table" data-pptx-native="table">
+      <tr>
+        <th>산출물</th>
+        <th>역할</th>
+        <th>확인 포인트</th>
+      </tr>
+      <tr>
+        <td>PDF</td>
+        <td>Chromium print 결과</td>
+        <td>CSS 디자인 보존</td>
+      </tr>
+      <tr>
+        <td>Hybrid PPTX</td>
+        <td>배경 이미지와 native overlay</td>
+        <td>주요 텍스트 편집 가능</td>
+      </tr>
+      <tr>
+        <td>Manifest</td>
+        <td>DOMRect 좌표 기록</td>
+        <td>경고와 요소 개수 확인</td>
+      </tr>
+    </table>
+    <div class="final-panel">
+      <h3 data-pptx-native="text">완료 기준</h3>
+      <p data-pptx-native="text">PDF가 열리고, PPTX에서 제목과 표, 카드 텍스트를 직접 선택해 수정할 수 있으면 스킬이 실제 흐름을 통과한 것입니다.</p>
+      <div class="big-number" data-pptx-native="text">OK</div>
+    </div>
+  </section>
+</body>
+</html>

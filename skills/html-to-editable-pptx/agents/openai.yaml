@@ -1,0 +1,3 @@
+display_name: HTML to Editable PPTX
+short_description: Export CSS-designed HTML slides to PDF and hybrid editable PPTX.
+default_prompt: Create a standalone HTML/CSS slide deck and export it to PDF and editable PPTX.

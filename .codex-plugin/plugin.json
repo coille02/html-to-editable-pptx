@@ -1,0 +1,10 @@
+{
+  "name": "html-to-editable-pptx",
+  "description": "Create standalone HTML/CSS slide decks and export them to PDF plus hybrid editable PPTX with Chromium rendering and PptxGenJS native overlays.",
+  "version": "0.2.0",
+  "author": {
+    "name": "coille02"
+  },
+  "license": "MIT",
+  "keywords": ["html", "pptx", "pdf", "slides", "editable", "css", "export"]
+}
