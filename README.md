@@ -101,6 +101,8 @@ Run the Korean demo:
 npm run export:hybrid
 ```
 
+`export:hybrid` uses the default deliverable policy: `--mode=hybrid --fallback=balanced --preview-safe=true --theme=light`.
+
 Expected outputs:
 
 ```text
@@ -126,10 +128,13 @@ node scripts/export-html-editable-deck.mjs deck.html dist --mode=image --theme=l
 node scripts/export-html-editable-deck.mjs deck.html dist --mode=native --theme=light
 
 # Table geometry priority
-node scripts/export-html-editable-deck.mjs deck.html dist --mode=hybrid --table-mode=boxy --theme=light
+node scripts/export-html-editable-deck.mjs deck.html dist --mode=hybrid --fallback=balanced --preview-safe=true --table-mode=boxy --theme=light
+
+# Native chart/table editability priority in a compatible desktop viewer
+node scripts/export-html-editable-deck.mjs deck.html dist --mode=hybrid --fallback=balanced --theme=light
 
 # Keep native objects visible in the raster background, useful only for broken previewers
-node scripts/export-html-editable-deck.mjs deck.html dist --mode=hybrid --bg-native=keep --theme=light
+node scripts/export-html-editable-deck.mjs deck.html dist --mode=hybrid --fallback=balanced --preview-safe=true --bg-native=keep --theme=light
 ```
 
 ## QA before export
@@ -220,7 +225,31 @@ docs/agent-compatibility.md
 - GitHub Copilot: use `.github` instructions plus `AGENTS.md`
 - Claude Code: use `CLAUDE.md` and `.claude/skills/html-to-editable-pptx/SKILL.md`
 
+Check that the compatibility files still exist:
+
+```bash
+npm run check:agents
+```
+
 ## Validation
+
+Deck-only creation or edits:
+
+```bash
+node scripts/qa-html-deck.mjs path/to/deck.html
+node scripts/qa-html-deck.mjs path/to/deck.html --screenshots=dist/full-render
+node scripts/export-html-editable-deck.mjs path/to/deck.html dist --mode=hybrid --fallback=balanced --preview-safe=true --theme=light
+```
+
+Skill, reference, README, or example changes:
+
+```bash
+node --check skills/html-to-editable-pptx/scripts/export-html-editable-deck.mjs
+node --check skills/html-to-editable-pptx/scripts/qa-html-deck.mjs
+npm run qa:demo
+```
+
+Exporter, QA script, table/chart conversion, or package script changes:
 
 ```bash
 node --check skills/html-to-editable-pptx/scripts/export-html-editable-deck.mjs
@@ -230,6 +259,12 @@ node scripts/qa-html-deck.mjs examples/source-to-board-brief.html --screenshots=
 npm run export:hybrid
 npm run export:image
 npm run export:native
+```
+
+Agent compatibility changes:
+
+```bash
+npm run check:agents
 ```
 
 ## License

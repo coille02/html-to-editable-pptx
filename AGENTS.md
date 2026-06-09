@@ -47,7 +47,8 @@ Use these references as needed:
 
 - Use `hybrid` mode by default.
 - Use `--fallback=balanced` by default.
-- Use `--preview-safe=true` when the PPTX must preview reliably in web viewers.
+- Use `--preview-safe=true` by default for deliverables that must preview reliably in web viewers.
+- Turn `--preview-safe=true` off only when editable native chart/table objects are required and the target viewer supports them.
 - Keep `--bg-native=hide` unless the user explicitly accepts duplicated raster/native text.
 - Use `--table-mode=boxy` when table geometry matters more than PowerPoint row/column editing.
 - Use `--mode=image` for visual QA or exact preview fidelity.
@@ -75,14 +76,38 @@ Use one HTML deck with multiple `<section data-pptx-slide>` slides for real deli
 
 ## Validation
 
-After creating or changing a deck:
+Deck-only creation or edits:
+
+```bash
+node scripts/qa-html-deck.mjs path/to/deck.html
+node scripts/qa-html-deck.mjs path/to/deck.html --screenshots=dist/full-render
+node scripts/export-html-editable-deck.mjs path/to/deck.html dist --mode=hybrid --fallback=balanced --preview-safe=true --theme=light
+```
+
+Skill, reference, README, or example changes:
 
 ```bash
 node --check skills/html-to-editable-pptx/scripts/export-html-editable-deck.mjs
 node --check skills/html-to-editable-pptx/scripts/qa-html-deck.mjs
-node scripts/qa-html-deck.mjs path/to/deck.html
-node scripts/qa-html-deck.mjs path/to/deck.html --screenshots=dist/full-render
-node scripts/export-html-editable-deck.mjs path/to/deck.html dist --mode=hybrid --fallback=balanced --preview-safe=true --theme=light
+npm run qa:demo
+```
+
+Exporter, QA script, table/chart conversion, or package script changes:
+
+```bash
+node --check skills/html-to-editable-pptx/scripts/export-html-editable-deck.mjs
+node --check skills/html-to-editable-pptx/scripts/qa-html-deck.mjs
+npm run qa:demo
+node scripts/qa-html-deck.mjs examples/source-to-board-brief.html --screenshots=dist/full-render
+npm run export:hybrid
+npm run export:image
+npm run export:native
+```
+
+Agent compatibility changes:
+
+```bash
+npm run check:agents
 ```
 
 Inspect:

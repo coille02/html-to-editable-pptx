@@ -371,6 +371,12 @@ Useful fine-tuning attributes:
 
 ## Export Options
 
+Use this as the default deliverable export unless the user requests a different mode:
+
+```bash
+node scripts/export-html-editable-deck.mjs path/to/deck.html dist --mode=hybrid --fallback=balanced --preview-safe=true --theme=light
+```
+
 Use `--fallback=balanced|strict|editable` to control how aggressively the exporter keeps objects native when PowerPoint cannot match the CSS exactly:
 
 - `balanced`: default policy; rasterize CSS effects PowerPoint commonly mismatches.
@@ -379,7 +385,7 @@ Use `--fallback=balanced|strict|editable` to control how aggressively the export
 
 Use `--bg-native=keep` only when a PPTX viewer does not show native overlays reliably. The default `--bg-native=hide` avoids duplicated text in PowerPoint.
 
-Use `--preview-safe=true` for previewers that fail on native PowerPoint charts or tables. It skips native chart/table overlay objects but keeps those HTML elements in the raster background.
+Use `--preview-safe=true` by default for deliverables that must preview reliably in web viewers such as Google Slides import, browser previews, or Codex artifact previews. It skips native chart/table overlay objects but keeps those HTML elements in the raster background. Turn it off only when editable native chart/table objects are required and the target viewer supports them.
 
 Use `--table-mode=auto|native|boxy|raster` to control editable table output:
 
@@ -392,7 +398,25 @@ Never manually compute CSS layout from `left`, `top`, `grid`, `flex`, `padding`,
 
 ## Validation
 
-After changing the exporter, authoring pattern, examples, or skill instructions, run:
+Match validation to the change:
+
+Deck-only creation or edits:
+
+```bash
+node scripts/qa-html-deck.mjs path/to/deck.html
+node scripts/qa-html-deck.mjs path/to/deck.html --screenshots=dist/full-render
+node scripts/export-html-editable-deck.mjs path/to/deck.html dist --mode=hybrid --fallback=balanced --preview-safe=true --theme=light
+```
+
+Skill, reference, README, or example changes:
+
+```bash
+node --check skills/html-to-editable-pptx/scripts/export-html-editable-deck.mjs
+node --check skills/html-to-editable-pptx/scripts/qa-html-deck.mjs
+npm run qa:demo
+```
+
+Exporter, QA script, table/chart conversion, or package script changes:
 
 ```bash
 node --check skills/html-to-editable-pptx/scripts/export-html-editable-deck.mjs
@@ -402,4 +426,10 @@ node scripts/qa-html-deck.mjs examples/source-to-board-brief.html --screenshots=
 npm run export:hybrid
 npm run export:image
 npm run export:native
+```
+
+Agent compatibility changes:
+
+```bash
+npm run check:agents
 ```
