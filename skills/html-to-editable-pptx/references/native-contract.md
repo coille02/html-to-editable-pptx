@@ -155,6 +155,29 @@ Use `data-pptx-table-mode` for table-specific control:
 
 The exporter reads final table/cell DOMRects from Chromium, reconstructs the logical table grid, and writes `colW`, `rowH`, `colspan`, and `rowspan` into the PPTX manifest/output. It also maps cell padding to table margins and maps per-side borders, fills, alignment, vertical alignment, font face, font size, bold, italic, underline, and text color.
 
+For `boxy` tables, set `data-pptx-cell-margin-pt` on the table when header and body text anchors must line up in PPTX:
+
+```html
+<table data-pptx-native="table" data-pptx-table-mode="boxy" data-pptx-cell-margin-pt="6">
+  ...
+</table>
+```
+
+Keep `th` and `td` text alignment and padding consistent. Different header/body padding can look fine in Chromium but drift after PPTX text boxes are reconstructed.
+
+When `--preview-safe=true` is active, native tables are skipped by default unless they are `boxy`. For simple tables that must remain editable in Google Slides or PowerPoint preview, force the native table overlay:
+
+```html
+<table
+  data-pptx-native="table"
+  data-pptx-table-mode="native"
+  data-pptx-preview-native="true">
+  ...
+</table>
+```
+
+Do not use `data-pptx-native="raster"` for tables the user needs to edit. Mark only intentional image-only tables with `data-qa-table-raster-ok="true"`.
+
 Recommended CSS for stable export:
 
 ```css
@@ -176,6 +199,8 @@ Use this for chips or badges:
   New
 </span>
 ```
+
+Use `shape text` when the same element carries the visible fill, border, or radius. A text-only native element is hidden from the raster background during hybrid export, so its CSS box can disappear in PPTX preview.
 
 For larger cards, separate shape and text children are more predictable.
 

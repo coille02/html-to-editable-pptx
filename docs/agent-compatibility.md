@@ -1,6 +1,6 @@
 # Agent Compatibility
 
-This package can be used by Codex, GitHub Copilot, Claude Code, and other coding agents because the actual runtime is a normal Node/Playwright exporter.
+This package can be used by Codex, GitHub Copilot, Claude Code, and other coding agents because the runtime is a normal Node/Playwright exporter and the source-to-deck workflow is plain Markdown.
 
 ## Codex
 
@@ -11,6 +11,12 @@ skills/html-to-editable-pptx/SKILL.md
 ```
 
 The package also includes `.codex-plugin/plugin.json` for local Codex plugin packaging.
+
+Suggested prompt:
+
+```text
+Use the html-to-editable-pptx workflow. Analyze this source, design a storyline, create a fixed-size HTML deck, run QA, export PDF and hybrid PPTX, then inspect the manifest.
+```
 
 ## GitHub Copilot
 
@@ -25,7 +31,7 @@ AGENTS.md
 Suggested prompt:
 
 ```text
-Use this repository's HTML-to-editable-PPTX workflow. Create one HTML deck, export PDF and hybrid PPTX, then inspect the manifest for warnings.
+Use this repository's source-to-editable-PPTX workflow. Create one HTML deck, run QA, export PDF and hybrid PPTX, then inspect the manifest for warnings.
 ```
 
 ## Claude Code
@@ -41,14 +47,20 @@ Suggested prompt:
 
 ```text
 /html-to-editable-pptx
-Create a 6-slide HTML deck, combine dashboard, earnings-release, timeline, and comparison-table profiles, then export PDF and hybrid PPTX.
+Turn these operating notes into a 6-slide board brief, run QA, then export PDF and hybrid PPTX.
 ```
 
 If the slash skill is not shown, ask Claude Code to read `.claude/skills/html-to-editable-pptx/SKILL.md` and follow it.
 
-## Shared command
+## Shared commands
 
-All agents should use the same exporter command:
+Run QA:
+
+```bash
+node scripts/qa-html-deck.mjs path/to/deck.html
+```
+
+Export:
 
 ```bash
 node scripts/export-html-editable-deck.mjs path/to/deck.html dist --mode=hybrid --fallback=balanced --preview-safe=true --theme=light
@@ -66,4 +78,3 @@ node scripts/export-html-editable-deck.mjs path/to/deck.html dist --mode=hybrid 
 - The Visualize skill is not required.
 - Hybrid PPTX output is partially editable: the CSS background is rasterized, and annotated objects are native PowerPoint overlays.
 - The background debug PNGs intentionally hide native overlays; use PDF/PPTX/browser screenshots for complete visual QA.
-

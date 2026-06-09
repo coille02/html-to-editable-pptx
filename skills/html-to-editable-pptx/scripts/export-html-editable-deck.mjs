@@ -533,6 +533,16 @@ async function harvestManifest(page, opts, index) {
       };
     }
 
+    function explicitMarginAttr(el) {
+      const direct = el.getAttribute('data-pptx-margin-pt');
+      if (direct !== null) return direct;
+      if (el.matches?.('th,td')) {
+        const tableMargin = el.closest('table')?.getAttribute('data-pptx-cell-margin-pt');
+        if (tableMargin !== null && tableMargin !== undefined) return tableMargin;
+      }
+      return null;
+    }
+
     function styleOf(el) {
       const cs = getStyle(el);
       const color = parseColor(cs.color);
@@ -541,7 +551,7 @@ async function harvestManifest(page, opts, index) {
       const weightRaw = cs.fontWeight || '400';
       const weightNum = Number(weightRaw);
       const fontScale = readNumAttr(el, ['data-pptx-font-scale'], 1);
-      const explicitMargin = el.getAttribute('data-pptx-margin-pt');
+      const explicitMargin = explicitMarginAttr(el);
       const marginPt = explicitMargin !== null ? Number(explicitMargin) : 0;
       const borderWidthPx = cssNum(cs.borderTopWidth, 0);
       const zAttr = readNumAttr(el, ['data-pptx-z'], 0);
@@ -700,6 +710,12 @@ async function harvestManifest(page, opts, index) {
       return normalized.split(/[\s,|]+/).filter(Boolean).map((part) => part === 'auto' ? inferType(el, part) : part);
     }
 
+    function wantsPreviewNative(el) {
+      const raw = String(el.getAttribute('data-pptx-preview-native') || '').trim().toLowerCase();
+      const mode = String(el.getAttribute('data-pptx-preview-safe') || '').trim().toLowerCase();
+      return raw === 'true' || raw === '1' || raw === 'yes' || mode === 'native';
+    }
+
     function readChartSpec(el) {
       const direct = el.getAttribute('data-pptx-chart');
       const ref = el.getAttribute('data-pptx-chart-ref');
@@ -813,7 +829,11 @@ async function harvestManifest(page, opts, index) {
       const weightRaw = cs.fontWeight || '400';
       const weightNum = Number(weightRaw);
       const pad = paddingPt(cs);
-      const margin = [pad.topPt, pad.rightPt, pad.bottomPt, pad.leftPt].map((n) => round(n || 0, 3));
+      const explicitMargin = explicitMarginAttr(cell);
+      const explicitMarginPt = explicitMargin !== null ? Number(explicitMargin) : NaN;
+      const margin = Number.isFinite(explicitMarginPt)
+        ? [explicitMarginPt, explicitMarginPt, explicitMarginPt, explicitMarginPt].map((n) => round(n, 3))
+        : [pad.topPt, pad.rightPt, pad.bottomPt, pad.leftPt].map((n) => round(n || 0, 3));
       return {
         bold: cell.tagName.toLowerCase() === 'th' || weightRaw === 'bold' || (Number.isFinite(weightNum) && weightNum >= 600),
         italic: cs.fontStyle === 'italic',
@@ -963,6 +983,7 @@ async function harvestManifest(page, opts, index) {
         chart: type === 'chart' ? readChartSpec(owner) || readChartSpec(el) : null,
         table: type === 'table' ? readTable(el) : null,
         notes: el.getAttribute('data-pptx-notes') || '',
+        previewNative: wantsPreviewNative(el),
         nativeDecision: 'native',
         reasons: [],
       };
@@ -1005,7 +1026,8 @@ async function harvestManifest(page, opts, index) {
           warnings.push(`Table uses ${tableReasons.join(', ')}; resolved table mode: ${resolvedTableMode}.`);
         }
       }
-      const previewSafeBackground = previewSafe && (types.includes('chart') || (types.includes('table') && resolvedTableMode !== 'boxy'));
+      const previewNative = wantsPreviewNative(el);
+      const previewSafeBackground = previewSafe && !previewNative && (types.includes('chart') || (types.includes('table') && resolvedTableMode !== 'boxy'));
       if (previewSafeBackground) keepInBackground(el, ['preview-safe skips native chart/table']);
       const shapeDecision = types.includes('shape') ? shouldFallbackShape(el, style) : { fallback: false, reasons: [] };
       if (shapeDecision.ignored) return;
@@ -1378,6 +1400,7 @@ function addEntry(slide, pptx, entry, manifest) {
 
 function shouldSkipForPreview(entry, opts) {
   if (!opts.previewSafe) return false;
+  if (entry.previewNative) return false;
   if (entry.type === 'chart') return true;
   if (entry.type === 'table') return entry.table?.mode !== 'boxy';
   return false;

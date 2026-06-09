@@ -1,68 +1,89 @@
 ---
 name: html-to-editable-pptx
-description: Create standalone HTML/CSS slide decks and export them to PDF and PPTX. Use when Codex needs to generate CSS-designed slides, convert HTML slides to PDF, convert HTML slides to PowerPoint, preserve CSS visual design as slide backgrounds, or create hybrid editable PPTX objects for text, shapes, images, charts, and tables without depending on the Visualize skill.
+description: Create source-grounded, PPTX-ready slide decks from documents, URLs, notes, data, transcripts, reports, or ideas. Analyze source material, design a storyline, generate fixed 16:9 HTML/CSS slides with editable PPTX annotations, run QA gates, then export PDF and hybrid editable PowerPoint. Also use when converting an existing HTML slide deck to PDF/PPTX without depending on the Visualize skill.
 ---
 
 # HTML to Editable PPTX
 
-Build a self-contained HTML/CSS slide deck, then export it with the bundled Chromium/PptxGenJS exporter.
+Create an end-to-end source-to-editable-deck deliverable: analyze the source, design the storyline, author fixed-size HTML slides, run QA, then export PDF and hybrid editable PPTX with the bundled Chromium/PptxGenJS exporter.
 
-This skill is standalone. Do not require, load, install, or patch the Visualize skill. You may borrow the broad authoring style of polished single-file HTML visualizations, but the deck and exporter must work from this package alone.
+This skill is standalone. Do not require, load, install, or patch the Visualize skill. Borrow only the broad front-door idea of turning content into a polished visual artifact; keep every deck PPTX-safe with fixed `1280x720` slides.
 
 ## Core Model
 
 Use CSS as the source of visual design and Chromium as the layout engine.
 
-1. Author fixed-size HTML slides with inline CSS.
-2. Render the HTML in Chromium.
-3. Export PDF from Chromium print rendering.
-4. Export PPTX in one of these modes:
-   - `image`: each slide is a full-slide screenshot.
-   - `hybrid`: each slide has a CSS-rendered raster background plus editable native overlays. Use by default.
-   - `native`: only native PPTX objects. Use only when editability matters more than visual fidelity.
+1. Analyze source material before writing HTML.
+2. Design a slide-by-slide storyline.
+3. Author one self-contained fixed-size HTML deck.
+4. Mark business-critical editable objects with `data-pptx-native`.
+5. Run content, visual, editability, and export QA gates.
+6. Export PDF and PPTX.
 
-Use `--fallback=balanced|strict|editable` to control how aggressively the exporter keeps objects native when PowerPoint cannot match the CSS exactly:
+PPTX export modes:
 
-- `balanced`: default policy; rasterize CSS effects PowerPoint commonly mismatches.
-- `strict`: maximize visual fidelity; more objects remain in the raster background.
-- `editable`: keep more native shapes and accept approximate PPTX rendering.
+- `image`: each slide is a full-slide screenshot.
+- `hybrid`: each slide has a CSS-rendered raster background plus editable native overlays. Use by default.
+- `native`: only native PPTX objects. Use only when editability matters more than visual fidelity.
 
-Use `--bg-native=keep` when a PPTX viewer does not show native overlays reliably. This keeps the original HTML content in the raster background as a visibility safety net, while still adding editable native overlays. The default `--bg-native=hide` avoids duplicated text in PowerPoint.
+Never claim a hybrid deck is fully editable. In hybrid mode, CSS visuals are rasterized and selected objects are editable.
 
-Use `--preview-safe=true` for previewers that fail on native PowerPoint charts or tables. It skips native chart/table overlay objects but keeps those HTML elements in the raster background, even with `--bg-native=hide`. Try it with the default `--bg-native=hide` first to avoid duplicated text; switch to `--bg-native=keep` only if the previewer still fails to show native text.
+## Mandatory Workflow
 
-Use `--table-mode=auto|native|boxy|raster` to control editable table output:
+### 0. Intake
 
-- `auto`: default; simple tables become native PowerPoint tables, while risky CSS/table layout can become editable cell-by-cell boxes or raster fallback.
-- `native`: force a real PowerPoint table object. Best when users need to edit rows, columns, and cell data.
-- `boxy`: draw each rendered HTML cell as editable shapes/text boxes using DOMRect positions. Best when cell position and visual alignment matter more than PowerPoint table operations.
-- `raster`: keep the table only in the CSS background.
+- Determine audience, purpose, output type, language, slide count, and editability needs.
+- If details are missing, infer practical defaults and keep moving.
+- Use source material already present in the conversation. Do not invent placeholder data when real content exists.
+- Existing HTML decks are valid input; skip upstream analysis only when the user explicitly asks for conversion only.
 
-Never manually compute CSS layout from `left`, `top`, `grid`, `flex`, `padding`, or `clamp()`. The exporter reads `getBoundingClientRect()`, subtracts the current slide rect, and normalizes to the PPTX slide size.
+### 1. Source Analysis
 
-## Files
+Read all provided source material: URLs, PDFs, documents, reports, articles, pasted notes, meeting transcripts, CSV/JSON/table data, screenshots with text, or vague deck requests.
 
-The exporter is bundled at:
+Extract an internal evidence map before authoring slides:
 
-```text
-skills/html-to-editable-pptx/scripts/export-html-editable-deck.mjs
-```
+- core thesis
+- key facts
+- numbers and metrics
+- named entities
+- chronology
+- stakeholders
+- tensions and risks
+- recommended actions
+- source-backed claims
+- missing or uncertain data
 
-From this standalone package root, use the wrapper:
+Load `references/source-analysis.md` for source-specific extraction rules.
 
-```bash
-node scripts/export-html-editable-deck.mjs examples/korean-hybrid-demo.html dist --mode=hybrid --theme=light
-```
+### 2. Storyline Design
 
-From the skill folder itself, use:
+Choose a narrative arc before writing HTML:
 
-```bash
-node scripts/export-html-editable-deck.mjs ../../examples/korean-hybrid-demo.html ../../dist --mode=hybrid --theme=light
-```
+- executive briefing
+- board update
+- investor pitch
+- research summary
+- strategy recommendation
+- dashboard review
+- comparison/options analysis
+- roadmap/timeline
+- process/system explanation
 
-## Authoring Pattern
+Create a slide plan with:
 
-Every slide must be an explicit fixed-size slide container:
+- slide title
+- single takeaway
+- supporting evidence
+- visual pattern
+- editable elements
+- speaker/source notes when useful
+
+Load `references/storyline-design.md` for narrative arcs and the slide planning contract.
+
+### 3. HTML Deck Authoring
+
+Create one self-contained HTML file. Every slide must be a fixed slide container:
 
 ```html
 <section class="slide" data-pptx-slide aria-label="Executive Summary">
@@ -86,7 +107,134 @@ Use this 16:9 default unless the user requests another size:
 }
 ```
 
-Design in CSS first. Gradients, layout, typography, shadows, masks, and decorative layers belong in the HTML/CSS and are preserved in PPTX through the raster background in `hybrid` mode.
+Authoring rules:
+
+- Use fixed `1280x720` layout; do not depend on responsive viewport behavior.
+- Use CSS for visual fidelity.
+- Use native PPTX annotations only for objects users are likely to edit: titles, short bullets, metric values, labels, callouts, simple tables, simple shapes, and chart JSON.
+- Keep decorative CSS, dense visuals, masks, filters, complex SVGs, and exact crops in the raster background.
+- Use Korean-safe typography when Korean content is present: `Pretendard`, `"Noto Sans KR"`, `"Malgun Gothic"`, Arial, sans-serif.
+- Preserve citations and source notes in a consistent footer or source slide.
+
+Load `references/deck-skeleton.md` when starting a new HTML deck. Load `references/slide-patterns.md` when choosing slide layouts.
+
+### 4. Pre-export QA
+
+The HTML deck must pass these gates before export:
+
+Content QA:
+
+- every slide has one clear takeaway
+- no placeholder text, lorem ipsum, or fake numbers
+- important claims are source-backed or marked as assumptions
+- storyline order is coherent
+- uncertainty and missing data are visible where material
+
+Slide QA:
+
+- no text overflow or clipped content
+- no visible text escaping outside chips, cards, buttons, badges, or other bounded boxes
+- no visible text collisions between titles, takeaways, cards, footers, or labels
+- repeated card or row groups have comfortable parent-panel edge insets
+- chart marks, labels, and callouts stay inside the visible chart panel; do not mix SVG/viewBox coordinates with slide-level coordinates
+- nested KPI cards or repeated components have dimensions tuned for their parent panel, not inherited from a larger hero/card pattern
+- readable font sizes
+- consistent footer/source-note system
+- each slide fits `1280x720`
+- deck-wide typography, palette, and spacing are consistent
+
+PPTX editability QA:
+
+- titles and key business text use `data-pptx-native="text"`
+- metric values and labels are editable
+- simple tables use `data-pptx-native="table"`
+- chart elements include valid `data-pptx-chart` JSON when native chart editing is needed
+- complex visuals are intentionally rasterized
+
+Export QA:
+
+- PDF exists
+- hybrid PPTX exists
+- manifest exists
+- manifest warnings are inspected
+- repair and re-export if warnings indicate drift, missing native objects, unsafe tables, unsafe charts, or unexpected raster fallback
+
+Run the bundled HTML QA script before export when available:
+
+```bash
+node scripts/qa-html-deck.mjs path/to/deck.html
+```
+
+For real deliverables, generate and inspect full-render screenshots:
+
+```bash
+node scripts/qa-html-deck.mjs path/to/deck.html --screenshots=dist/full-render
+```
+
+Do not use `*-hybrid-slides-png/` as the only visual QA surface. Those PNGs are background debug layers with native overlays hidden, so they can miss text collisions and final composition problems.
+
+The QA script also warns on repeated card groups that sit too close to a parent panel edge (`layout.group-spacing`). Fix by reducing row height/gap, moving the group, enlarging the parent panel, or marking intentional exceptions with `data-qa-spacing-ok="true"`.
+
+It also warns when text extends outside a visible bounded box even if CSS `overflow` is still `visible` (`layout.visible-overflow`). Fix by shortening copy, widening the box, increasing height, reducing font size, or marking intentional exceptions with `data-qa-visible-overflow-ok="true"`.
+
+It also warns when a `data-pptx-native="text"` element has visible box styling such as background, border, or radius (`pptx.native-visual-loss`). Fix chips, badges, heatmap cells, and number pills with `data-pptx-native="shape text"` plus explicit `data-pptx-margin-pt`/`data-pptx-valign` when needed, or split the visual box and native text into separate elements.
+
+It also warns when native table headers and body cells are likely to drift in PPTX (`table.header-alignment`, `pptx.table-text-margin`). For `boxy` tables, keep `th`/`td` padding and alignment consistent or set `data-pptx-cell-margin-pt` on the table.
+
+It also warns when an actual HTML `<table>` is raster/background-only (`pptx.table-rasterized`). Use `data-pptx-native="table"` for tables the user must edit, or mark intentional image-only tables with `data-qa-table-raster-ok="true"`.
+
+Load `references/qa-gates.md` for the full checklist and repair loop.
+
+### 5. Export
+
+Use the existing exporter from the standalone package root:
+
+```bash
+node scripts/export-html-editable-deck.mjs path/to/deck.html dist --mode=hybrid --fallback=balanced --preview-safe=true --theme=light
+```
+
+From the skill folder itself:
+
+```bash
+node scripts/export-html-editable-deck.mjs ../../path/to/deck.html ../../dist --mode=hybrid --fallback=balanced --preview-safe=true --theme=light
+```
+
+Outputs:
+
+```text
+dist/deck.pdf
+dist/deck.hybrid.pptx
+dist/deck.hybrid.manifest.json
+dist/deck-hybrid-slides-png/
+```
+
+### 6. Final Response
+
+Return paths for:
+
+- generated HTML
+- PDF
+- PPTX
+- manifest
+
+State that hybrid PPTX preserves visual fidelity with raster backgrounds while selected objects are editable. Do not say the entire deck is fully editable unless `--mode=native` was explicitly used.
+
+## Reference Router
+
+Read only the references needed for the current task:
+
+| Need | Reference |
+|---|---|
+| Extract claims, evidence, metrics, risks, chronology, stakeholders | `references/source-analysis.md` |
+| Choose narrative arc and create slide plan | `references/storyline-design.md` |
+| Start a PPTX-safe single-file HTML deck | `references/deck-skeleton.md` |
+| Choose slide layout patterns | `references/slide-patterns.md` |
+| Run content, visual, editability, and export checks | `references/qa-gates.md` |
+| Compare high/low models, subagents, or model-output variants | `references/model-benchmark-decks.md` |
+| Preserve citations, assumptions, and source notes | `references/source-notes.md` |
+| Understand native overlay attributes | `references/native-contract.md` |
+| Add export-safe CSS | `references/export-css.md` |
+| Debug exporter issues | `references/troubleshooting.md` |
 
 ## Style Profile Router
 
@@ -105,15 +253,6 @@ When the user asks for a deck style, choose one profile before authoring HTML. R
 
 Profile rules are constraints, not templates. Keep the user's brand, content density, and audience first. If no profile fits, use the closest profile for structure and keep decorative CSS rasterized.
 
-PPTX adaptation baseline for every profile:
-
-- Use fixed 1280x720 slides and avoid responsive/mobile-only layout assumptions.
-- Use CSS grid/flex only as a fixed 1280x720 authoring layout; do not depend on breakpoints, viewport units, or dynamic reflow.
-- Keep complex charts, dense tables, decorative panels, SVG diagrams, masks, filters, and multi-layer visual effects in the raster background.
-- Make titles, section labels, short metric values, callouts, and simple editable shapes native.
-- Prefer `--mode=hybrid --fallback=balanced --preview-safe=true` for deliverables that must preview inside Codex.
-- Use `--mode=image` for visual QA and `--table-mode=boxy` when rendered table geometry matters more than table editing.
-
 ## Native Overlay Hints
 
 Add `data-pptx-native` only to elements that should become editable PowerPoint objects:
@@ -126,7 +265,7 @@ Add `data-pptx-native` only to elements that should become editable PowerPoint o
   <span data-pptx-native="text">Conversion lift</span>
 </div>
 
-<img src="./assets/product-ui.png" alt="Product dashboard" data-pptx-native="image">
+<table data-pptx-native="table" data-pptx-table-mode="native">...</table>
 ```
 
 Supported values:
@@ -141,17 +280,9 @@ Supported values:
 | `shape text` | shape plus text from one element | small badges and chips |
 | `ignore` or `raster` | no native object | keep as raster background only |
 
-Use `data-pptx-editability="native|background-only|raster-fallback"` when an element needs an explicit editability decision:
+Use `data-pptx-editability="background-only"` for complex panels and decorative visuals, then make only the important text children native.
 
-| Value | Meaning |
-|---|---|
-| `native` | prefer an editable native entry when the element's `data-pptx-native` type is supported |
-| `background-only` | leave the element in the CSS raster background and create no native entry |
-| `raster-fallback` | try native under the active fallback policy, but allow raster-only when CSS fidelity is risky |
-
-`data-pptx-native="raster"` is always background-only: it remains in the raster background and does not create a native manifest entry.
-
-Keep complex visual effects rasterized: gradients, glows, blur, masks, blend modes, decorative SVGs, complex illustrations, and exact image crops. For complex CSS panels and cards, default the panel/container to `data-pptx-editability="background-only"` and make only the important text children native.
+Do not mark a chip, badge, pill, heatmap cell, or numbered marker as `data-pptx-native="text"` when the same element carries the visible background/border/radius. The exporter hides text-native elements from the raster background, so the box can disappear in PPTX previews; use `shape text` or split box/text instead.
 
 ## Chart Contract
 
@@ -178,7 +309,7 @@ Use the HTML chart for PDF/visual fidelity and the JSON spec for editable PPTX c
 
 ## Table Fidelity
 
-For tables where position matters, make the browser layout deterministic:
+For tables where position matters, make browser layout deterministic:
 
 ```css
 table.report-table {
@@ -188,9 +319,7 @@ table.report-table {
 }
 ```
 
-Use `<colgroup>` or explicit first-row widths when column proportions matter. The exporter reads final cell DOMRects, builds `colW`/`rowH` arrays whose sums match the table box, and passes `colspan`/`rowspan`, padding, borders, fills, alignment, and font styling into PPTX.
-
-Choose table mode per table when needed:
+Use `<colgroup>` or explicit first-row widths when column proportions matter. Choose table mode per table:
 
 ```html
 <table data-pptx-native="table" data-pptx-table-mode="native">...</table>
@@ -198,7 +327,17 @@ Choose table mode per table when needed:
 <table data-pptx-native="table" data-pptx-table-mode="raster">...</table>
 ```
 
-Use `native` for data tables users will edit as tables. Use `boxy` for dense dashboards, merged-cell layouts, border-spacing, or cases where PowerPoint row-height/wrapping changes the table position. Use `raster` for nested tables, complex cell visuals, or table cells containing positioned elements, images, SVGs, or decorative mini-layouts.
+Use `native` for data tables users will edit as tables. Use `boxy` for dense dashboards or layouts where rendered geometry matters. Use `raster` for nested tables, complex cell visuals, images, SVGs, or decorative mini-layouts.
+
+For `boxy` tables with styled headers, use consistent `th`/`td` padding and add `data-pptx-cell-margin-pt="6"` when PPTX text anchors must line up across header and body cells.
+
+When exporting with `--preview-safe=true`, native tables are normally kept in the raster background unless they use `boxy`. For simple tables that must stay editable in Google Slides or PowerPoint preview, use:
+
+```html
+<table data-pptx-native="table" data-pptx-table-mode="native" data-pptx-preview-native="true">
+  ...
+</table>
+```
 
 ## Text Fidelity
 
@@ -217,15 +356,7 @@ For critical headings and long text, use explicit line wrappers so PowerPoint do
 }
 ```
 
-Use fine-tuning attributes only for local PowerPoint corrections:
-
-```html
-<h2 data-pptx-native="text" data-pptx-dy-px="-2" data-pptx-font-scale="0.98" data-pptx-margin-pt="0">
-  Quarterly Review
-</h2>
-```
-
-Useful attributes:
+Useful fine-tuning attributes:
 
 | Attribute | Meaning |
 |---|---|
@@ -238,56 +369,36 @@ Useful attributes:
 | `data-pptx-z` | additional z-index for native layering |
 | `data-pptx-bg-keep="true"` | do not hide this native element in the raster background |
 
-## Export Workflow
+## Export Options
 
-Install dependencies from the standalone package root:
+Use `--fallback=balanced|strict|editable` to control how aggressively the exporter keeps objects native when PowerPoint cannot match the CSS exactly:
 
-```bash
-npm install
-npx playwright install chromium
-```
+- `balanced`: default policy; rasterize CSS effects PowerPoint commonly mismatches.
+- `strict`: maximize visual fidelity; more objects remain in the raster background.
+- `editable`: keep more native shapes and accept approximate PPTX rendering.
 
-Export:
+Use `--bg-native=keep` only when a PPTX viewer does not show native overlays reliably. The default `--bg-native=hide` avoids duplicated text in PowerPoint.
 
-```bash
-node scripts/export-html-editable-deck.mjs path/to/deck.html dist --mode=hybrid --fallback=balanced --theme=light
-node scripts/export-html-editable-deck.mjs path/to/deck.html dist-visible --mode=hybrid --fallback=balanced --bg-native=keep --theme=light
-node scripts/export-html-editable-deck.mjs path/to/deck.html dist-preview --mode=hybrid --fallback=balanced --preview-safe=true --theme=light
-node scripts/export-html-editable-deck.mjs path/to/deck.html dist-tables --mode=hybrid --table-mode=boxy --theme=light
-```
+Use `--preview-safe=true` for previewers that fail on native PowerPoint charts or tables. It skips native chart/table overlay objects but keeps those HTML elements in the raster background.
 
-Outputs:
+Use `--table-mode=auto|native|boxy|raster` to control editable table output:
 
-```text
-dist/deck.pdf
-dist/deck.hybrid.pptx
-dist/deck.hybrid.manifest.json
-dist/deck-hybrid-slides-png/
-```
+- `auto`: default; simple tables become native PowerPoint tables, while risky CSS/table layout can become editable cell-by-cell boxes or raster fallback.
+- `native`: force a real PowerPoint table object.
+- `boxy`: draw each rendered HTML cell as editable shapes/text boxes using DOMRect positions.
+- `raster`: keep the table only in the CSS background.
 
-Inspect the manifest when native overlays drift or an element is unexpectedly rasterized. It records slide size, DOMRect positions, converted PPTX coordinates, font size, color, decision/reasons metadata, and warnings.
-
-## Decision Rules
-
-- Use `hybrid` mode by default.
-- Use `--fallback=balanced` by default. Switch to `strict` for fidelity-sensitive decks and `editable` only when the user accepts approximation for more editable shapes.
-- Make titles, labels, metric values, short bullets, simple cards, tables, and chart data native.
-- Keep simple data tables as `native`; use `boxy` when rendered cell geometry is more important than PowerPoint table editing.
-- Keep decorative backgrounds and complex CSS effects rasterized. Mark complex panels `data-pptx-editability="background-only"` and make text children native.
-- Use `data-pptx-native="raster"` for elements that should stay in the background and must not produce a native entry.
-- Use `data-pptx-text-mode="lines"` for long or business-critical text where PowerPoint wrapping would be risky.
-- Use `image` mode when exact visual fidelity matters more than editability.
-- Use `native` mode only when the user explicitly prioritizes full editability.
-- For Korean content, use local or bundled Korean fonts when possible. Remote Google Fonts may fail in restricted environments.
-- Do not claim a hybrid deck is fully editable. In hybrid mode, the CSS background is rasterized and annotated business-critical elements are editable.
-- Check manifest warnings and each entry's decision/reasons before changing HTML hints; the exporter should explain why it chose native, background-only, or raster fallback.
+Never manually compute CSS layout from `left`, `top`, `grid`, `flex`, `padding`, or `clamp()`. The exporter reads `getBoundingClientRect()`, subtracts the current slide rect, and normalizes to the PPTX slide size.
 
 ## Validation
 
-After changing the exporter or authoring pattern, run:
+After changing the exporter, authoring pattern, examples, or skill instructions, run:
 
 ```bash
 node --check skills/html-to-editable-pptx/scripts/export-html-editable-deck.mjs
+node --check skills/html-to-editable-pptx/scripts/qa-html-deck.mjs
+npm run qa:demo
+node scripts/qa-html-deck.mjs examples/source-to-board-brief.html --screenshots=dist/full-render
 npm run export:hybrid
 npm run export:image
 npm run export:native

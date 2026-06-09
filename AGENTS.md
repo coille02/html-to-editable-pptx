@@ -1,22 +1,47 @@
 # Agent Instructions
 
-This repository contains a standalone HTML/CSS to PDF/PPTX slide exporter. Use these instructions for Codex, GitHub Copilot, Claude Code, and other coding agents.
+This repository contains a standalone source-to-editable-deck workflow and HTML/CSS to PDF/PPTX exporter. Use these instructions for Codex, GitHub Copilot, Claude Code, and other coding agents.
 
 ## Core workflow
 
-1. Author one self-contained HTML deck with fixed `1280x720` slides:
+1. Analyze source material before authoring slides.
+2. Design a storyline and slide plan with one takeaway per slide.
+3. Author one self-contained HTML deck with fixed `1280x720` slides:
 
    ```html
    <section class="slide" data-pptx-slide aria-label="Slide title">...</section>
    ```
 
-2. Keep visual design in CSS and Chromium-rendered HTML.
-3. Mark only business-critical editable objects with `data-pptx-native`.
-4. Export with the package-root wrapper:
+4. Keep visual design in CSS and Chromium-rendered HTML.
+5. Mark only business-critical editable objects with `data-pptx-native`.
+6. Run HTML QA:
+
+   ```bash
+   node scripts/qa-html-deck.mjs path/to/deck.html
+   ```
+
+7. Generate and inspect full-render screenshots for real deliverables:
+
+   ```bash
+   node scripts/qa-html-deck.mjs path/to/deck.html --screenshots=dist/full-render
+   ```
+
+8. Export with the package-root wrapper:
 
    ```bash
    node scripts/export-html-editable-deck.mjs path/to/deck.html dist --mode=hybrid --fallback=balanced --preview-safe=true --theme=light
    ```
+
+## Front-end workflow references
+
+Use these references as needed:
+
+- `skills/html-to-editable-pptx/references/source-analysis.md`
+- `skills/html-to-editable-pptx/references/storyline-design.md`
+- `skills/html-to-editable-pptx/references/deck-skeleton.md`
+- `skills/html-to-editable-pptx/references/slide-patterns.md`
+- `skills/html-to-editable-pptx/references/qa-gates.md`
+- `skills/html-to-editable-pptx/references/source-notes.md`
 
 ## Default PPTX policy
 
@@ -54,6 +79,9 @@ After creating or changing a deck:
 
 ```bash
 node --check skills/html-to-editable-pptx/scripts/export-html-editable-deck.mjs
+node --check skills/html-to-editable-pptx/scripts/qa-html-deck.mjs
+node scripts/qa-html-deck.mjs path/to/deck.html
+node scripts/qa-html-deck.mjs path/to/deck.html --screenshots=dist/full-render
 node scripts/export-html-editable-deck.mjs path/to/deck.html dist --mode=hybrid --fallback=balanced --preview-safe=true --theme=light
 ```
 
@@ -62,7 +90,7 @@ Inspect:
 - `*.pdf`
 - `*.hybrid.pptx`
 - `*.hybrid.manifest.json`
+- full-render HTML screenshots
 - `*-hybrid-slides-png/`
 
 The `*-hybrid-slides-png` files are background-only images with native elements hidden. They may look sparse by design; use the final PDF/PPTX or a browser screenshot of the HTML for complete visual review.
-

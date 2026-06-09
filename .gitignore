@@ -3,6 +3,9 @@ dist/
 dist-*/
 style-benchmark/
 examples/kakaopay*.html
+examples/current-skill-usage-guide.html
+examples/ive-intro-revenue-deck.html
+examples/rescene-intro-deck.html
 
 *.zip
 *.pdf
