@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="ko" class="theme-light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>오브젝트 스토리지 도입 제안 2026 v4</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --slide-w: 1280px;
+      --slide-h: 720px;
+      --bg: #FAFAF9;
+      --surface: #FFFFFF;
+      --surface-hover: #F5F5F4;
+      --border: rgba(0, 0, 0, 0.06);
+      --text: #0f172a;
+      --text-secondary: #64748b;
+      --accent: #d4a800;
+      --accent-secondary: #2563eb;
+      --positive: #059669;
+      --negative: #e11d48;
+      --warning: #d97706;
+      --glass: rgba(0, 0, 0, 0.02);
+      --outer-bg: #6b7280;
+      --arch-client: #d4a800;
+      --arch-rgw: #2563eb;
+      --arch-mon: #7c3aed;
+      --arch-osd: #059669;
+      --arch-client-bg: rgba(212,168,0,0.06);
+      --arch-rgw-bg: rgba(37,99,235,0.06);
+      --arch-mon-bg: rgba(124,58,237,0.06);
+      --arch-osd-bg: rgba(5,150,105,0.06);
+      --arch-line: #cbd5e1;
+    }
+    html.theme-dark {
+      --bg: #0A0A0A; --surface: #141414; --surface-hover: #1C1C1C;
+      --border: rgba(255,255,255,0.06); --text: #EDEDED; --text-secondary: #888;
+      --accent: #FFDD00; --accent-secondary: #3b82f6;
+      --positive: #10b981; --negative: #f43f5e; --warning: #f59e0b;
+      --glass: rgba(255,255,255,0.03); --outer-bg: #111111;
+      --arch-client: #FFDD00; --arch-rgw: #3b82f6; --arch-mon: #8b5cf6; --arch-osd: #10b981;
+      --arch-client-bg: rgba(255,221,0,0.08); --arch-rgw-bg: rgba(59,130,246,0.08);
+      --arch-mon-bg: rgba(139,92,246,0.08); --arch-osd-bg: rgba(16,185,129,0.08);
+      --arch-line: #555;
+    }
+    body {
+      font-family: 'Noto Sans KR', 'Inter', -apple-system, sans-serif;
+      background: var(--outer-bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      color: var(--text);
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+    [data-pptx-line] {
+      display: block;
+    }
+    .slides-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px 80px;
+      gap: 28px;
+    }
+    .slide {
+      display: flex;
+      flex-direction: column;
+      width: var(--slide-w);
+      height: var(--slide-h);
+      padding: 56px 72px 72px;
+      background: var(--bg);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+      position: relative;
+      overflow: hidden;
+      page-break-after: always;
+      break-after: page;
+    }
+    .slide-title {
+      font-size: 38px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      line-height: 1.2;
+    }
+    .takeaway {
+      font-size: 19px;
+      color: var(--text-secondary);
+      margin-bottom: 32px;
+      font-weight: 400;
+      line-height: 1.45;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      transition: box-shadow 0.2s ease;
+    }
+    .card:hover {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+    }
+    .hero-slide {
+      align-items: center;
+      text-align: center;
+      justify-content: center;
+      background: #FFDD00;
+    }
+    .hero-slide .slide-title {
+      font-size: 56px;
+      margin-bottom: 16px;
+      color: #111 !important;
+      line-height: 1.15;
+    }
+    .hero-slide .hero-desc {
+      font-size: 22px;
+      color: #374151;
+      max-width: 800px;
+      line-height: 1.6;
+    }
+    .hero-slide .slide-footer {
+      color: rgba(0, 0, 0, 0.4) !important;
+    }
+    .closing-slide .slide-title {
+      margin: 0;
+      font-size: 56px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+    }
+    .kpi-card {
+      text-align: center;
+    }
+    .kpi-value {
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .kpi-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
+    .two-col {
+      display: flex;
+      gap: 40px;
+      flex: 1;
+      align-items: stretch;
+    }
+    .two-col > * {
+      flex: 1;
+      min-width: 0;
+    }
+    .two-col-wide {
+      display: flex;
+      gap: 32px;
+      flex: 1;
+      align-items: stretch;
+    }
+    .two-col-wide > *:nth-child(1) { flex: 1.15; min-width: 0; }
+    .two-col-wide > *:nth-child(2) { flex: 0.85; min-width: 0; }
+    .data-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 14px;
+    }
+    .data-table th {
+      background: var(--surface-hover);
+      padding: 12px 16px;
+      text-align: left;
+      font-weight: 700;
+      border-bottom: 2px solid var(--accent);
+      color: var(--text);
+    }
+    .data-table td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .data-table tr:hover td {
+      background: var(--glass);
+    }
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      position: relative;
+      padding-left: 28px;
+    }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 7px;
+      top: 8px;
+      bottom: 8px;
+      width: 2px;
+      background: var(--border);
+    }
+    .timeline-item {
+      display: flex;
+      flex-direction: column;
+      padding: 8px 0;
+      position: relative;
+    }
+    .timeline-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      position: absolute;
+      left: -28px;
+      top: 12px;
+      border: 3px solid var(--bg);
+      z-index: 1;
+    }
+    .timeline-content h4 {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+    .timeline-content p {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+    }
+    .compare-card {
+      padding: 32px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .compare-card.highlight {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent), 0 4px 20px rgba(212, 168, 0, 0.05);
+    }
+    .compare-card h3 {
+      font-size: 20px;
+      margin-bottom: 16px;
+    }
+    .compare-card .price {
+      font-size: 32px;
+      font-weight: 800;
+      margin-bottom: 16px;
+    }
+    .compare-card ul {
+      list-style: none;
+      font-size: 14px;
+    }
+    .compare-card li {
+      padding: 6px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .bullet-list {
+      list-style: none;
+    }
+    .bullet-list li {
+      padding: 8px 0;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 16px;
+      line-height: 1.6;
+    }
+    .bullet-icon {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      margin-top: 3px;
+      color: var(--accent);
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 100px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+    .tag.accent {
+      background: rgba(212, 168, 0, 0.08);
+      color: var(--accent);
+      border-color: rgba(212, 168, 0, 0.15);
+    }
+    .tag.positive {
+      background: rgba(5, 150, 105, 0.08);
+      color: var(--positive);
+      border-color: rgba(5, 150, 105, 0.15);
+    }
+    .tag.negative {
+      background: rgba(225, 29, 72, 0.08);
+      color: var(--negative);
+      border-color: rgba(225, 29, 72, 0.15);
+    }
+    .flow-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .flow-step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      text-align: center;
+      min-width: 160px;
+      flex: 1;
+      max-width: 220px;
+    }
+    .flow-step h4 {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .flow-step p {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .flow-step.active {
+      border-color: var(--accent);
+      background: rgba(212, 168, 0, 0.02);
+    }
+    .flow-arrow {
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+    .footer {
+      position: absolute;
+      left: 72px;
+      right: 72px;
+      bottom: 26px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--text-secondary);
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      opacity: 0.6;
+    }
+    .source-note {
+      max-width: 860px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .page-num {
+      font-variant-numeric: tabular-nums;
+    }
+    .section-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .animate { animation: fadeInUp 0.6s ease-out both; }
+    .animate.delay-1 { animation-delay: 0.1s; } .animate.delay-2 { animation-delay: 0.2s; } .animate.delay-3 { animation-delay: 0.3s; }
+    .anim-item { animation: fadeInUp 0.5s ease-out both; }
+    .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.6s ease, transform 0.6s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
+    @page {
+      size: 13.333333in 7.5in;
+      margin: 0;
+    }
+    @media print {
+      body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: white;
+        display: block;
+      }
+      .slides-container {
+        padding: 0 !important;
+        margin: 0 !important;
+        gap: 0 !important;
+        display: block !important;
+        width: 100% !important;
+        height: auto !important;
+      }
+      .slide {
+        width: 13.333333in !important;
+        height: 7.5in !important;
+        break-after: page;
+        page-break-after: always;
+        overflow: hidden !important;
+        border: 0;
+        box-shadow: none !important;
+      }
+      .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+      }
+      .two-col {
+        display: flex !important;
+        flex-direction: row !important;
+      }
+      .two-col > * {
+        flex: 1 1 auto !important;
+        width: calc(50% - 20px) !important;
+        min-width: 0 !important;
+      }
+      .two-col-wide {
+        display: flex !important;
+        flex-direction: row !important;
+      }
+      .two-col-wide > *:nth-child(1) {
+        flex: 1.15 1 auto !important;
+        width: calc(58% - 16px) !important;
+        min-width: 0 !important;
+      }
+      .two-col-wide > *:nth-child(2) {
+        flex: 0.85 1 auto !important;
+        width: calc(42% - 16px) !important;
+        min-width: 0 !important;
+      }
+      .viz-menu {
+        display: none !important;
+      }
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        animation: none !important;
+        transition: none !important;
+      }
+      .animate, .anim-item, .reveal {
+        opacity: 1 !important;
+        transform: none !important;
+        animation: none !important;
+      }
+    }
+    .viz-menu {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 9999;
+    }
+    .viz-menu-toggle {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      transition: all 0.2s;
+    }
+    .viz-menu-toggle:hover {
+      background: var(--surface-hover);
+    }
+    .viz-menu-dropdown {
+      position: absolute;
+      top: 52px;
+      right: 0;
+      min-width: 180px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-8px);
+      transition: all 0.2s;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    }
+    .viz-menu-dropdown.open {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+    .viz-menu-dropdown button {
+      width: 100%;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: background 0.15s;
+    }
+    .viz-menu-dropdown button:hover {
+      background: var(--surface-hover);
+    }
+  </style>
+</head>
+<body>
+  <div class="viz-menu">
+    <button class="viz-menu-toggle" onclick="toggleMenu()" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="5" x2="17" y2="5"/><line x1="3" y1="10" x2="17" y2="10"/><line x1="3" y1="15" x2="17" y2="15"/></svg></button>
+    <div class="viz-menu-dropdown" id="vizMenuDropdown">
+      <button onclick="cycleTheme()"><span id="themeIcon">🌙</span><span id="themeLabel">Dark</span></button>
+      <button onclick="window.print()"><span>🖨️</span><span>Print / PDF</span></button>
+    </div>
+  </div>
+
+  <div class="slides-container">
+
+    <!-- ===== SLIDE 1: COVER ===== -->
+    <section class="slide hero-slide" data-pptx-slide aria-label="표지">
+      <h1 class="slide-title" data-pptx-native="text" data-pptx-text-mode="lines">
+        <span data-pptx-line>오브젝트 스토리지</span>
+        <span data-pptx-line>도입 제안</span>
+      </h1>
+      <p class="hero-desc" data-pptx-native="text">DB 백업 저장소를 위한 Ceph 오브젝트 스토리지 도입</p>
+      <div style="margin-top: 24px; font-size: 14px; color: #4b5563;" data-pptx-native="text" data-pptx-dw-px="150">2026년 3월 · kakaoPay SE팀</div>
+      <div class="footer">
+        <span class="source-note">kakaoPay SE팀 · 2026 오브젝트 스토리지 도입 제안</span>
+        <span class="page-num" data-pptx-native="text">1</span>
+      </div>
+    </section>
+
+    <!-- ===== SLIDE 2: EXECUTIVE SUMMARY ===== -->
+    <section class="slide" data-pptx-slide aria-label="도입 검토 요약">
+      <div class="section-label" data-pptx-native="text">Executive Summary</div>
+      <h1 class="slide-title" data-pptx-native="text" data-pptx-text-mode="lines">
+        <span data-pptx-line>도입 검토 요약</span>
+      </h1>
+      <p class="takeaway" data-pptx-native="text">KAGE 종료에 따른 대체 스토리지 도입 배경과 결론</p>
+      
+      <div style="flex: 1;">
+        <ul class="bullet-list" style="max-width: 900px;">
+          <li>
+            <svg class="bullet-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><circle cx="12" cy="16" r="0.5" fill="currentColor"/></svg>
+            <span data-pptx-native="text">KAGE 오브젝트 스토리지 <strong>빈번한 장애 발생</strong>으로 안정적 기술지원이 어려워져 양측 합의 하에 <strong style="color:var(--negative)">기술지원 종료</strong></span>
+          </li>
+          <li>
+            <svg class="bullet-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            <span data-pptx-native="text">실시간 서비스는 AWS S3로 대부분 전환 완료, 잔여 서비스 이관 중 <strong style="color:var(--accent)">26년 2분기 완료 예정</strong></span>
+          </li>
+          <li>
+            <svg class="bullet-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            <span data-pptx-native="text"><strong style="color:var(--accent)">DB 백업 KAGE (1차)</strong>: 판교→가산 순차 구축, Ceph 전환 — <strong style="color:var(--accent)">8.7억 (이번 예산 대상)</strong></span>
+          </li>
+          <li>
+            <svg class="bullet-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            <span data-pptx-native="text"><strong style="color:var(--accent-secondary)">메타 KAGE (2차)</strong>: 독립 클러스터 분리 방향 검토 중 — <span style="font-size:12px;color:var(--text-secondary)">차년도 별도 추진</span></span>
+          </li>
+          <li>
+            <svg class="bullet-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            <span data-pptx-native="text">오픈소스 PoC 완료 — 확장성·무중단 운영 가능한 <strong>Ceph 최종 선정</strong></span>
+          </li>
+          <li>
+            <svg class="bullet-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+            <span data-pptx-native="text"><strong style="color:var(--accent)">제안: Ceph 기반 단계적 도입 (판교 → 가산) · 1세트 구매 후 서버 재활용 · 8.7억원</strong></span>
+          </li>
+        </ul>
+      </div>
+      
+      <div class="footer">
+        <span class="source-note">kakaoPay SE팀 · 2026 오브젝트 스토리지 도입 제안</span>
+        <span class="page-num" data-pptx-native="text">2</span>
+      </div>
+    </section>
+
+    <!-- ===== SLIDE 3: CURRENT STATUS ===== -->
+    <section class="slide" data-pptx-slide aria-label="KAGE 사용 현황">
+      <div class="section-label" data-pptx-native="text">Current Status</div>
+      <h1 class="slide-title" data-pptx-native="text" data-pptx-text-mode="lines">
+        <span data-pptx-line>KAGE 사용 현황</span>
+      </h1>
+      <p class="takeaway" data-pptx-native="text">DB 백업 KAGE와 메타 KAGE — 이번 예산은 DB 백업 KAGE → Ceph 전환만 해당</p>
+      
+      <div class="two-col" style="flex: 1;">
+        <div class="card" style="border-left: 4px solid var(--accent-secondary); height: 100%; border: 2px solid var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 4px 20px rgba(255,221,0,0.08);">
+          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+            <h3 style="font-size: 20px; color: var(--accent-secondary); font-weight: 700;" data-pptx-native="text">DB 백업 KAGE</h3>
+            <span class="tag accent" data-pptx-native="shape text" style="font-size: 11px; font-weight: 700;">이번 예산 대상 → Ceph 전환</span>
+            <span class="tag" data-pptx-native="shape text" style="font-size: 11px;">센터별 독립 클러스터</span>
+          </div>
+          <div style="margin-bottom:16px;">
+            <h4 style="font-size:11px;color:var(--text-secondary);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.05em;" data-pptx-native="text">클러스터 구성</h4>
+            <div style="display:flex;gap:12px;">
+              <div style="flex:1;background:var(--glass);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-secondary)" stroke-width="2" style="margin-bottom:4px;"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/></svg>
+                <div style="font-size:12px;font-weight:700;" data-pptx-native="text">가산</div>
+                <div style="font-size:10px;color:var(--text-secondary);" data-pptx-native="text">독립 클러스터</div>
+              </div>
+              <div style="flex:1;background:var(--glass);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-secondary)" stroke-width="2" style="margin-bottom:4px;"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/></svg>
+                <div style="font-size:12px;font-weight:700;" data-pptx-native="text">판교</div>
+                <div style="font-size:10px;color:var(--text-secondary);" data-pptx-native="text">독립 클러스터</div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <h4 style="font-size:11px;color:var(--text-secondary);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.05em;" data-pptx-native="text">저장 데이터</h4>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--glass);border-radius:8px;font-size:13px" data-pptx-native="shape text"><span class="tag accent" style="font-size:10px;min-width:50px;justify-content:center;height:18px;line-height:18px;display:inline-flex;align-items:center;">MySQL</span> 일 백업 / 월 백업</div>
+              <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--glass);border-radius:8px;font-size:13px" data-pptx-native="shape text"><span class="tag positive" style="font-size:10px;min-width:50px;justify-content:center;height:18px;line-height:18px;display:inline-flex;align-items:center;">MongoDB</span> 일 백업 / 월 백업</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="card" style="border-left: 4px solid var(--positive); height: 100%;">
+          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+            <h3 style="font-size: 20px; color: var(--positive); font-weight: 700;" data-pptx-native="text">메타 KAGE</h3>
+            <span class="tag" data-pptx-native="shape text" style="font-size: 11px;">차년도 계획</span>
+            <span class="tag" data-pptx-native="shape text" style="font-size: 11px;">단일 클러스터 구성</span>
+          </div>
+          <div style="margin-bottom:16px;">
+            <h4 style="font-size:11px;color:var(--text-secondary);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.05em;" data-pptx-native="text">클러스터 구성</h4>
+            <div style="background:var(--glass);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center;">
+              <div style="display:flex;justify-content:center;gap:16px;align-items:center;">
+                <div>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--positive)" stroke-width="2" style="margin-bottom:4px;"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/></svg>
+                  <div style="font-size:11px;font-weight:600;" data-pptx-native="text">가산</div>
+                </div>
+                <div style="font-size:9px;color:var(--positive);font-weight:600;display:flex;align-items:center;gap:4px;" data-pptx-native="text">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--positive)" stroke-width="2"><path d="M5 12h14"/></svg> 단일 클러스터 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--positive)" stroke-width="2"><path d="M5 12h14"/></svg>
+                </div>
+                <div>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--positive)" stroke-width="2" style="margin-bottom:4px;"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/></svg>
+                  <div style="font-size:11px;font-weight:600;" data-pptx-native="text">판교</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <h4 style="font-size:11px;color:var(--text-secondary);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.05em;" data-pptx-native="text">저장 데이터</h4>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--glass);border-radius:8px;font-size:13px" data-pptx-native="shape text"><span class="tag" style="font-size:10px;min-width:50px;justify-content:center;height:18px;line-height:18px;display:inline-flex;align-items:center;background:rgba(255,255,255,0.08);color:var(--text)">서비스</span> Pallas 데이터 저장 및 백업</div>
+              <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--glass);border-radius:8px;font-size:13px" data-pptx-native="shape text"><span class="tag" style="font-size:10px;min-width:50px;justify-content:center;height:18px;line-height:18px;display:inline-flex;align-items:center;background:rgba(255,255,255,0.08);color:var(--text)">로그</span> Grafana-Loki 로그 데이터</div>
+              <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--glass);border-radius:8px;font-size:13px" data-pptx-native="shape text"><span class="tag" style="font-size:10px;min-width:50px;justify-content:center;height:18px;line-height:18px;display:inline-flex;align-items:center;background:rgba(255,255,255,0.08);color:var(--text)">트레이스</span> Grafana-Tempo 트레이싱 데이터</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="footer">
+        <span class="source-note">kakaoPay SE팀 · 2026 오브젝트 스토리지 도입 제안</span>
+        <span class="page-num" data-pptx-native="text">3</span>
+      </div>
+    </section>
+
+    <!-- ===== SLIDE 4: WHY OPEN SOURCE? ===== -->
+    <section class="slide" data-pptx-slide aria-label="상용 vs 오픈소스">
+      <div class="section-label" data-pptx-native="text">Why Open Source?</div>
+      <h1 class="slide-title" data-pptx-native="text" data-pptx-text-mode="lines">
+        <span data-pptx-line>상용 vs 오픈소스 비교</span>
+      </h1>
+      <p class="takeaway" data-pptx-native="text">백업·로그 용도에는 상용 대비 오픈소스가 최적</p>
+      
+      <div class="compare-grid" style="flex: 1;">
+        <div class="compare-card">
+          <h3 style="font-weight: 700; color: var(--text-secondary);" data-pptx-native="text">Pure Storage (상용)</h3>
+          <div class="price" style="color: var(--negative);" data-pptx-native="text">16.4 억원</div>
+          <ul style="display: flex; flex-direction: column; gap: 10px;">
+            <li><span class="tag negative">과잉</span> <span data-pptx-native="text">NVMe All Flash — 백업 용도로 과스펙</span></li>
+            <li><span class="tag negative">비용</span> <span data-pptx-native="text">3년 무상보증 종료 후 연 약 2억원 유지보수비</span></li>
+            <li><span class="tag negative">종속</span> <span data-pptx-native="text">특정 벤더에 고착 및 하드웨어 임의 확장 제약</span></li>
+            <li><span class="tag positive">장점</span> <span data-pptx-native="text">확실한 SLA 제조사 기술지원 제공</span></li>
+          </ul>
+        </div>
+        
+        <div class="compare-card highlight">
+          <h3 style="font-weight: 700; color: var(--accent);" data-pptx-native="text">Ceph (오픈소스) ✓</h3>
+          <div class="price" style="color: var(--accent);" data-pptx-native="text">8.7 억원</div>
+          <ul style="display: flex; flex-direction: column; gap: 10px;">
+            <li><span class="tag positive">확장</span> <span data-pptx-native="text">클러스터 무중단 수평 확장성 공식 지원</span></li>
+            <li><span class="tag positive">절감</span> <span data-pptx-native="text">라이선스 비용 및 향후 연간 유지보수료 없음</span></li>
+            <li><span class="tag positive">유연</span> <span data-pptx-native="text">기존 KAGE 노후 서버 리소스를 재활용 가능</span></li>
+            <li><span class="tag warning">단점</span> <span data-pptx-native="text">사내 구축 난이도 상, 전담 운영 리소스 필요</span></li>
+          </ul>
+        </div>
+      </div>
+      
+      <div class="footer">
+        <span class="source-note">kakaoPay SE팀 · 2026 오브젝트 스토리지 도입 제안</span>
+        <span class="page-num" data-pptx-native="text">4</span>
+      </div>
+    </section>
+
+    <!-- ===== SLIDE 5: PoC RESULTS ===== -->
+    <section class="slide" data-pptx-slide aria-label="PoC 결과">
+      <div class="section-label" data-pptx-native="text">PoC Results (2025)</div>
+      <h1 class="slide-title" data-pptx-native="text" data-pptx-text-mode="lines">
+        <span data-pptx-line>MinIO vs Ceph 검증 결과</span>
+      </h1>
+      <p class="takeaway" data-pptx-native="text">동일 GCP VM 환경에서 기능·성능·확장성 비교</p>
+      
+      <div class="two-col" style="flex: 1; align-items: stretch;">
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+          <div class="card" style="padding: 20px;">
+            <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 8px; color: var(--text-secondary);" data-pptx-native="text">MinIO (소/중규모 적합)</h3>
+            <ul class="bullet-list" style="font-size: 13px;">
+              <li>
+                <svg class="bullet-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--positive)" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                <span data-pptx-native="text">설치·운영 간편하고 직관적</span>
+              </li>
+              <li>
+                <svg class="bullet-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--negative)" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                <span data-pptx-native="text" style="color: var(--negative);">노드 추가 시 클러스터 전체 재시작 필요</span>
+              </li>
+              <li>
+                <svg class="bullet-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--negative)" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                <span data-pptx-native="text" style="color: var(--negative);">로드밸런서 미지원, 확장 제약</span>
+              </li>
+            </ul>
+          </div>
+          
+          <div class="card" style="padding: 20px; border-color: var(--accent);">
+            <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 8px; color: var(--accent);" data-pptx-native="text">Ceph ✓ (대규모 인프라 최적)</h3>
+            <ul class="bullet-list" style="font-size: 13px;">
+              <li>
+                <svg class="bullet-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--positive)" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                <span data-pptx-native="text" style="font-weight: 700; color: var(--positive);">무중단 확장 — 재시작 없이 노드 추가</span>
+              </li>
+              <li>
+                <svg class="bullet-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--positive)" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                <span data-pptx-native="text" style="color: var(--positive);">로드밸런서 공식 지원</span>
+              </li>
+              <li>
+                <svg class="bullet-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--positive)" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                <span data-pptx-native="text">고가용성·안정성 요구 환경에 최적</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+        
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+          <div class="card" data-pptx-native="shape text" style="text-align: center; padding: 24px;">
+            <div class="section-label" style="margin-bottom: 12px;">PoC 환경</div>
+            <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.4;">GCP VM 4대 × 2TB 디스크 4개<br>S3 CLI 병렬 업로드 테스트</p>
+          </div>
+          
+          <div class="card" style="padding: 20px;">
+            <h4 style="font-size: 13px; margin-bottom: 12px; font-weight: 700;" data-pptx-native="text">핵심 비교 항목</h4>
+            <table class="data-table" data-pptx-native="table" data-pptx-table-mode="native" data-pptx-preview-native="true" style="font-size: 12px;">
+              <thead>
+                <tr>
+                  <th style="font-size: 12px; padding: 6px 10px;">항목</th>
+                  <th style="font-size: 12px; padding: 6px 10px;">MinIO</th>
+                  <th style="font-size: 12px; padding: 6px 10px; color: var(--accent);">Ceph</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="padding: 6px 10px;">확장</td>
+                  <td style="color: var(--negative); padding: 6px 10px;">재시작 필요</td>
+                  <td style="color: var(--positive); font-weight: 700; padding: 6px 10px;">무중단</td>
+                </tr>
+                <tr>
+                  <td style="padding: 6px 10px;">설치</td>
+                  <td style="color: var(--positive); padding: 6px 10px;">간편</td>
+                  <td style="padding: 6px 10px;">복잡</td>
+                </tr>
+                <tr>
+                  <td style="padding: 6px 10px;">LB 지원</td>
+                  <td style="color: var(--negative); padding: 6px 10px;">미지원</td>
+                  <td style="color: var(--positive); font-weight: 700; padding: 6px 10px;">공식 지원</td>
+                </tr>
+                <tr>
+                  <td style="padding: 6px 10px;">적합 규모</td>
+                  <td style="padding: 6px 10px;">소·중규모</td>
+                  <td style="color: var(--positive); font-weight: 700; padding: 6px 10px;">대규모</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      
+      <div class="footer">
+        <span class="source-note">kakaoPay SE팀 · 2026 오브젝트 스토리지 도입 제안</span>
+        <span class="page-num" data-pptx-native="text">5</span>
+      </div>
+    </section>
+
+    <!-- ===== SLIDE 6: VALIDATION (정합성 검증) ===== -->
+    <section class="slide" data-pptx-slide aria-label="정합성 검증">
+      <div class="section-label" data-pptx-native="text">Validation</div>
+      <h1 class="slide-title" data-pptx-native="text" data-pptx-text-mode="lines">
+        <span data-pptx-line>Ceph 정합성 검증 결과 & 서버 스펙 산정</span>
+      </h1>
+      <p class="takeaway" data-pptx-native="text">데이터 인프라팀 검증 결과를 바탕으로 DB 백업용 서버 스펙 확정</p>
+      
+      <div class="two-col" style="flex: 1; align-items: stretch; gap: 32px;">
+        <div>
+          <h3 style="font-size: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; font-weight: 700;" data-pptx-native="text">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-secondary)" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            데이터 인프라팀 검증 결과
+          </h3>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="card" style="padding: 12px 16px;">
+              <div style="font-size: 11px; color: var(--text-secondary);" data-pptx-native="text">CTO 의사결정 (2026.02.23)</div>
+              <div style="font-size: 13px; font-weight: 700;" data-pptx-native="text">Trino + Ceph + Iceberg 도입 확정</div>
+            </div>
+            <div class="card" style="padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;">
+              <span style="font-size: 13px; color: var(--text-secondary);" data-pptx-native="text">기존 Impala 대비 성능 향상</span>
+              <span style="font-size: 20px; font-weight: 800; color: var(--accent);" data-pptx-native="text">최대 8.4배</span>
+            </div>
+            <div class="card" style="padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;">
+              <span style="font-size: 13px; color: var(--text-secondary);" data-pptx-native="text">1,170억건 데이터 정합성 Match</span>
+              <span style="font-size: 20px; font-weight: 800; color: var(--positive);" data-pptx-native="text">정합성 100%</span>
+            </div>
+            <div class="card" style="padding: 12px 16px; font-size: 13px;" data-pptx-native="shape text">
+              NIC 본딩으로 Object Storage 물리적 한계 극복
+            </div>
+          </div>
+        </div>
+        
+        <div>
+          <h3 style="font-size: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; font-weight: 700;" data-pptx-native="text">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16"/><path d="M9 4v16"/></svg>
+            DB 백업용 서버 스펙 산정 근거
+          </h3>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="card" style="padding: 12px 16px; font-size: 13px;" data-pptx-native="shape text">
+              <strong>스토리지 45대 산정:</strong><br>
+              <span style="color:var(--text-secondary)">AS-IS:</span> 기존 54대 (혼합 디스크 구성), 10.99PB, 사용률 87%<br>
+              <span style="color:var(--accent)">TO-BE:</span> <strong style="color:var(--accent)">45대</strong> (20TB×12, 균일 구성) → <strong style="color:var(--accent)">10.55PB</strong> 확보<br>
+              <span style="font-size:11px;color:var(--text-secondary)">※ 현재 운영 용량 기준 1:1 수용, 증가분은 차년도 재활용 서버로 대응</span>
+            </div>
+            <div class="card" style="padding: 12px 16px; font-size: 13px;" data-pptx-native="shape text">
+              <strong>RGW 20대 산정:</strong><br>
+              <span style="color:var(--text-secondary)">일 백업량:</span> <strong style="color:var(--accent)">~210TB</strong>/센터 (연 ~11% 증가, 3년 후 ~287TB)<br>
+              <span style="color:var(--accent)">처리 능력:</span> 10시간 × 10G × 10대 × 70% = <strong style="color:var(--positive)">315TB 처리 가능</strong><br>
+              <span style="font-size:11px;color:var(--text-secondary)">※ 기대효과: 3년 후에도 ~10% 여유 확보, 기존 연 5대 증설 추세 기반 산정</span>
+            </div>
+            <div class="card" style="padding: 12px 16px; font-size: 13px;" data-pptx-native="shape text">
+              <strong>증설 계획 (추가 구매 불필요):</strong><br>
+              기존 추세: 연 센터당 ~5대(20TB×12) 증설<br>
+              → 메타 KAGE 전환 후 잔여 서버 <strong style="color:var(--accent)">40대(센터당 20대)</strong> 재활용<br>
+              → <strong style="color:var(--positive)">3~4년간 추가 구매 없이</strong> 증가분 대응, RGW도 증가분 커버
+            </div>
+            <div class="card" style="padding: 12px 16px; font-size: 13px;" data-pptx-native="shape text">
+              <strong>NIC 2장(4포트) × 10G</strong>, VLAN 4개 분리 구성
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="footer">
+        <span class="source-note">kakaoPay SE팀 · 2026 오브젝트 스토리지 도입 제안</span>
+        <span class="page-num" data-pptx-native="text">6</span>
+      </div>
+    </section>
+
+    <!-- ===== SLIDE 7: ARCHITECTURE (아키텍처) ===== -->
+    <section class="slide" data-pptx-slide aria-label="Ceph 아키텍처" style="padding-bottom: 56px;">
+      <div class="section-label" data-pptx-native="text">Architecture</div>
+      <h1 class="slide-title" data-pptx-native="text" data-pptx-text-mode="lines">
+        <span data-pptx-line>Ceph 클러스터 아키텍처</span>
+      </h1>
+      <p class="takeaway" data-pptx-native="text" style="margin-bottom: 16px;">판교·가산 2개 데이터센터 기반 Ceph 오브젝트 스토리지 구성도</p>
+      
+      <div style="display: flex; gap: 32px; justify-content: center; align-items: flex-start; flex: 1; min-height: 0; width: 100%;">
+        <div style="display: flex; align-items: flex-start; justify-content: center; flex: 0 0 588px; min-width: 0;">
+          <svg viewBox="0 0 620 495" style="width: 100%; height: auto; max-height: 470px;" xmlns="http://www.w3.org/2000/svg">
+
+              <!-- ===== 판교 DC ===== -->
+              <rect x="10" y="8" width="295" height="394" rx="12" fill="none" stroke="var(--arch-client)" stroke-width="1.5" stroke-dasharray="6,4"/>
+              <text x="24" y="28" fill="var(--arch-client)" font-size="10" font-weight="700" font-family="'Noto Sans KR',sans-serif" dy="2.5">판교 DC</text>
+              <rect x="68" y="18" width="42" height="16" rx="8" fill="var(--arch-client-bg)"/>
+              <text x="89" y="30" text-anchor="middle" fill="var(--arch-client)" font-size="7" font-weight="600" font-family="'Inter',sans-serif" dy="2.5">신규</text>
+
+              <!-- Client 판교 -->
+              <rect x="26" y="42" width="264" height="38" rx="8" fill="var(--arch-client-bg)" stroke="var(--arch-client)" stroke-width="1.2"/>
+              <text x="158" y="58" text-anchor="middle" fill="var(--arch-client)" font-size="9" font-weight="700" font-family="'Noto Sans KR',sans-serif" dy="2.5">Client (판교)</text>
+              <text x="158" y="72" text-anchor="middle" fill="var(--text-secondary)" font-size="7.5" font-family="'Noto Sans KR',sans-serif" dy="2.5">MySQL · MongoDB · Pallas · Loki · Tempo · Trino</text>
+
+              <!-- Arrow Client → GSLB 판교 -->
+              <line x1="158" y1="80" x2="158" y2="94" stroke="var(--arch-line)" stroke-width="1"/>
+
+              <!-- GSLB 판교 -->
+              <rect x="46" y="96" width="224" height="22" rx="6" fill="var(--glass)" stroke="var(--border)" stroke-width="1"/>
+              <text x="158" y="111" text-anchor="middle" fill="var(--text-secondary)" font-size="8" font-weight="600" font-family="'Noto Sans KR',sans-serif" dy="2.5">GSLB</text>
+
+              <!-- Arrow GSLB → RGW 판교 -->
+              <line x1="158" y1="118" x2="158" y2="136" stroke="var(--arch-line)" stroke-width="1"/>
+              <text x="178" y="130" fill="var(--text-secondary)" font-size="7" font-family="'Inter',sans-serif" dy="2.5">S3 / Swift API</text>
+
+              <!-- RGW 판교 -->
+              <rect x="26" y="140" width="120" height="40" rx="8" fill="var(--arch-rgw-bg)" stroke="var(--arch-rgw)" stroke-width="1.2"/>
+              <text x="86" y="157" text-anchor="middle" fill="var(--arch-rgw)" font-size="10" font-weight="700" font-family="'Inter',sans-serif" dy="2.5">RGW</text>
+              <text x="86" y="171" text-anchor="middle" fill="var(--text-secondary)" font-size="8" font-family="'Noto Sans KR',sans-serif" dy="2.5">× 10대</text>
+
+              <!-- Mon/Mgr 판교 -->
+              <rect x="160" y="140" width="130" height="40" rx="8" fill="var(--arch-mon-bg)" stroke="var(--arch-mon)" stroke-width="1.2"/>
+              <text x="225" y="157" text-anchor="middle" fill="var(--arch-mon)" font-size="10" font-weight="700" font-family="'Inter',sans-serif" dy="2.5">Mon / Mgr</text>
+              <text x="225" y="171" text-anchor="middle" fill="var(--text-secondary)" font-size="8" font-family="'Noto Sans KR',sans-serif" dy="2.5">× 5대</text>
+
+              <!-- Arrows to OSD -->
+              <line x1="86" y1="180" x2="86" y2="200" stroke="var(--arch-line)" stroke-width="1"/>
+              <line x1="225" y1="180" x2="200" y2="200" stroke="var(--arch-line)" stroke-width="0.8" stroke-dasharray="3,2"/>
+
+              <!-- OSD HDD 판교 -->
+              <rect x="26" y="204" width="150" height="48" rx="8" fill="var(--arch-osd-bg)" stroke="var(--arch-osd)" stroke-width="1.2"/>
+              <text x="101" y="224" text-anchor="middle" fill="var(--arch-osd)" font-size="10" font-weight="700" font-family="'Inter',sans-serif" dy="2.5">OSD (HDD) — S2</text>
+              <text x="101" y="242" text-anchor="middle" fill="var(--text-secondary)" font-size="8" font-family="'Noto Sans KR',sans-serif" dy="2.5">45대 (신규 구매)</text>
+
+              <!-- SSD Index Pool 판교 -->
+              <rect x="186" y="204" width="104" height="48" rx="8" fill="var(--arch-osd-bg)" stroke="var(--arch-osd)" stroke-width="1.2"/>
+              <text x="238" y="222" text-anchor="middle" fill="var(--arch-osd)" font-size="9" font-weight="700" font-family="'Inter',sans-serif" dy="2.5">SSD — D2</text>
+              <text x="238" y="240" text-anchor="middle" fill="var(--text-secondary)" font-size="7.5" font-family="'Noto Sans KR',sans-serif" dy="2.5">3대 (Index Pool)</text>
+
+              <!-- Disk icons 판교 -->
+              <g transform="translate(40,264)"><rect width="50" height="20" rx="4" fill="var(--glass)" stroke="var(--border)" stroke-width="0.8"/><circle cx="12" cy="10" r="4.5" fill="none" stroke="var(--arch-osd)" stroke-width="0.8"/><circle cx="12" cy="10" r="1.2" fill="var(--arch-osd)"/><text x="26" y="14" fill="var(--text-secondary)" font-size="6.5" font-family="'Inter',sans-serif" dy="2.5">HDD</text></g>
+              <g transform="translate(96,264)"><rect width="50" height="20" rx="4" fill="var(--glass)" stroke="var(--border)" stroke-width="0.8"/><circle cx="12" cy="10" r="4.5" fill="none" stroke="var(--arch-osd)" stroke-width="0.8"/><circle cx="12" cy="10" r="1.2" fill="var(--arch-osd)"/><text x="26" y="14" fill="var(--text-secondary)" font-size="6.5" font-family="'Inter',sans-serif" dy="2.5">HDD</text></g>
+              <g transform="translate(152,264)"><rect width="50" height="20" rx="4" fill="var(--glass)" stroke="var(--border)" stroke-width="0.8"/><circle cx="12" cy="10" r="4.5" fill="none" stroke="var(--arch-osd)" stroke-width="0.8"/><circle cx="12" cy="10" r="1.2" fill="var(--arch-osd)"/><text x="26" y="14" fill="var(--text-secondary)" font-size="6.5" font-family="'Inter',sans-serif" dy="2.5">HDD</text></g>
+              <text x="157" y="302" text-anchor="middle" fill="var(--text-secondary)" font-size="7" font-family="'Noto Sans KR',sans-serif" dy="2.5">... × 45대</text>
+
+              <!-- No cross-DC indicator -->
+              <line x1="308" y1="42" x2="308" y2="402" stroke="var(--border)" stroke-width="1" stroke-dasharray="2,4"/>
+              <text x="310" y="340" text-anchor="middle" fill="var(--negative)" font-size="8" font-weight="600" font-family="'Noto Sans KR',sans-serif" transform="rotate(-90,310,340)" dy="2.5">센터 간 미전송</text>
+
+              <!-- ===== 가산 DC ===== -->
+              <rect x="315" y="8" width="295" height="394" rx="12" fill="none" stroke="var(--arch-rgw)" stroke-width="1.5" stroke-dasharray="6,4"/>
+              <text x="330" y="28" fill="var(--arch-rgw)" font-size="10" font-weight="700" font-family="'Noto Sans KR',sans-serif" dy="2.5">가산 DC</text>
+              <rect x="376" y="18" width="50" height="16" rx="8" fill="var(--arch-rgw-bg)"/>
+              <text x="401" y="30" text-anchor="middle" fill="var(--arch-rgw)" font-size="7" font-weight="600" font-family="'Inter',sans-serif" dy="2.5">재활용</text>
+
+              <!-- Client 가산 -->
+              <rect x="330" y="42" width="264" height="38" rx="8" fill="var(--arch-client-bg)" stroke="var(--arch-client)" stroke-width="1.2"/>
+              <text x="462" y="58" text-anchor="middle" fill="var(--arch-client)" font-size="9" font-weight="700" font-family="'Noto Sans KR',sans-serif" dy="2.5">Client (가산)</text>
+              <text x="462" y="72" text-anchor="middle" fill="var(--text-secondary)" font-size="7.5" font-family="'Noto Sans KR',sans-serif" dy="2.5">MySQL · MongoDB · Pallas · Loki · Tempo · Trino</text>
+
+              <!-- Arrow Client → GSLB 가산 -->
+              <line x1="462" y1="80" x2="462" y2="94" stroke="var(--arch-line)" stroke-width="1"/>
+
+              <!-- GSLB 가산 -->
+              <rect x="350" y="96" width="224" height="22" rx="6" fill="var(--glass)" stroke="var(--border)" stroke-width="1"/>
+              <text x="462" y="111" text-anchor="middle" fill="var(--text-secondary)" font-size="8" font-weight="600" font-family="'Noto Sans KR',sans-serif" dy="2.5">GSLB</text>
+
+              <!-- Arrow GSLB → RGW 가산 -->
+              <line x1="462" y1="118" x2="462" y2="136" stroke="var(--arch-line)" stroke-width="1"/>
+              <text x="482" y="130" fill="var(--text-secondary)" font-size="7" font-family="'Inter',sans-serif" dy="2.5">S3 / Swift API</text>
+
+              <!-- RGW 가산 -->
+              <rect x="330" y="140" width="120" height="40" rx="8" fill="var(--arch-rgw-bg)" stroke="var(--arch-rgw)" stroke-width="1.2"/>
+              <text x="390" y="157" text-anchor="middle" fill="var(--arch-rgw)" font-size="10" font-weight="700" font-family="'Inter',sans-serif" dy="2.5">RGW</text>
+              <text x="390" y="171" text-anchor="middle" fill="var(--text-secondary)" font-size="8" font-family="'Noto Sans KR',sans-serif" dy="2.5">× 10대</text>
+
+              <!-- Mon/Mgr 가산 -->
+              <rect x="464" y="140" width="130" height="40" rx="8" fill="var(--arch-mon-bg)" stroke="var(--arch-mon)" stroke-width="1.2"/>
+              <text x="529" y="157" text-anchor="middle" fill="var(--arch-mon)" font-size="10" font-weight="700" font-family="'Inter',sans-serif" dy="2.5">Mon / Mgr</text>
+              <text x="529" y="171" text-anchor="middle" fill="var(--text-secondary)" font-size="8" font-family="'Noto Sans KR',sans-serif" dy="2.5">× 5대</text>
+
+              <!-- Arrows to OSD -->
+              <line x1="390" y1="180" x2="390" y2="200" stroke="var(--arch-line)" stroke-width="1"/>
+              <line x1="529" y1="180" x2="504" y2="200" stroke="var(--arch-line)" stroke-width="0.8" stroke-dasharray="3,2"/>
+
+              <!-- OSD HDD 가산 -->
+              <rect x="330" y="204" width="150" height="48" rx="8" fill="var(--arch-osd-bg)" stroke="var(--arch-osd)" stroke-width="1.2"/>
+              <text x="405" y="224" text-anchor="middle" fill="var(--arch-osd)" font-size="10" font-weight="700" font-family="'Inter',sans-serif" dy="2.5">OSD (HDD) — S2</text>
+              <text x="405" y="242" text-anchor="middle" fill="var(--text-secondary)" font-size="8" font-family="'Noto Sans KR',sans-serif" dy="2.5">45대 (KAGE 재활용)</text>
+
+              <!-- SSD Index Pool 가산 -->
+              <rect x="490" y="204" width="104" height="48" rx="8" fill="var(--arch-osd-bg)" stroke="var(--arch-osd)" stroke-width="1.2"/>
+              <text x="542" y="222" text-anchor="middle" fill="var(--arch-osd)" font-size="9" font-weight="700" font-family="'Inter',sans-serif" dy="2.5">SSD — D2</text>
+              <text x="542" y="240" text-anchor="middle" fill="var(--text-secondary)" font-size="7.5" font-family="'Noto Sans KR',sans-serif" dy="2.5">3대 (Index Pool)</text>
+
+              <!-- Disk icons 가산 -->
+              <g transform="translate(344,264)"><rect width="50" height="20" rx="4" fill="var(--glass)" stroke="var(--border)" stroke-width="0.8"/><circle cx="12" cy="10" r="4.5" fill="none" stroke="var(--arch-osd)" stroke-width="0.8"/><circle cx="12" cy="10" r="1.2" fill="var(--arch-osd)"/><text x="26" y="14" fill="var(--text-secondary)" font-size="6.5" font-family="'Inter',sans-serif" dy="2.5">HDD</text></g>
+              <g transform="translate(400,264)"><rect width="50" height="20" rx="4" fill="var(--glass)" stroke="var(--border)" stroke-width="0.8"/><circle cx="12" cy="10" r="4.5" fill="none" stroke="var(--arch-osd)" stroke-width="0.8"/><circle cx="12" cy="10" r="1.2" fill="var(--arch-osd)"/><text x="26" y="14" fill="var(--text-secondary)" font-size="6.5" font-family="'Inter',sans-serif" dy="2.5">HDD</text></g>
+              <g transform="translate(456,264)"><rect width="50" height="20" rx="4" fill="var(--glass)" stroke="var(--border)" stroke-width="0.8"/><circle cx="12" cy="10" r="4.5" fill="none" stroke="var(--arch-osd)" stroke-width="0.8"/><circle cx="12" cy="10" r="1.2" fill="var(--arch-osd)"/><text x="26" y="14" fill="var(--text-secondary)" font-size="6.5" font-family="'Inter',sans-serif" dy="2.5">HDD</text></g>
+              <text x="462" y="302" text-anchor="middle" fill="var(--text-secondary)" font-size="7" font-family="'Noto Sans KR',sans-serif" dy="2.5">... × 45대</text>
+
+              <!-- Network bar (below both DCs) -->
+              <rect x="10" y="416" width="600" height="28" rx="8" fill="var(--glass)" stroke="var(--border)" stroke-width="1"/>
+              <text x="310" y="434" text-anchor="middle" fill="var(--text-secondary)" font-size="9" font-weight="600" font-family="'Noto Sans KR',sans-serif" dy="2.5">10G Network — NIC 2장(4포트) | RGW: DB VLAN 4개 대역 백업 수신을 위한 4포트 구성</text>
+
+              <!-- 총 서버 수 -->
+              <text x="310" y="460" text-anchor="middle" fill="var(--text)" font-size="9" font-weight="700" font-family="'Noto Sans KR',sans-serif" dy="2.5">총 126대 (신규 81대 + KAGE 재활용 45대)</text>
+
+              <!-- Legend -->
+              <rect x="110" y="476" width="10" height="10" rx="2" fill="var(--arch-rgw-bg)" stroke="var(--arch-rgw)" stroke-width="1"/>
+              <text x="126" y="485" fill="var(--text-secondary)" font-size="8" font-family="'Noto Sans KR',sans-serif" dy="2.5">RGW</text>
+              <rect x="180" y="476" width="10" height="10" rx="2" fill="var(--arch-mon-bg)" stroke="var(--arch-mon)" stroke-width="1"/>
+              <text x="196" y="485" fill="var(--text-secondary)" font-size="8" font-family="'Noto Sans KR',sans-serif" dy="2.5">Mon/Mgr</text>
+              <rect x="270" y="476" width="10" height="10" rx="2" fill="var(--arch-osd-bg)" stroke="var(--arch-osd)" stroke-width="1"/>
+              <text x="286" y="485" fill="var(--text-secondary)" font-size="8" font-family="'Noto Sans KR',sans-serif" dy="2.5">OSD/SSD</text>
+              <rect x="360" y="476" width="10" height="10" rx="2" fill="var(--arch-client-bg)" stroke="var(--arch-client)" stroke-width="1"/>
+              <text x="376" y="485" fill="var(--text-secondary)" font-size="8" font-family="'Noto Sans KR',sans-serif" dy="2.5">Client</text>
+            </svg>
+        </div>
+        
+        <div style="display: flex; flex-direction: column; gap: 12px; width: 320px; flex-shrink: 0;">
+          <div class="card" style="padding: 16px 20px; border-left: 3px solid var(--arch-rgw); background: var(--arch-rgw-bg);">
+            <h4 style="font-size: 13px; font-weight: 700; color: var(--arch-rgw); margin-bottom: 4px;" data-pptx-native="text">RGW (오브젝트 게이트웨이)</h4>
+            <p style="font-size: 11px; color: var(--text-secondary); line-height: 1.4;" data-pptx-native="text">S3 호환 게이트웨이. 센터 간 비동기 미전송 독립 구조. VLAN 대역별 백업을 분리해 NIC 4포트로 안전한 수신 대역 보장. (센터별 10대)</p>
+          </div>
+          <div class="card" style="padding: 16px 20px; border-left: 3px solid var(--arch-mon); background: var(--arch-mon-bg);">
+            <h4 style="font-size: 13px; font-weight: 700; color: var(--arch-mon); margin-bottom: 4px;" data-pptx-native="text">Mon / Mgr (컨트롤 및 분석 모듈)</h4>
+            <p style="font-size: 11px; color: var(--text-secondary); line-height: 1.4;" data-pptx-native="text">Mon(클러스터 쿼럼 관리 및 물리 장비 맵 보존)과 Mgr(실시간 모니터링 분석 및 메트릭) 모듈을 1대의 물리 서버에 동시 설치하여 자원 절약. (센터별 5대)</p>
+          </div>
+          <div class="card" style="padding: 16px 20px; border-left: 3px solid var(--arch-osd); background: var(--arch-osd-bg);">
+            <h4 style="font-size: 13px; font-weight: 700; color: var(--arch-osd); margin-bottom: 4px;" data-pptx-native="text">OSD (스토리지 데이터 엔진)</h4>
+            <p style="font-size: 11px; color: var(--text-secondary); line-height: 1.4;" data-pptx-native="text">OSD HDD(S2 90대)는 원천 백업 데이터 적재용이며 3복제 기법으로 내장. SSD D2(6대)는 대규모 파일 목록 고속 조회를 위한 인덱스 풀 전용 구성.</p>
+          </div>
+        </div>
+      </div>
+      
+      <div class="footer">
+        <span class="source-note">kakaoPay SE팀 · 2026 오브젝트 스토리지 도입 제안</span>
+        <span class="page-num" data-pptx-native="text">7</span>
+      </div>
+    </section>
+
+    <!-- ===== SLIDE 8: IMPLEMENTATION PLAN ===== -->
+    <section class="slide" data-pptx-slide aria-label="작업계획">
+      <div class="section-label" data-pptx-native="text">Implementation Plan</div>
+      <h1 class="slide-title" data-pptx-native="text" data-pptx-text-mode="lines">
+        <span data-pptx-line>작업 계획 — KAGE 서버 재활용 전략</span>
+      </h1>
+      <p class="takeaway" data-pptx-native="text">단계적 구축으로 초기 비용 절감 후 서버 재활용</p>
+      
+      <div class="flow-row" style="margin-bottom: 24px;">
+        <div class="flow-step active">
+          <div style="font-size: 16px; font-weight: 800; color: var(--accent); margin-bottom: 2px;" data-pptx-native="text">1단계</div>
+          <h4 data-pptx-native="text" style="font-size: 13px;">판교 신규 배치</h4>
+          <p data-pptx-native="text" style="font-size: 11px;">신규 장비 63대 판교 구축</p>
+        </div>
+        <svg class="flow-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        <div class="flow-step">
+          <div style="font-size: 16px; font-weight: 800; color: var(--accent); margin-bottom: 2px;" data-pptx-native="text">2단계</div>
+          <h4 data-pptx-native="text" style="font-size: 13px;">데이터 마이그레이션</h4>
+          <p data-pptx-native="text" style="font-size: 11px;">가산 KAGE 데이터를 판교로 이전</p>
+        </div>
+        <svg class="flow-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        <div class="flow-step">
+          <div style="font-size: 16px; font-weight: 800; color: var(--accent); margin-bottom: 2px;" data-pptx-native="text">3단계</div>
+          <h4 data-pptx-native="text" style="font-size: 13px;">KAGE 장비 무진동 이전</h4>
+          <p data-pptx-native="text" style="font-size: 11px;">유휴 KAGE 서버 45대 가산 재조정</p>
+        </div>
+        <svg class="flow-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        <div class="flow-step active">
+          <div style="font-size: 16px; font-weight: 800; color: var(--accent); margin-bottom: 2px;" data-pptx-native="text">4단계</div>
+          <h4 data-pptx-native="text" style="font-size: 13px;">가산 구축 완료</h4>
+          <p data-pptx-native="text" style="font-size: 11px;">가산 신규 18대 + 재활용 45대</p>
+        </div>
+      </div>
+      
+      <div class="two-col-wide" style="flex: 1; align-items: flex-start;">
+        <div class="card" style="padding: 20px; display: flex; flex-direction: column;">
+          <div style="font-size: 12px; color: var(--text-secondary); text-align: center; margin-bottom: 12px;">구축 모델에 따른 투자 금액 비교 (단위: 억원)</div>
+          <div style="position: relative; height: 160px; padding-left: 40px; margin-bottom: 4px;">
+            <div style="position: absolute; left: 40px; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; border-left: 1px solid var(--border);">
+              <div style="border-top: 1px dashed var(--border); width: 100%; position: relative;"><span style="position: absolute; right: calc(100% + 8px); top: -6px; font-size: 9px; color: var(--text-secondary);">35억</span></div>
+              <div style="border-top: 1px dashed var(--border); width: 100%; position: relative;"><span style="position: absolute; right: calc(100% + 8px); top: -6px; font-size: 9px; color: var(--text-secondary);">25억</span></div>
+              <div style="border-top: 1px dashed var(--border); width: 100%; position: relative;"><span style="position: absolute; right: calc(100% + 8px); top: -6px; font-size: 9px; color: var(--text-secondary);">15억</span></div>
+              <div style="border-top: 1px dashed var(--border); width: 100%; position: relative;"><span style="position: absolute; right: calc(100% + 8px); top: -6px; font-size: 9px; color: var(--text-secondary);">5억</span></div>
+              <div style="border-top: 1px solid var(--border); width: 100%;"></div>
+            </div>
+            <div style="position: absolute; left: 40px; right: 0; top: 0; bottom: 0; display: flex; align-items: flex-end;">
+              <div style="flex: 1; display: flex; justify-content: center; height: 100%;"><div style="width: 50%; align-self: flex-end; background: rgba(225, 29, 72, 0.4); border: 1.5px solid var(--negative); height: 93.7%; border-radius: 4px 4px 0 0; position: relative;"><span style="position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 700; color: var(--negative); white-space: nowrap;">32.8억</span></div></div>
+              <div style="flex: 1; display: flex; justify-content: center; height: 100%;"><div style="width: 50%; align-self: flex-end; background: rgba(100, 116, 139, 0.2); border: 1.5px solid rgba(100,116,139,0.4); height: 42.9%; border-radius: 4px 4px 0 0; position: relative;"><span style="position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 700; color: var(--text); white-space: nowrap;">15.0억</span></div></div>
+              <div style="flex: 1; display: flex; justify-content: center; height: 100%;"><div style="width: 50%; align-self: flex-end; background: rgba(212, 168, 0, 0.85); border: 1.5px solid #FFB800; height: 24.9%; border-radius: 4px 4px 0 0; position: relative;"><span style="position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 700; color: var(--accent); white-space: nowrap;">8.7억</span></div></div>
+            </div>
+          </div>
+          <div style="display: flex; padding-left: 40px; margin-top: 4px;">
+            <div style="flex: 1; text-align: center; font-size: 9px; color: var(--text-secondary);">26년 표준 2세트 발주</div>
+            <div style="flex: 1; text-align: center; font-size: 9px; color: var(--text-secondary);">25년 선발주 2세트</div>
+            <div style="flex: 1; text-align: center; font-size: 9px; color: var(--accent); font-weight: 700;">1세트 구매 + KAGE 재활용</div>
+          </div>
+        </div>
+        
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <div class="card" data-pptx-native="shape text" style="padding: 14px 18px;">
+            <div style="font-size: 11px; color: var(--text-secondary);">26년 단가 신규 대비</div>
+            <div style="display: flex; align-items: baseline; gap: 4px;">
+              <span style="font-size: 24px; font-weight: 900; color: var(--accent); line-height: 1;">-24.1 억</span>
+              <span style="font-size: 12px; font-weight: 700; color: var(--accent);">절감</span>
+            </div>
+            <div style="font-size: 10px; color: var(--text-secondary); margin-top: 4px; line-height: 1.3;">선발주 단가 차액 -17.8억 및<br>KAGE 45대 재활용으로 -6.3억 추가 절감</div>
+          </div>
+          <div class="card" data-pptx-native="shape text" style="padding: 14px 18px;">
+            <div style="font-size: 11px; color: var(--text-secondary);">25년 선발주 단가 대비</div>
+            <div style="display: flex; align-items: baseline; gap: 4px;">
+              <span style="font-size: 24px; font-weight: 900; color: var(--positive); line-height: 1;">-6.3 억</span>
+              <span style="font-size: 12px; font-weight: 700; color: var(--positive);">절감</span>
+            </div>
+            <div style="font-size: 10px; color: var(--text-secondary); margin-top: 4px; line-height: 1.3;">S2 스토리지 45대 비용 전액 세이브<br>가산 45대 구매비용 0원 달성</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="footer">
+        <span class="source-note">kakaoPay SE팀 · 2026 오브젝트 스토리지 도입 제안</span>
+        <span class="page-num" data-pptx-native="text">8</span>
+      </div>
+    </section>
+
+    <!-- ===== SLIDE 9: SERVER CONFIGURATION ===== -->
+    <section class="slide" data-pptx-slide aria-label="서버 구성">
+      <div class="section-label" data-pptx-native="text">Server Configuration</div>
+      <h1 class="slide-title" data-pptx-native="text" data-pptx-text-mode="lines">
+        <span data-pptx-line>서버 구성 및 구매 계획</span>
+      </h1>
+      <p class="takeaway" data-pptx-native="text">26년 계약 표준서버 기준 공급단가 (VAT 별도)</p>
+      
+      <div style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+        <div class="card" style="padding: 12px; flex: 1; display: flex; align-items: center;">
+          <!-- Enabled native table in preview safe mode explicitly -->
+          <table class="data-table" data-pptx-native="table" data-pptx-table-mode="native" data-pptx-preview-native="true" style="font-size: 13px;">
+            <thead>
+              <tr>
+                <th style="padding: 12px 16px; text-align: left;">역할</th>
+                <th style="padding: 12px 16px; text-align: left;">서버 사양 / 도입 모델</th>
+                <th style="padding: 12px 16px; text-align: center;">수량</th>
+                <th style="padding: 12px 16px; text-align: left;">단가 및 예산 소계 (VAT 별도)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>스토리지 (S2)</strong></td>
+                <td>R760xs (20TB×12 HDD)</td>
+                <td style="text-align: center; font-weight: 700;">45 대</td>
+                <td>6.3 억원 <span style="color: var(--text-secondary); font-size: 11px;">(가산용 45대는 KAGE 서버 재활용)</span></td>
+              </tr>
+              <tr>
+                <td><strong>SSD 노드 (D2)</strong></td>
+                <td>R660xs (Index Pool 전용)</td>
+                <td style="text-align: center; font-weight: 700;">6 대</td>
+                <td>0.456 억원 <span style="color: var(--text-secondary); font-size: 11px;">(센터별 3대 구성)</span></td>
+              </tr>
+              <tr>
+                <td><strong>Mon/Mgr (B2)</strong></td>
+                <td>R660xs (컨트롤 쿼럼용)</td>
+                <td style="text-align: center; font-weight: 700;">10 대</td>
+                <td>0.6 억원 <span style="color: var(--text-secondary); font-size: 11px;">(센터별 5대 구성)</span></td>
+              </tr>
+              <tr>
+                <td><strong>RGW 게이트웨이</strong></td>
+                <td>R660xs (NIC 포함 구성)</td>
+                <td style="text-align: center; font-weight: 700;">20 대</td>
+                <td>1.4 억원 <span style="color: var(--text-secondary); font-size: 11px;">(센터별 10대 구성)</span></td>
+              </tr>
+              <tr>
+                <td><strong>이전 비용</strong></td>
+                <td>무진동 차량 이전 (45대 이관)</td>
+                <td style="text-align: center; font-weight: 700;">1 식</td>
+                <td>260 만원 <span style="color: var(--text-secondary); font-size: 11px;">(가산 KAGE 이전 비용)</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        
+        <div style="display: flex; gap: 20px; align-items: center; margin-top: 16px;">
+          <div class="card" data-pptx-native="shape text" style="display: flex; align-items: center; gap: 24px; padding: 14px 24px; flex: 1;">
+            <div>
+              <div style="font-size: 11px; color: var(--text-secondary);">신규 구매 합계</div>
+              <div style="font-size: 24px; font-weight: 800; color: var(--accent);">81 대</div>
+            </div>
+            <div style="width: 1px; height: 32px; background: var(--border);"></div>
+            <div>
+              <div style="font-size: 11px; color: var(--text-secondary);">총 소요 예산</div>
+              <div style="font-size: 24px; font-weight: 800; color: var(--accent);">8.7 억원</div>
+            </div>
+          </div>
+          <div class="card" style="padding: 14px 24px; font-size: 13px; flex: 1.2; display: flex; align-items: center; height: 60px;">
+            <p data-pptx-native="text"><strong>인프라 최종 규모:</strong> 판교 신규 63대 + 가산 63대 (신규 18대 + KAGE 재활용 45대) = <strong>총 126대</strong></p>
+          </div>
+        </div>
+      </div>
+      
+      <div class="footer">
+        <span class="source-note">kakaoPay SE팀 · 2026 오브젝트 스토리지 도입 제안</span>
+        <span class="page-num" data-pptx-native="text">9</span>
+      </div>
+    </section>
+
+    <!-- ===== SLIDE 10: COST ANALYSIS (TCO 비교) ===== -->
+    <section class="slide" data-pptx-slide aria-label="비용 분석">
+      <div class="section-label" data-pptx-native="text">Cost Analysis</div>
+      <h1 class="slide-title" data-pptx-native="text" data-pptx-text-mode="lines">
+        <span data-pptx-line>5년 TCO 비용 비교</span>
+      </h1>
+      <p class="takeaway" data-pptx-native="text">KAGE 서버 재활용 시 약 5.34억원 절감</p>
+      
+      <div class="two-col-wide" style="flex: 1; align-items: stretch; gap: 28px;">
+        <div class="card" style="padding: 20px 24px 24px; display: flex; flex-direction: column;">
+          <div style="font-size: 12px; color: var(--text-secondary); text-align: center; margin-bottom: 16px;">5개년 누적 비용 비교 (단위: 억원)</div>
+          <div style="flex: 1; display: flex; align-items: flex-end; gap: 24px; position: relative; padding-left: 36px; padding-bottom: 24px;">
+            <div style="position: absolute; left: 36px; right: 0; top: 0; bottom: 24px; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; border-left: 1px solid var(--border);">
+              <div style="border-top: 1px dashed var(--border); width: 100%; position: relative;"><span style="position: absolute; right: calc(100% + 6px); top: -6px; font-size: 9px; color: var(--text-secondary);">25억</span></div>
+              <div style="border-top: 1px dashed var(--border); width: 100%; position: relative;"><span style="position: absolute; right: calc(100% + 6px); top: -6px; font-size: 9px; color: var(--text-secondary);">20억</span></div>
+              <div style="border-top: 1px dashed var(--border); width: 100%; position: relative;"><span style="position: absolute; right: calc(100% + 6px); top: -6px; font-size: 9px; color: var(--text-secondary);">15억</span></div>
+              <div style="border-top: 1px dashed var(--border); width: 100%; position: relative;"><span style="position: absolute; right: calc(100% + 6px); top: -6px; font-size: 9px; color: var(--text-secondary);">10억</span></div>
+              <div style="border-top: 1px dashed var(--border); width: 100%; position: relative;"><span style="position: absolute; right: calc(100% + 6px); top: -6px; font-size: 9px; color: var(--text-secondary);">5억</span></div>
+              <div style="border-top: 1px solid var(--border); width: 100%;"></div>
+            </div>
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%;">
+              <div style="flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 8px;">
+                <div style="width: 35%; background: rgba(212, 168, 0, 0.85); border: 1px solid #FFB800; height: 34.8%; border-radius: 4px 4px 0 0; position: relative;"><span style="position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 9px; font-weight: 700; color: var(--accent); white-space: nowrap;">8.7억</span></div>
+                <div style="width: 35%; background: rgba(225, 29, 72, 0.4); border: 1px solid var(--negative); height: 65.6%; border-radius: 4px 4px 0 0; position: relative;"><span style="position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 9px; font-weight: 700; color: var(--negative); white-space: nowrap;">16.4억</span></div>
+              </div>
+              <div style="font-size: 9px; color: var(--text-secondary); text-align: center; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--border); width: 100%;">초기 투자</div>
+            </div>
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%;">
+              <div style="flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 8px;">
+                <div style="width: 35%; background: rgba(212, 168, 0, 0.85); border: 1px solid #FFB800; height: 6.5%; border-radius: 4px 4px 0 0; position: relative;"><span style="position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 9px; font-weight: 700; color: var(--accent); white-space: nowrap;">1.62억</span></div>
+                <div style="width: 35%; background: rgba(225, 29, 72, 0.4); border: 1px solid var(--negative); height: 9.3%; border-radius: 4px 4px 0 0; position: relative;"><span style="position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 9px; font-weight: 700; color: var(--negative); white-space: nowrap;">2.33억</span></div>
+              </div>
+              <div style="font-size: 9px; color: var(--text-secondary); text-align: center; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--border); width: 100%;">연간 운영비</div>
+            </div>
+            <div style="flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%;">
+              <div style="flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 8px;">
+                <div style="width: 35%; background: rgba(212, 168, 0, 0.85); border: 1px solid #FFB800; height: 67.2%; border-radius: 4px 4px 0 0; position: relative;"><span style="position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 9px; font-weight: 700; color: var(--accent); white-space: nowrap;">16.8억</span></div>
+                <div style="width: 35%; background: rgba(225, 29, 72, 0.4); border: 1px solid var(--negative); height: 88.6%; border-radius: 4px 4px 0 0; position: relative;"><span style="position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 9px; font-weight: 700; color: var(--negative); white-space: nowrap;">22.14억</span></div>
+              </div>
+              <div style="font-size: 9px; color: var(--text-secondary); text-align: center; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--border); width: 100%;">5년 TCO</div>
+            </div>
+          </div>
+          <div style="display: flex; justify-content: center; gap: 16px; font-size: 10px; color: var(--text-secondary); padding-top: 6px;">
+            <span><span style="display: inline-block; width: 8px; height: 8px; background: rgba(212, 168, 0, 0.85); border-radius: 2px; margin-right: 4px;"></span>Ceph + KAGE 재활용 (권장)</span>
+            <span><span style="display: inline-block; width: 8px; height: 8px; background: rgba(225, 29, 72, 0.4); border-radius: 2px; margin-right: 4px;"></span>상용 (Pure Storage)</span>
+          </div>
+        </div>
+        
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <div class="card kpi-card" style="padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid var(--accent);">
+            <div style="text-align: left;">
+              <div class="kpi-label" data-pptx-native="text" style="font-size: 11px;" data-pptx-dw-px="100">Ceph + KAGE 재활용 (TCO)</div>
+              <div class="kpi-value" data-pptx-native="text" style="font-size: 24px; color: var(--accent); margin-bottom: 0;">16.8 억원</div>
+            </div>
+            <span class="tag positive" style="padding: 4px 10px; font-size: 11px;" data-pptx-native="shape text">5.34억 절감</span>
+          </div>
+          
+          <div class="card kpi-card" style="padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid var(--negative);">
+            <div style="text-align: left;">
+              <div class="kpi-label" data-pptx-native="text" style="font-size: 11px;" data-pptx-dw-px="100">상용 Pure Storage (TCO)</div>
+              <div class="kpi-value" data-pptx-native="text" style="font-size: 24px; color: var(--text); margin-bottom: 0;">22.14 억원</div>
+            </div>
+            <span class="tag negative" style="padding: 4px 10px; font-size: 11px;" data-pptx-native="shape text">유지보수 연 2억</span>
+          </div>
+          
+          <!-- Increased padding and left at least 24px bottom clearance for group-spacing warning -->
+          <div class="card" style="padding: 16px 20px; flex: 1; display: flex; flex-direction: column;">
+            <div style="font-size: 13px; font-weight: 700; margin-bottom: 12px;" data-pptx-native="text">비용 상세 비교</div>
+            <table class="data-table" data-pptx-native="table" data-pptx-table-mode="native" data-pptx-preview-native="true" style="font-size: 12px; margin-bottom: 0;">
+              <thead>
+                <tr>
+                  <th style="padding: 6px 8px; font-size: 12px;">항목</th>
+                  <th style="color: var(--accent); padding: 6px 8px; font-size: 12px;">Ceph</th>
+                  <th style="padding: 6px 8px; font-size: 12px;">상용</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="padding: 6px 8px;">초기 투자</td>
+                  <td style="color: var(--accent); font-weight: 700; padding: 6px 8px;">8.7억</td>
+                  <td style="padding: 6px 8px;">16.4억</td>
+                </tr>
+                <tr>
+                  <td style="padding: 6px 8px;">상면 비용</td>
+                  <td style="padding: 6px 8px;">연 1.62억</td>
+                  <td style="padding: 6px 8px;">연 0.36억</td>
+                </tr>
+                <tr>
+                  <td style="padding: 6px 8px;">유지보수</td>
+                  <td style="color: var(--positive); padding: 6px 8px;">없음</td>
+                  <td style="color: var(--negative); padding: 6px 8px;">연 1.97억</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          
+          <div class="card" data-pptx-native="shape text" style="font-size: 11px; color: var(--text-secondary); padding: 12px 16px;">Capex: 초기 장비 구매 / Opex: 연간 운영 및 유지비</div>
+        </div>
+      </div>
+      
+      <div class="footer">
+        <span class="source-note">kakaoPay SE팀 · 2026 오브젝트 스토리지 도입 제안</span>
+        <span class="page-num" data-pptx-native="text">10</span>
+      </div>
+    </section>
+
+    <!-- ===== SLIDE 11: TIMELINE ===== -->
+    <section class="slide" data-pptx-slide aria-label="도입 일정">
+      <div class="section-label" data-pptx-native="text">Timeline</div>
+      <h1 class="slide-title" data-pptx-native="text" data-pptx-text-mode="lines">
+        <span data-pptx-line>도입 예상 일정</span>
+      </h1>
+      <p class="takeaway" data-pptx-native="text">2026년 4월 착수, 12월 내 운영 전환 완료 목표</p>
+      
+      <div class="two-col" style="flex: 1; align-items: flex-start;">
+        <div class="timeline">
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-content">
+              <h4><span data-pptx-native="text">2026년 2~4월</span> <span class="tag accent">진행 중</span></h4>
+              <p data-pptx-native="text">예산 승인, 서버 발주 및 입고 대기</p>
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot" style="background: var(--accent-secondary);"></div>
+            <div class="timeline-content">
+              <h4 data-pptx-native="text">2026년 5월</h4>
+              <p data-pptx-native="text">판교 데이터센터 신규 하드웨어 구축 및 기본 세팅</p>
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot" style="background: var(--positive);"></div>
+            <div class="timeline-content">
+              <h4 data-pptx-native="text">2026년 6~8월</h4>
+              <p data-pptx-native="text">기존 가산 KAGE 데이터를 판교 Ceph로 1차 백업 이관</p>
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot" style="background: var(--positive);"></div>
+            <div class="timeline-content">
+              <h4 data-pptx-native="text">2026년 8월</h4>
+              <p data-pptx-native="text">가산 유휴 KAGE 서버 45대 철수 후 가산 Ceph로 재구축</p>
+            </div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-dot" style="background: var(--accent);"></div>
+            <div class="timeline-content">
+              <h4 data-pptx-native="text">2026년 9~12월</h4>
+              <p data-pptx-native="text">가산 데이터 최종 동기화 완료 및 가산 Ceph 운영 전환</p>
+            </div>
+          </div>
+        </div>
+        
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+          <div class="card" data-pptx-native="shape text" style="text-align: center; padding: 28px;">
+            <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;">이행 추진 총 기간</div>
+            <div style="font-size: 38px; font-weight: 900; color: var(--accent); line-height: 1;">~9 개월</div>
+            <p style="font-size: 11px; color: var(--text-secondary); margin-top: 8px;">26년 4월 발주 → 26년 12월 완료</p>
+          </div>
+          
+          <div class="card" data-pptx-native="shape" style="padding: 20px;">
+            <h4 style="font-size: 13px; font-weight: 700; margin-bottom: 10px;" data-pptx-native="text">주요 프로세스 추진 일정</h4>
+            <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12px;">
+              <div style="display: flex; justify-content: space-between;"><span data-pptx-native="text">1. 사전 준비 및 발주</span><span style="color: var(--text-secondary);" data-pptx-native="text">2~4월</span></div>
+              <div style="height: 5px; border-radius: 2px; background: var(--border); overflow: hidden;"><div style="width: 20%; height: 100%; background: var(--accent); border-radius: 2px;"></div></div>
+              
+              <div style="display: flex; justify-content: space-between;"><span data-pptx-native="text">2. 판교 센터 구축</span><span style="color: var(--text-secondary);" data-pptx-native="text">5월</span></div>
+              <div style="height: 5px; border-radius: 2px; background: var(--border); overflow: hidden;"><div style="width: 40%; height: 100%; background: var(--accent-secondary); border-radius: 2px;"></div></div>
+              
+              <div style="display: flex; justify-content: space-between;"><span data-pptx-native="text">3. 판교 데이터 이관</span><span style="color: var(--text-secondary);" data-pptx-native="text">6~8월</span></div>
+              <div style="height: 5px; border-radius: 2px; background: var(--border); overflow: hidden;"><div style="width: 70%; height: 100%; background: var(--positive); border-radius: 2px;"></div></div>
+              
+              <div style="display: flex; justify-content: space-between;"><span data-pptx-native="text">4. 가산 구축 및 운영 전환</span><span style="color: var(--text-secondary);" data-pptx-native="text">8~12월</span></div>
+              <div style="height: 5px; border-radius: 2px; background: var(--border); overflow: hidden;"><div style="width: 100%; height: 100%; background: var(--accent); border-radius: 2px;"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="footer">
+        <span class="source-note">kakaoPay SE팀 · 2026 오브젝트 스토리지 도입 제안</span>
+        <span class="page-num" data-pptx-native="text">11</span>
+      </div>
+    </section>
+
+    <!-- ===== SLIDE 12: THANK YOU ===== -->
+    <section class="slide hero-slide closing-slide" data-pptx-slide aria-label="감사합니다">
+      <h1 class="slide-title" data-pptx-native="text">감사합니다</h1>
+      <div class="footer">
+        <span class="source-note">kakaoPay SE팀 · 2026 오브젝트 스토리지 도입 제안</span>
+        <span class="page-num" data-pptx-native="text">12</span>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    function toggleMenu() {
+      var d = document.getElementById('vizMenuDropdown');
+      if (d) d.classList.toggle('open');
+    }
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.viz-menu')) {
+        var d = document.getElementById('vizMenuDropdown');
+        if (d) d.classList.remove('open');
+      }
+    });
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        var d = document.getElementById('vizMenuDropdown');
+        if (d) d.classList.remove('open');
+      }
+    });
+
+    var savedTheme = localStorage.getItem('viz-theme');
+    var currentTheme = savedTheme || 'light';
+    function applyTheme(t) {
+      document.documentElement.className = 'theme-' + t;
+      var icon = document.getElementById('themeIcon');
+      var label = document.getElementById('themeLabel');
+      if (icon) icon.textContent = t === 'dark' ? '🌙' : '☀️';
+      if (label) label.textContent = t === 'dark' ? 'Dark' : 'Light';
+      localStorage.setItem('viz-theme', t);
+      currentTheme = t;
+    }
+    function cycleTheme() {
+      applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
+    }
+    applyTheme(currentTheme);
+
+    // 웹상에서 v3_ori 감성의 애니메이션 및 전환 효과를 동적으로 부여
+    document.querySelectorAll('.hero-slide .slide-title').forEach(function(el) {
+      el.classList.add('animate', 'delay-1');
+    });
+    document.querySelectorAll('.hero-slide .hero-desc').forEach(function(el) {
+      el.classList.add('animate', 'delay-2');
+    });
+    document.querySelectorAll('.hero-slide div[data-pptx-native="text"]').forEach(function(el) {
+      el.classList.add('animate', 'delay-3');
+    });
+
+    document.querySelectorAll('.slide-title:not(.hero-slide .slide-title), .section-label, .takeaway, .card, .compare-card, .flow-row, .timeline-item').forEach(function(el) {
+      el.classList.add('reveal');
+    });
+
+    var revealObserver = new IntersectionObserver(function(entries) {
+      entries.forEach(function(entry) {
+        if (entry.isIntersecting) entry.target.classList.add('visible');
+      });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.reveal, [data-reveal]').forEach(function(el) {
+      revealObserver.observe(el);
+    });
+  </script>
+</body>
+</html>
