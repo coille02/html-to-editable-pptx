@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en" class="theme-light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inline SVG native policy regression fixture</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    :root {
+      --ink: #152338;
+      --muted: #66768a;
+      --paper: #f5f4f1;
+      --surface: #fffefa;
+      --line: #d9ddd9;
+      --violet: #6657d9;
+      --teal: #1e9f8a;
+      --coral: #e36f59;
+      --font: Aptos, "Segoe UI", Arial, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #e2e3e1;
+      color: var(--ink);
+      font-family: var(--font);
+    }
+
+    body { padding: 24px; }
+    h1, h2, p { margin: 0; }
+    [data-pptx-line] { display: block; }
+
+    .slide {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 88% 8%, rgba(102, 87, 217, 0.12), transparent 27%),
+        var(--paper);
+      border: 1px solid rgba(21, 35, 56, 0.10);
+      box-shadow: 0 20px 56px rgba(21, 35, 56, 0.14);
+    }
+
+    .top-band {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 8px;
+      background: linear-gradient(90deg, var(--violet), var(--teal));
+    }
+
+    .eyebrow {
+      position: absolute;
+      left: 64px;
+      top: 42px;
+      color: var(--violet);
+      font-size: 12px;
+      line-height: 1;
+      font-weight: 820;
+      letter-spacing: 0.14em;
+    }
+
+    .title {
+      position: absolute;
+      left: 64px;
+      top: 72px;
+      width: 980px;
+      font-size: 39px;
+      line-height: 1.12;
+      font-weight: 820;
+      letter-spacing: -0.025em;
+    }
+
+    .subtitle {
+      position: absolute;
+      left: 66px;
+      top: 124px;
+      width: 990px;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.4;
+    }
+
+    .policy-grid {
+      position: absolute;
+      left: 64px;
+      top: 184px;
+      width: 1152px;
+      height: 446px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 26px;
+    }
+
+    .policy-card {
+      position: relative;
+      height: 446px;
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: rgba(255, 254, 250, 0.97);
+      box-shadow: 0 12px 32px rgba(21, 35, 56, 0.07);
+    }
+
+    .policy-card.forced { border-color: #bcb5ef; }
+
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .card-kicker {
+      color: var(--violet);
+      font-size: 11px;
+      line-height: 1;
+      font-weight: 820;
+      letter-spacing: 0.12em;
+    }
+
+    .card-title {
+      margin-top: 8px;
+      font-size: 23px;
+      line-height: 1.18;
+      font-weight: 820;
+      letter-spacing: -0.015em;
+    }
+
+    .priority-chip {
+      min-width: 90px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 15px;
+      color: #ffffff;
+      background: var(--ink);
+      font-size: 10px;
+      line-height: 1;
+      font-weight: 820;
+      letter-spacing: 0.06em;
+    }
+
+    .forced .priority-chip { background: var(--violet); }
+
+    .svg-stage {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      top: 100px;
+      height: 266px;
+      padding: 12px;
+      border: 1px solid #d6dce3;
+      border-radius: 14px;
+      background: #f3f5f7;
+    }
+
+    .inline-visual {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .card-note {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      bottom: 22px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.42;
+    }
+
+    .footer {
+      position: absolute;
+      left: 64px;
+      right: 64px;
+      bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      padding-top: 9px;
+      border-top: 1px solid #d5d9dc;
+      color: #748196;
+      font-size: 10.5px;
+      line-height: 1.2;
+    }
+
+    @page { size: 13.333333in 7.5in; margin: 0; }
+
+    @media print {
+      body { padding: 0; background: #ffffff; }
+      .slide {
+        width: 13.333333in !important;
+        height: 7.5in !important;
+        border: 0;
+        box-shadow: none;
+      }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    }
+  </style>
+</head>
+<body>
+  <section class="slide" data-pptx-slide aria-label="Inline SVG policy comparison">
+    <div class="top-band" data-deck-id="s1-top-band" data-deck-native="raster" data-deck-editability="visual"></div>
+    <p class="eyebrow" data-deck-id="s1-eyebrow" data-deck-native="text" data-deck-editability="preferred" data-pptx-margin-pt="0">INLINE SVG POLICY</p>
+    <h1 class="title" data-deck-id="s1-title" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
+      <span data-pptx-line>Inline SVG: fidelity guard versus native opt-in</span>
+    </h1>
+    <p class="subtitle" data-deck-id="s1-subtitle" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-pptx-text-mode="lines"><span data-pptx-line>The same inline vector remains in the background by default</span><span data-pptx-line>and becomes a picture only when explicitly forced.</span></p>
+
+    <div class="policy-grid">
+      <section class="policy-card" data-deck-id="s1-default-card" data-deck-native="raster" data-deck-editability="visual">
+        <div class="card-head">
+          <div>
+            <p class="card-kicker" data-deck-id="s1-default-kicker" data-deck-native="text" data-deck-editability="preferred" data-pptx-margin-pt="0">DEFAULT POLICY</p>
+            <h2 class="card-title" data-deck-id="s1-default-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-pptx-text-mode="lines"><span data-pptx-line>Preserve in raster background</span></h2>
+          </div>
+          <span class="priority-chip" data-deck-id="s1-default-chip" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="4" data-pptx-valign="mid">PREFERRED</span>
+        </div>
+
+        <div class="svg-stage">
+          <svg
+            class="inline-visual"
+            viewBox="0 0 440 230"
+            role="img"
+            aria-label="Default inline SVG geometric fixture"
+            data-deck-id="s1-svg-default"
+            data-deck-native="image"
+            data-deck-editability="preferred">
+            <defs>
+              <linearGradient id="default-gradient" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#6657d9"></stop>
+                <stop offset="1" stop-color="#1e9f8a"></stop>
+              </linearGradient>
+            </defs>
+            <rect x="18" y="18" width="404" height="194" rx="24" fill="#152338"></rect>
+            <circle cx="112" cy="115" r="58" fill="url(#default-gradient)"></circle>
+            <rect x="196" y="64" width="176" height="24" rx="12" fill="#ffffff" opacity="0.92"></rect>
+            <rect x="196" y="103" width="138" height="16" rx="8" fill="#cbd5e1"></rect>
+            <rect x="196" y="135" width="188" height="16" rx="8" fill="#94a3b8"></rect>
+            <rect x="196" y="167" width="106" height="16" rx="8" fill="#e36f59"></rect>
+          </svg>
+        </div>
+
+        <p class="card-note" data-deck-id="s1-default-note" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-pptx-text-mode="lines"><span data-pptx-line>Expected: preferred-object fallback</span><span data-pptx-line>with a recorded cross-viewer fidelity reason.</span></p>
+      </section>
+
+      <section class="policy-card forced" data-deck-id="s1-forced-card" data-deck-native="raster" data-deck-editability="visual">
+        <div class="card-head">
+          <div>
+            <p class="card-kicker" data-deck-id="s1-forced-kicker" data-deck-native="text" data-deck-editability="preferred" data-pptx-margin-pt="0">EXPLICIT OPT-IN</p>
+            <h2 class="card-title" data-deck-id="s1-forced-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-pptx-text-mode="lines"><span data-pptx-line>Emit as a native SVG picture</span></h2>
+          </div>
+          <span class="priority-chip" data-deck-id="s1-forced-chip" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="4" data-pptx-valign="mid">REQUIRED</span>
+        </div>
+
+        <div class="svg-stage">
+          <svg
+            class="inline-visual"
+            viewBox="0 0 440 230"
+            role="img"
+            aria-label="Forced native inline SVG geometric fixture"
+            data-deck-id="s1-svg-forced"
+            data-deck-native="image"
+            data-deck-editability="required"
+            data-pptx-svg-native="true">
+            <defs>
+              <linearGradient id="forced-gradient" x1="0" y1="1" x2="1" y2="0">
+                <stop offset="0" stop-color="#1e9f8a"></stop>
+                <stop offset="1" stop-color="#6657d9"></stop>
+              </linearGradient>
+            </defs>
+            <rect x="18" y="18" width="404" height="194" rx="24" fill="#152338"></rect>
+            <circle cx="328" cy="115" r="58" fill="url(#forced-gradient)"></circle>
+            <rect x="56" y="64" width="176" height="24" rx="12" fill="#ffffff" opacity="0.92"></rect>
+            <rect x="56" y="103" width="138" height="16" rx="8" fill="#cbd5e1"></rect>
+            <rect x="56" y="135" width="188" height="16" rx="8" fill="#94a3b8"></rect>
+            <rect x="56" y="167" width="106" height="16" rx="8" fill="#e36f59"></rect>
+          </svg>
+        </div>
+
+        <p class="card-note" data-deck-id="s1-forced-note" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-pptx-text-mode="lines"><span data-pptx-line>Expected: required native image emission</span><span data-pptx-line>because data-pptx-svg-native is true.</span></p>
+      </section>
+    </div>
+
+    <footer class="footer">
+      <span data-deck-id="s1-source" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">Source: synthetic regression fixture · geometric vectors only · no business claims</span>
+      <span data-deck-id="s1-page" data-deck-native="text" data-deck-editability="preferred" data-pptx-margin-pt="0">09</span>
+    </footer>
+  </section>
+</body>
+</html>

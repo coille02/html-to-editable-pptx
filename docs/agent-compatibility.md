@@ -1,80 +1,83 @@
 # Agent Compatibility
 
-This package can be used by Codex, GitHub Copilot, Claude Code, and other coding agents because the runtime is a normal Node/Playwright exporter and the source-to-deck workflow is plain Markdown.
+Editable Presentation Studio uses plain Markdown instructions plus a normal Node.js/Playwright/PptxGenJS runtime. When this repository or its packaged archive is opened as the workspace root, Codex, Claude Code, GitHub Copilot, and other coding agents can run the same canonical workflow.
+
+## Canonical workflow
+
+All integrations ultimately load:
+
+```text
+AGENTS.md
+skills/create-editable-presentations/SKILL.md
+```
+
+The canonical skill defines source analysis, storyline design, fixed-size HTML authoring, PowerPoint/Google Slides target selection, native text/chart requirements, and validation.
 
 ## Codex
 
-Codex uses:
+Codex discovers:
 
 ```text
-skills/html-to-editable-pptx/SKILL.md
+.agents/skills/create-editable-presentations/SKILL.md
+skills/create-editable-presentations/agents/openai.yaml
+.codex-plugin/plugin.json
 ```
 
-The package also includes `.codex-plugin/plugin.json` for local Codex plugin packaging.
-
-Suggested prompt:
-
-```text
-Use the html-to-editable-pptx workflow. Analyze this source, design a storyline, create a fixed-size HTML deck, run QA, export PDF and hybrid PPTX, then inspect the manifest.
-```
-
-## GitHub Copilot
-
-Copilot uses repository custom instructions:
-
-```text
-.github/copilot-instructions.md
-.github/instructions/html-to-editable-pptx.instructions.md
-AGENTS.md
-```
-
-Suggested prompt:
-
-```text
-Use this repository's source-to-editable-PPTX workflow. Create one HTML deck, run QA, export PDF and hybrid PPTX, then inspect the manifest for warnings.
-```
+Invoke it with `$create-editable-presentations` or ask naturally for an editable presentation.
 
 ## Claude Code
 
-Claude Code uses project memory and project skills:
+Claude Code discovers project skills under `.claude/skills/<skill-name>/SKILL.md`. This repository provides:
 
 ```text
 CLAUDE.md
-.claude/skills/html-to-editable-pptx/SKILL.md
+.claude/skills/create-editable-presentations/SKILL.md
 ```
 
-Suggested prompt:
+Invoke it with:
 
 ```text
-/html-to-editable-pptx
-Turn these operating notes into a 6-slide board brief, run QA, then export PDF and hybrid PPTX.
+/create-editable-presentations
 ```
 
-If the slash skill is not shown, ask Claude Code to read `.claude/skills/html-to-editable-pptx/SKILL.md` and follow it.
+If the command is not listed, confirm that Claude Code opened this repository as the workspace root and that the new skill directory exists. Claude Code normally detects edits inside an existing `.claude/skills` directory without a restart.
 
-## Shared commands
+## GitHub Copilot
 
-Run QA:
+Copilot receives repository-wide, path-specific, and agent instructions from:
+
+```text
+.github/copilot-instructions.md
+.github/instructions/create-editable-presentations.instructions.md
+AGENTS.md
+```
+
+Ask Copilot to use this repository's Editable Presentation Studio workflow. Copilot does not need a special PPTX extension; it runs the same Node scripts through its coding-agent environment.
+
+## Other coding agents
+
+An agent that supports `AGENTS.md` can follow the repository instructions directly. Otherwise, explicitly ask it to read `AGENTS.md` and `skills/create-editable-presentations/SKILL.md`, then run the package-root scripts.
+
+## Runtime requirements
+
+- Node.js compatible with the installed dependencies
+- `npm install`
+- Playwright Chromium (`npx playwright install chromium` when not already bundled)
+- Local filesystem access for HTML, images, PDF, PPTX, manifests, and plan assets
+
+PowerPoint export and local Google Slides plan generation are portable across agents because they use the local runtime. Direct remote Google Slides creation additionally requires that agent environment to expose an authenticated Google Drive/Slides connector. Without it, return the validated plan/assets and keep remote status unverified.
+
+Installing this npm package only under another project's `node_modules` does not automatically register project skills with every agent. For automatic discovery, install the plugin/skill for that agent or copy the corresponding `.agents`, `.claude`, `.github`, and canonical skill entrypoints into the workspace root.
+
+After changing from an older skill name, open a new agent session or reload the workspace so cached skill inventories and slash-command menus refresh.
+
+## Shared validation
 
 ```bash
-node scripts/qa-html-deck.mjs path/to/deck.html
+npm run check:agents
+npm run qa:demo
+npm run qa:matrix-extended
+npm run qa:google-slides-matrix
 ```
 
-Export:
-
-```bash
-node scripts/export-html-editable-deck.mjs path/to/deck.html dist --mode=hybrid --fallback=balanced --preview-safe=true --theme=light
-```
-
-For table-heavy slides:
-
-```bash
-node scripts/export-html-editable-deck.mjs path/to/deck.html dist --mode=hybrid --fallback=balanced --preview-safe=true --table-mode=boxy --theme=light
-```
-
-## Notes
-
-- The exporter requires `npm install` and Playwright Chromium.
-- The Visualize skill is not required.
-- Hybrid PPTX output is partially editable: the CSS background is rasterized, and annotated objects are native PowerPoint overlays.
-- The background debug PNGs intentionally hide native overlays; use PDF/PPTX/browser screenshots for complete visual QA.
+The compatibility check verifies the new slug, skill frontmatter, platform entrypoints, Codex UI metadata, package/plugin identity, and absence of the retired slug in active packaged sources.

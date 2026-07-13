@@ -1,40 +1,41 @@
-# GitHub Copilot Instructions
+# Editable Presentation Studio — GitHub Copilot Instructions
 
-This repository is a standalone source-to-editable-deck workflow and HTML/CSS slide-to-PDF/PPTX exporter. It does not require the Visualize skill.
+This repository analyzes source material or ideas, designs presentation storylines, authors canonical fixed-size HTML/CSS slides, and delivers editable PowerPoint or direct native Google Slides. It does not require the Visualize skill.
 
-When the user asks to create slides, a deck, PDF, or PPTX:
+When the user asks for slides, a presentation, PDF, PPTX, or Google Slides:
 
-- Read `AGENTS.md` first.
-- Use `skills/html-to-editable-pptx/SKILL.md` for the full workflow.
-- Use only this package's scripts and references unless the user asks otherwise.
-- Analyze provided source material before authoring slides.
-- Design a storyline and slide plan with one takeaway per slide.
-- Create fixed `1280x720` HTML slides with `<section class="slide" data-pptx-slide>`.
-- Preserve CSS visual design through the hybrid raster background.
-- Add native PPTX overlays only for editable titles, labels, metrics, callouts, simple shapes, tables, and explicit chart JSON.
-- Do not manually calculate layout from CSS. The exporter reads browser DOMRects.
-- Run QA before export:
+- Read `AGENTS.md` and `skills/create-editable-presentations/SKILL.md` first.
+- Analyze the source and design a one-takeaway-per-slide storyline before authoring HTML.
+- Create one fixed `1280x720` HTML deck using `<section class="slide" data-pptx-slide>`.
+- Give meaningful objects stable `data-deck-id` values and declare `data-deck-native` plus `data-deck-editability="required|preferred|visual"`.
+- Treat the HTML/Chromium render as canonical and never simplify the design merely to raise native coverage.
+- Keep every visible user-facing string editable in the primary PPTX. Every semantic PPTX chart must be native and backed by embedded editable data; unsupported text/chart fallback is a blocker.
+- Keep complex text-free decoration in the smallest practical raster region.
 
-  ```bash
-  node scripts/qa-html-deck.mjs path/to/deck.html
-  ```
+Run HTML QA and inspect screenshots:
 
-- For real deliverables, generate and inspect full-render screenshots:
+```bash
+node scripts/qa-html-deck.mjs path/to/deck.html
+node scripts/qa-html-deck.mjs path/to/deck.html --screenshots=dist/full-render
+```
 
-  ```bash
-  node scripts/qa-html-deck.mjs path/to/deck.html --screenshots=dist/full-render
-  ```
+For the primary editable PowerPoint:
 
-- Prefer this export command:
+```bash
+node scripts/export-html-editable-deck.mjs path/to/deck.html dist --profile=powerpoint-editable --theme=light
+node scripts/qa-export-manifest.mjs dist/deck.hybrid.manifest.json
+node scripts/qa-pptx-package.mjs dist/deck.hybrid.pptx
+```
 
-  ```bash
-  node scripts/export-html-editable-deck.mjs path/to/deck.html dist --mode=hybrid --fallback=balanced --preview-safe=true --theme=light
-  ```
+Use `preview-fidelity` only for a separately labeled viewer-compatibility copy. Keep `--bg-native=hide` for the primary deck.
 
-- Keep `--bg-native=hide` by default to avoid duplicated text.
-- Use `--table-mode=boxy` when table alignment matters more than native row/column operations.
-- Run `node --check skills/html-to-editable-pptx/scripts/export-html-editable-deck.mjs` after exporter changes.
-- Inspect the manifest for warnings, drift, skipped native objects, and table/chart decisions.
-- Do not rely on `*-hybrid-slides-png/` alone for visual QA; those are background debug layers with native text hidden.
+For Google Slides, create a direct native plan without a PPTX intermediate:
 
-For style selection, choose from the profile references under `skills/html-to-editable-pptx/references/style-*.md`. Use multiple profiles in one HTML deck by assigning one profile per slide role, while keeping a single deck-wide palette, font stack, footer, and source-note system.
+```bash
+node scripts/export-html-google-slides-plan.mjs path/to/deck.html dist-slides --profile=google-slides-native --theme=light
+node scripts/qa-google-slides-plan.mjs dist-slides/deck.google-slides.plan.json
+```
+
+Do not claim remote Slides completion from local plan QA. Require connector structure readback and fresh LARGE thumbnails; otherwise return the validated plan/assets as remotely unverified.
+
+Use style profiles under `skills/create-editable-presentations/references/style-*.md`. Do not manually calculate layout from CSS; the exporter reads Chromium DOMRects.

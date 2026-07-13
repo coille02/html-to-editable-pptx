@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Boxy merged table fixture</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --ink: #17233a;
+      --muted: #6b778c;
+      --violet: #6f4bdd;
+      --violet-deep: #3e2b82;
+      --violet-soft: #efeaff;
+      --cyan-soft: #e8f7fb;
+      --line: #d9ddea;
+      --surface: #ffffff;
+      --font-ko: Pretendard, "Noto Sans KR", "Malgun Gothic", Arial, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #e3e6ef;
+      color: var(--ink);
+      font-family: var(--font-ko);
+    }
+
+    body { display: grid; place-items: center; min-height: 100vh; }
+    h1, p { margin: 0; }
+
+    .slide {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      background: #f7f7fb;
+    }
+
+    .accent-visual {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 18px;
+      height: 720px;
+      background: linear-gradient(180deg, var(--violet), #33a5c4);
+    }
+
+    .kicker {
+      position: absolute;
+      left: 72px;
+      top: 42px;
+      color: var(--violet);
+      font-size: 13px;
+      line-height: 1;
+      font-weight: 850;
+      letter-spacing: 0.14em;
+    }
+
+    .title {
+      position: absolute;
+      left: 72px;
+      top: 72px;
+      width: 900px;
+      font-size: 38px;
+      line-height: 1.12;
+      font-weight: 850;
+      letter-spacing: -0.035em;
+    }
+
+    .subtitle {
+      position: absolute;
+      left: 74px;
+      top: 126px;
+      width: 900px;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.4;
+      font-weight: 550;
+    }
+
+    .geometry-chip {
+      position: absolute;
+      right: 72px;
+      top: 70px;
+      width: 226px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      border: 1px solid #c9bdf3;
+      background: var(--violet-soft);
+      color: #5134ab;
+      font-size: 14px;
+      font-weight: 850;
+    }
+
+    .geometry-rule {
+      position: absolute;
+      left: 72px;
+      top: 173px;
+      width: 1136px;
+      height: 1px;
+      background: #d7dae4;
+    }
+
+    .boxy-table {
+      position: absolute;
+      left: 90px;
+      top: 204px;
+      width: 1100px;
+      height: 354px;
+      table-layout: fixed;
+      border-collapse: collapse;
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.2;
+      box-shadow: 0 17px 40px rgba(38, 33, 69, 0.1);
+    }
+
+    .boxy-table col:nth-child(1) { width: 210px; }
+    .boxy-table col:nth-child(2) { width: 160px; }
+    .boxy-table col:nth-child(3) { width: 180px; }
+    .boxy-table col:nth-child(4) { width: 220px; }
+    .boxy-table col:nth-child(5) { width: 160px; }
+    .boxy-table col:nth-child(6) { width: 170px; }
+
+    .boxy-table thead tr:first-child { height: 48px; }
+    .boxy-table thead tr:last-child { height: 46px; }
+    .boxy-table tbody tr { height: 65px; }
+
+    .boxy-table th,
+    .boxy-table td {
+      padding: 9px 11px;
+      border: 1px solid #d2d7e4;
+      vertical-align: middle;
+      text-align: center;
+    }
+
+    .boxy-table th {
+      background: var(--violet-deep);
+      color: #ffffff;
+      font-weight: 800;
+    }
+
+    .boxy-table thead tr:last-child th { background: #5d43b0; }
+    .boxy-table tbody td { background: #ffffff; font-weight: 650; }
+    .boxy-table tbody tr:nth-child(even) td:not(.lane) { background: #fafaff; }
+    .boxy-table td.lane {
+      background: var(--violet-soft);
+      color: #4d339f;
+      font-weight: 850;
+    }
+    .boxy-table td.merge-band {
+      background: var(--cyan-soft);
+      color: #176780;
+      font-weight: 800;
+    }
+
+    .dimension-band {
+      position: absolute;
+      left: 90px;
+      top: 582px;
+      width: 1100px;
+      height: 64px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .dimension-item {
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #ffffff;
+      color: #536079;
+      font-size: 13px;
+      line-height: 1.3;
+      font-weight: 750;
+    }
+
+    .footer {
+      position: absolute;
+      left: 72px;
+      right: 72px;
+      bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      color: #7c8798;
+      font-size: 11px;
+      line-height: 1;
+    }
+
+    @page { size: 13.333333in 7.5in; margin: 0; }
+  </style>
+</head>
+<body>
+  <section class="slide" data-pptx-slide aria-label="Boxy 병합 표 테스트">
+    <div class="accent-visual" data-deck-id="s1-accent-visual" data-deck-native="raster" data-deck-editability="visual"></div>
+    <p class="kicker" data-deck-id="s1-kicker" data-deck-native="text" data-deck-editability="required">BOXY TABLE · DOM GEOMETRY</p>
+    <h1 class="title" data-deck-id="s1-title" data-deck-native="text" data-deck-editability="required">병합 셀을 개별 편집 도형으로 재구성</h1>
+    <p class="subtitle" data-deck-id="s1-subtitle" data-deck-native="text" data-deck-editability="required">고정 픽셀 열 너비·행 높이·동일 padding으로 DOMRect 기반 boxy 출력을 검증합니다.</p>
+    <div class="geometry-chip" data-deck-id="s1-geometry-chip" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="4">BOXY · 7 PT MARGIN</div>
+    <div class="geometry-rule" data-deck-id="s1-geometry-rule" data-deck-native="shape" data-deck-editability="preferred" data-pptx-shape="line"></div>
+
+    <table
+      class="boxy-table"
+      data-deck-id="s1-boxy-merged-table"
+      data-deck-native="table"
+      data-deck-editability="required"
+      data-pptx-table-mode="boxy"
+      data-pptx-cell-margin-pt="7">
+      <colgroup>
+        <col><col><col><col><col><col>
+      </colgroup>
+      <thead>
+        <tr>
+          <th rowspan="2">고정 레인</th>
+          <th colspan="2">좌측 병합 영역</th>
+          <th colspan="3">우측 병합 영역</th>
+        </tr>
+        <tr>
+          <th>160 px</th>
+          <th>180 px</th>
+          <th>220 px</th>
+          <th>160 px</th>
+          <th>170 px</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="lane" rowspan="2">ROWSPAN 2</td>
+          <td>T-01</td>
+          <td>편집 셀 A</td>
+          <td colspan="2" class="merge-band">COLSPAN 2 · 380 px</td>
+          <td>끝 셀</td>
+        </tr>
+        <tr>
+          <td>T-02</td>
+          <td>편집 셀 B</td>
+          <td>단일 셀</td>
+          <td colspan="2" class="merge-band">COLSPAN 2 · 330 px</td>
+        </tr>
+        <tr>
+          <td class="lane">BASE</td>
+          <td colspan="3" class="merge-band">COLSPAN 3 · 560 px</td>
+          <td>검증</td>
+          <td>완료</td>
+        </tr>
+        <tr>
+          <td class="lane">GRID</td>
+          <td>G-01</td>
+          <td>G-02</td>
+          <td>G-03</td>
+          <td>G-04</td>
+          <td>G-05</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="dimension-band">
+      <div class="dimension-item" data-deck-id="s1-dimension-width" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="7">TABLE WIDTH · 1100 PX</div>
+      <div class="dimension-item" data-deck-id="s1-dimension-rows" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="7">BODY ROW · 65 PX</div>
+      <div class="dimension-item" data-deck-id="s1-dimension-margin" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="7">CELL MARGIN · 7 PT</div>
+    </div>
+
+    <div class="footer">
+      <span data-deck-id="s1-footer-source" data-deck-native="text" data-deck-editability="required">Synthetic test fixture · no business claims</span>
+      <span data-deck-id="s1-footer-page" data-deck-native="text" data-deck-editability="required">05 / 10</span>
+    </div>
+  </section>
+</body>
+</html>

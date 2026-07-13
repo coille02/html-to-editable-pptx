@@ -161,6 +161,61 @@
       flex: 1;
       min-width: 0;
     }
+    .validation-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 28px;
+      flex: 1;
+      align-items: stretch;
+      min-height: 0;
+      width: 100%;
+    }
+    .validation-grid > div {
+      min-width: 0;
+    }
+    .validation-row {
+      min-width: 0;
+      gap: 14px;
+      overflow: hidden;
+      justify-content: flex-start !important;
+    }
+    .validation-row span:first-child {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      line-height: 1.25;
+    }
+    .validation-row span:last-child {
+      flex: 0 0 128px;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .architecture-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 700px) 300px;
+      gap: 28px;
+      justify-content: center;
+      align-items: start;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+    }
+    .architecture-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 300px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .architecture-copy .card {
+      width: 100%;
+      max-width: 100%;
+      overflow: hidden;
+    }
+    .architecture-copy p {
+      overflow-wrap: anywhere;
+    }
     .two-col-wide {
       display: flex;
       gap: 32px;
@@ -532,7 +587,7 @@
 
     <!-- ===== SLIDE 1: COVER ===== -->
     <section class="slide hero-slide" data-pptx-slide aria-label="표지">
-      <h1 class="slide-title" data-pptx-native="text" data-pptx-text-mode="lines">
+      <h1 class="slide-title" data-pptx-native="raster">
         <span data-pptx-line>오브젝트 스토리지</span>
         <span data-pptx-line>도입 제안</span>
       </h1>
@@ -598,7 +653,7 @@
       <div class="two-col" style="flex: 1;">
         <div class="card" style="border-left: 4px solid var(--accent-secondary); height: 100%; border: 2px solid var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 4px 20px rgba(255,221,0,0.08);">
           <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
-            <h3 style="font-size: 20px; color: var(--accent-secondary); font-weight: 700;" data-pptx-native="text">DB 백업 KAGE</h3>
+            <h3 style="font-size: 20px; color: var(--accent-secondary); font-weight: 700; white-space: nowrap;" data-pptx-native="text" data-pptx-dw-px="120">DB 백업 KAGE</h3>
             <span class="tag accent" data-pptx-native="shape text" style="font-size: 11px; font-weight: 700;">이번 예산 대상 → Ceph 전환</span>
             <span class="tag" data-pptx-native="shape text" style="font-size: 11px;">센터별 독립 클러스터</span>
           </div>
@@ -620,15 +675,15 @@
           <div>
             <h4 style="font-size:11px;color:var(--text-secondary);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.05em;" data-pptx-native="text">저장 데이터</h4>
             <div style="display: flex; flex-direction: column; gap: 8px;">
-              <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--glass);border-radius:8px;font-size:13px" data-pptx-native="shape text"><span class="tag accent" style="font-size:10px;min-width:50px;justify-content:center;height:18px;line-height:18px;display:inline-flex;align-items:center;">MySQL</span> 일 백업 / 월 백업</div>
-              <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--glass);border-radius:8px;font-size:13px" data-pptx-native="shape text"><span class="tag positive" style="font-size:10px;min-width:50px;justify-content:center;height:18px;line-height:18px;display:inline-flex;align-items:center;">MongoDB</span> 일 백업 / 월 백업</div>
+              <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--glass);border-radius:8px;font-size:13px" data-pptx-editability="background-only"><span class="tag accent" data-pptx-native="shape text" style="font-size:10px;min-width:50px;justify-content:center;height:18px;line-height:18px;display:inline-flex;align-items:center;">MySQL</span> <span data-pptx-native="text">일 백업 / 월 백업</span></div>
+              <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--glass);border-radius:8px;font-size:13px" data-pptx-editability="background-only"><span class="tag positive" data-pptx-native="shape text" style="font-size:10px;min-width:50px;justify-content:center;height:18px;line-height:18px;display:inline-flex;align-items:center;">MongoDB</span> <span data-pptx-native="text">일 백업 / 월 백업</span></div>
             </div>
           </div>
         </div>
         
         <div class="card" style="border-left: 4px solid var(--positive); height: 100%;">
           <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
-            <h3 style="font-size: 20px; color: var(--positive); font-weight: 700;" data-pptx-native="text">메타 KAGE</h3>
+            <h3 style="font-size: 20px; color: var(--positive); font-weight: 700; white-space: nowrap;" data-pptx-native="text" data-pptx-dw-px="90">메타 KAGE</h3>
             <span class="tag" data-pptx-native="shape text" style="font-size: 11px;">차년도 계획</span>
             <span class="tag" data-pptx-native="shape text" style="font-size: 11px;">단일 클러스터 구성</span>
           </div>
@@ -653,9 +708,9 @@
           <div>
             <h4 style="font-size:11px;color:var(--text-secondary);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.05em;" data-pptx-native="text">저장 데이터</h4>
             <div style="display: flex; flex-direction: column; gap: 8px;">
-              <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--glass);border-radius:8px;font-size:13px" data-pptx-native="shape text"><span class="tag" style="font-size:10px;min-width:50px;justify-content:center;height:18px;line-height:18px;display:inline-flex;align-items:center;background:rgba(255,255,255,0.08);color:var(--text)">서비스</span> Pallas 데이터 저장 및 백업</div>
-              <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--glass);border-radius:8px;font-size:13px" data-pptx-native="shape text"><span class="tag" style="font-size:10px;min-width:50px;justify-content:center;height:18px;line-height:18px;display:inline-flex;align-items:center;background:rgba(255,255,255,0.08);color:var(--text)">로그</span> Grafana-Loki 로그 데이터</div>
-              <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--glass);border-radius:8px;font-size:13px" data-pptx-native="shape text"><span class="tag" style="font-size:10px;min-width:50px;justify-content:center;height:18px;line-height:18px;display:inline-flex;align-items:center;background:rgba(255,255,255,0.08);color:var(--text)">트레이스</span> Grafana-Tempo 트레이싱 데이터</div>
+              <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--glass);border-radius:8px;font-size:13px" data-pptx-editability="background-only"><span class="tag" data-pptx-native="shape text" style="font-size:10px;min-width:50px;justify-content:center;height:18px;line-height:18px;display:inline-flex;align-items:center;background:rgba(255,255,255,0.08);color:var(--text)">서비스</span> <span data-pptx-native="text">Pallas 데이터 저장 및 백업</span></div>
+              <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--glass);border-radius:8px;font-size:13px" data-pptx-editability="background-only"><span class="tag" data-pptx-native="shape text" style="font-size:10px;min-width:50px;justify-content:center;height:18px;line-height:18px;display:inline-flex;align-items:center;background:rgba(255,255,255,0.08);color:var(--text)">로그</span> <span data-pptx-native="text">Grafana-Loki 로그 데이터</span></div>
+              <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--glass);border-radius:8px;font-size:13px" data-pptx-editability="background-only"><span class="tag" data-pptx-native="shape text" style="font-size:10px;min-width:50px;justify-content:center;height:18px;line-height:18px;display:inline-flex;align-items:center;background:rgba(255,255,255,0.08);color:var(--text)">트레이스</span> <span data-pptx-native="text">Grafana-Tempo 트레이싱 데이터</span></div>
             </div>
           </div>
         </div>
@@ -760,7 +815,7 @@
           
           <div class="card" style="padding: 20px;">
             <h4 style="font-size: 13px; margin-bottom: 12px; font-weight: 700;" data-pptx-native="text">핵심 비교 항목</h4>
-            <table class="data-table" data-pptx-native="table" data-pptx-table-mode="native" data-pptx-preview-native="true" style="font-size: 12px;">
+            <table class="data-table" data-pptx-native="table" data-pptx-table-mode="boxy" data-pptx-cell-margin-pt="4" style="font-size: 12px;">
               <thead>
                 <tr>
                   <th style="font-size: 12px; padding: 6px 10px;">항목</th>
@@ -809,26 +864,24 @@
       </h1>
       <p class="takeaway" data-pptx-native="text">데이터 인프라팀 검증 결과를 바탕으로 DB 백업용 서버 스펙 확정</p>
       
-      <div class="two-col" style="flex: 1; align-items: stretch; gap: 32px;">
+      <div class="validation-grid">
         <div>
           <h3 style="font-size: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; font-weight: 700;" data-pptx-native="text">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-secondary)" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
             데이터 인프라팀 검증 결과
           </h3>
           <div style="display: flex; flex-direction: column; gap: 10px;">
-            <div class="card" style="padding: 12px 16px;">
-              <div style="font-size: 11px; color: var(--text-secondary);" data-pptx-native="text">CTO 의사결정 (2026.02.23)</div>
-              <div style="font-size: 13px; font-weight: 700;" data-pptx-native="text">Trino + Ceph + Iceberg 도입 확정</div>
+            <div class="card" data-pptx-native="raster" style="padding: 12px 16px;">
+              <div style="font-size: 11px; color: var(--text-secondary);" data-pptx-native="ignore">CTO 의사결정 (2026.02.23)</div>
+              <div style="font-size: 13px; font-weight: 700;" data-pptx-native="ignore">Trino + Ceph + Iceberg 도입 확정</div>
             </div>
-            <div class="card" style="padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 13px; color: var(--text-secondary);" data-pptx-native="text">기존 Impala 대비 성능 향상</span>
-              <span style="font-size: 20px; font-weight: 800; color: var(--accent);" data-pptx-native="text">최대 8.4배</span>
+            <div class="card" data-pptx-native="raster" style="padding: 12px 16px;">
+              <span style="font-size: 13px; color: var(--text-secondary);" data-pptx-native="ignore">기존 Impala 대비 성능 향상 · <strong style="font-size:20px;font-weight:800;color:var(--accent);">최대 8.4배</strong></span>
             </div>
-            <div class="card" style="padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 13px; color: var(--text-secondary);" data-pptx-native="text">1,170억건 데이터 정합성 Match</span>
-              <span style="font-size: 20px; font-weight: 800; color: var(--positive);" data-pptx-native="text">정합성 100%</span>
+            <div class="card" data-pptx-native="raster" style="padding: 12px 16px;">
+              <span style="font-size: 13px; color: var(--text-secondary);" data-pptx-native="ignore">1,170억건 데이터 정합성 Match · <strong style="font-size:20px;font-weight:800;color:var(--positive);">정합성 100%</strong></span>
             </div>
-            <div class="card" style="padding: 12px 16px; font-size: 13px;" data-pptx-native="shape text">
+            <div class="card" style="padding: 12px 16px; font-size: 13px;" data-pptx-native="raster">
               NIC 본딩으로 Object Storage 물리적 한계 극복
             </div>
           </div>
@@ -840,25 +893,25 @@
             DB 백업용 서버 스펙 산정 근거
           </h3>
           <div style="display: flex; flex-direction: column; gap: 10px;">
-            <div class="card" style="padding: 12px 16px; font-size: 13px;" data-pptx-native="shape text">
+            <div class="card" style="padding: 12px 16px; font-size: 13px;" data-pptx-native="raster">
               <strong>스토리지 45대 산정:</strong><br>
               <span style="color:var(--text-secondary)">AS-IS:</span> 기존 54대 (혼합 디스크 구성), 10.99PB, 사용률 87%<br>
               <span style="color:var(--accent)">TO-BE:</span> <strong style="color:var(--accent)">45대</strong> (20TB×12, 균일 구성) → <strong style="color:var(--accent)">10.55PB</strong> 확보<br>
               <span style="font-size:11px;color:var(--text-secondary)">※ 현재 운영 용량 기준 1:1 수용, 증가분은 차년도 재활용 서버로 대응</span>
             </div>
-            <div class="card" style="padding: 12px 16px; font-size: 13px;" data-pptx-native="shape text">
+            <div class="card" style="padding: 12px 16px; font-size: 13px;" data-pptx-native="raster">
               <strong>RGW 20대 산정:</strong><br>
               <span style="color:var(--text-secondary)">일 백업량:</span> <strong style="color:var(--accent)">~210TB</strong>/센터 (연 ~11% 증가, 3년 후 ~287TB)<br>
               <span style="color:var(--accent)">처리 능력:</span> 10시간 × 10G × 10대 × 70% = <strong style="color:var(--positive)">315TB 처리 가능</strong><br>
               <span style="font-size:11px;color:var(--text-secondary)">※ 기대효과: 3년 후에도 ~10% 여유 확보, 기존 연 5대 증설 추세 기반 산정</span>
             </div>
-            <div class="card" style="padding: 12px 16px; font-size: 13px;" data-pptx-native="shape text">
+            <div class="card" style="padding: 12px 16px; font-size: 13px;" data-pptx-native="raster">
               <strong>증설 계획 (추가 구매 불필요):</strong><br>
               기존 추세: 연 센터당 ~5대(20TB×12) 증설<br>
               → 메타 KAGE 전환 후 잔여 서버 <strong style="color:var(--accent)">40대(센터당 20대)</strong> 재활용<br>
               → <strong style="color:var(--positive)">3~4년간 추가 구매 없이</strong> 증가분 대응, RGW도 증가분 커버
             </div>
-            <div class="card" style="padding: 12px 16px; font-size: 13px;" data-pptx-native="shape text">
+            <div class="card" style="padding: 12px 16px; font-size: 13px;" data-pptx-native="raster">
               <strong>NIC 2장(4포트) × 10G</strong>, VLAN 4개 분리 구성
             </div>
           </div>
@@ -879,8 +932,8 @@
       </h1>
       <p class="takeaway" data-pptx-native="text" style="margin-bottom: 16px;">판교·가산 2개 데이터센터 기반 Ceph 오브젝트 스토리지 구성도</p>
       
-      <div style="display: flex; gap: 32px; justify-content: center; align-items: flex-start; flex: 1; min-height: 0; width: 100%;">
-        <div style="display: flex; align-items: flex-start; justify-content: center; flex: 0 0 588px; min-width: 0;">
+      <div class="architecture-layout">
+        <div style="display: flex; align-items: flex-start; justify-content: center; min-width: 0;">
           <svg viewBox="0 0 620 495" style="width: 100%; height: auto; max-height: 470px;" xmlns="http://www.w3.org/2000/svg">
 
               <!-- ===== 판교 DC ===== -->
@@ -1010,7 +1063,7 @@
             </svg>
         </div>
         
-        <div style="display: flex; flex-direction: column; gap: 12px; width: 320px; flex-shrink: 0;">
+        <div class="architecture-copy">
           <div class="card" style="padding: 16px 20px; border-left: 3px solid var(--arch-rgw); background: var(--arch-rgw-bg);">
             <h4 style="font-size: 13px; font-weight: 700; color: var(--arch-rgw); margin-bottom: 4px;" data-pptx-native="text">RGW (오브젝트 게이트웨이)</h4>
             <p style="font-size: 11px; color: var(--text-secondary); line-height: 1.4;" data-pptx-native="text">S3 호환 게이트웨이. 센터 간 비동기 미전송 독립 구조. VLAN 대역별 백업을 분리해 NIC 4포트로 안전한 수신 대역 보장. (센터별 10대)</p>
@@ -1091,7 +1144,7 @@
         </div>
         
         <div style="display: flex; flex-direction: column; gap: 12px;">
-          <div class="card" data-pptx-native="shape text" style="padding: 14px 18px;">
+          <div class="card" data-pptx-native="raster" style="padding: 14px 18px;">
             <div style="font-size: 11px; color: var(--text-secondary);">26년 단가 신규 대비</div>
             <div style="display: flex; align-items: baseline; gap: 4px;">
               <span style="font-size: 24px; font-weight: 900; color: var(--accent); line-height: 1;">-24.1 억</span>
@@ -1099,7 +1152,7 @@
             </div>
             <div style="font-size: 10px; color: var(--text-secondary); margin-top: 4px; line-height: 1.3;">선발주 단가 차액 -17.8억 및<br>KAGE 45대 재활용으로 -6.3억 추가 절감</div>
           </div>
-          <div class="card" data-pptx-native="shape text" style="padding: 14px 18px;">
+          <div class="card" data-pptx-native="raster" style="padding: 14px 18px;">
             <div style="font-size: 11px; color: var(--text-secondary);">25년 선발주 단가 대비</div>
             <div style="display: flex; align-items: baseline; gap: 4px;">
               <span style="font-size: 24px; font-weight: 900; color: var(--positive); line-height: 1;">-6.3 억</span>
@@ -1127,7 +1180,7 @@
       <div style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
         <div class="card" style="padding: 12px; flex: 1; display: flex; align-items: center;">
           <!-- Enabled native table in preview safe mode explicitly -->
-          <table class="data-table" data-pptx-native="table" data-pptx-table-mode="native" data-pptx-preview-native="true" style="font-size: 13px;">
+          <table class="data-table" data-pptx-native="table" data-pptx-table-mode="boxy" data-pptx-cell-margin-pt="5" style="font-size: 13px;">
             <thead>
               <tr>
                 <th style="padding: 12px 16px; text-align: left;">역할</th>
@@ -1172,7 +1225,7 @@
         </div>
         
         <div style="display: flex; gap: 20px; align-items: center; margin-top: 16px;">
-          <div class="card" data-pptx-native="shape text" style="display: flex; align-items: center; gap: 24px; padding: 14px 24px; flex: 1;">
+          <div class="card" data-pptx-native="raster" style="display: flex; align-items: center; gap: 24px; padding: 14px 24px; flex: 1;">
             <div>
               <div style="font-size: 11px; color: var(--text-secondary);">신규 구매 합계</div>
               <div style="font-size: 24px; font-weight: 800; color: var(--accent);">81 대</div>
@@ -1183,8 +1236,8 @@
               <div style="font-size: 24px; font-weight: 800; color: var(--accent);">8.7 억원</div>
             </div>
           </div>
-          <div class="card" style="padding: 14px 24px; font-size: 13px; flex: 1.2; display: flex; align-items: center; height: 60px;">
-            <p data-pptx-native="text"><strong>인프라 최종 규모:</strong> 판교 신규 63대 + 가산 63대 (신규 18대 + KAGE 재활용 45대) = <strong>총 126대</strong></p>
+          <div class="card" data-pptx-native="raster" style="padding: 14px 24px; font-size: 13px; flex: 1.2; display: flex; align-items: center; height: 60px;">
+            <p data-pptx-native="ignore"><strong>인프라 최종 규모:</strong> 판교 신규 63대 + 가산 63대 (신규 18대 + KAGE 재활용 45대) = <strong>총 126대</strong></p>
           </div>
         </div>
       </div>
@@ -1263,7 +1316,7 @@
           <!-- Increased padding and left at least 24px bottom clearance for group-spacing warning -->
           <div class="card" style="padding: 16px 20px; flex: 1; display: flex; flex-direction: column;">
             <div style="font-size: 13px; font-weight: 700; margin-bottom: 12px;" data-pptx-native="text">비용 상세 비교</div>
-            <table class="data-table" data-pptx-native="table" data-pptx-table-mode="native" data-pptx-preview-native="true" style="font-size: 12px; margin-bottom: 0;">
+            <table class="data-table" data-pptx-native="table" data-pptx-table-mode="boxy" data-pptx-cell-margin-pt="4" style="font-size: 12px; margin-bottom: 0;">
               <thead>
                 <tr>
                   <th style="padding: 6px 8px; font-size: 12px;">항목</th>
@@ -1314,7 +1367,7 @@
           <div class="timeline-item">
             <div class="timeline-dot"></div>
             <div class="timeline-content">
-              <h4><span data-pptx-native="text">2026년 2~4월</span> <span class="tag accent">진행 중</span></h4>
+              <h4><span data-pptx-native="text" data-pptx-dw-px="90" style="white-space: nowrap;">2026년 2~4월</span> <span class="tag accent">진행 중</span></h4>
               <p data-pptx-native="text">예산 승인, 서버 발주 및 입고 대기</p>
             </div>
           </div>
@@ -1349,13 +1402,13 @@
         </div>
         
         <div style="display: flex; flex-direction: column; gap: 20px;">
-          <div class="card" data-pptx-native="shape text" style="text-align: center; padding: 28px;">
-            <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;">이행 추진 총 기간</div>
-            <div style="font-size: 38px; font-weight: 900; color: var(--accent); line-height: 1;">~9 개월</div>
-            <p style="font-size: 11px; color: var(--text-secondary); margin-top: 8px;">26년 4월 발주 → 26년 12월 완료</p>
+          <div class="card" data-pptx-editability="background-only" style="text-align: center; padding: 28px;">
+            <div data-pptx-native="text" style="font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;">이행 추진 총 기간</div>
+            <div data-pptx-native="text" style="font-size: 38px; font-weight: 900; color: var(--accent); line-height: 1;">~9 개월</div>
+            <p data-pptx-native="text" style="font-size: 11px; color: var(--text-secondary); margin-top: 8px;">26년 4월 발주 → 26년 12월 완료</p>
           </div>
           
-          <div class="card" data-pptx-native="shape" style="padding: 20px;">
+          <div class="card" data-pptx-editability="background-only" style="padding: 20px;">
             <h4 style="font-size: 13px; font-weight: 700; margin-bottom: 10px;" data-pptx-native="text">주요 프로세스 추진 일정</h4>
             <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12px;">
               <div style="display: flex; justify-content: space-between;"><span data-pptx-native="text">1. 사전 준비 및 발주</span><span style="color: var(--text-secondary);" data-pptx-native="text">2~4월</span></div>
@@ -1382,7 +1435,7 @@
 
     <!-- ===== SLIDE 12: THANK YOU ===== -->
     <section class="slide hero-slide closing-slide" data-pptx-slide aria-label="감사합니다">
-      <h1 class="slide-title" data-pptx-native="text">감사합니다</h1>
+      <h1 class="slide-title" data-pptx-native="raster">감사합니다</h1>
       <div class="footer">
         <span class="source-note">kakaoPay SE팀 · 2026 오브젝트 스토리지 도입 제안</span>
         <span class="page-num" data-pptx-native="text">12</span>

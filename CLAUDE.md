@@ -1,23 +1,22 @@
 # Claude Code Project Notes
 
-This project is a standalone source-to-editable-deck workflow and HTML/CSS to PDF/PPTX exporter. It can be used directly by Claude Code without Codex-specific tooling.
+This repository is the standalone Editable Presentation Studio. It runs with ordinary Node.js, Playwright Chromium, and PptxGenJS; Codex-specific tooling is not required.
 
-Use the project skill at:
+Invoke the project skill naturally or with:
 
 ```text
-.claude/skills/html-to-editable-pptx/SKILL.md
+/create-editable-presentations
 ```
 
-For deck creation:
+Claude Code discovers it at `.claude/skills/create-editable-presentations/SKILL.md`. That entrypoint must load `AGENTS.md` and the canonical `skills/create-editable-presentations/SKILL.md` before authoring or exporting.
 
-- Read `AGENTS.md` and `skills/html-to-editable-pptx/SKILL.md`.
-- Analyze source material and design a storyline before writing HTML.
-- Build one HTML deck with fixed `1280x720` `<section data-pptx-slide>` slides.
-- Run `node scripts/qa-html-deck.mjs path/to/deck.html`.
-- Run `node scripts/qa-html-deck.mjs path/to/deck.html --screenshots=dist/full-render` and inspect the rendered slides.
-- Export with `node scripts/export-html-editable-deck.mjs`.
-- Prefer `--mode=hybrid --fallback=balanced --preview-safe=true`.
-- Keep `--bg-native=hide` unless duplicated text is acceptable.
-- Use style profiles in `skills/html-to-editable-pptx/references/style-*.md` by slide role.
+Target rules:
 
-Do not require the Visualize skill. This package is the source of truth.
+- Analyze source material and design the storyline before writing canonical fixed `1280x720` HTML/CSS slides.
+- Use `powerpoint-editable` for the primary PPTX. Every visible user-facing string must remain editable, every semantic chart must be a native PowerPoint chart with embedded data, and manifest/package QA must pass.
+- Create a separate `preview-fidelity` PPTX only for viewer compatibility; never present it as the primary editable output.
+- For Google Slides, use `google-slides-native` directly and never import a PPTX. Keep remote status unverified until connector readback and fresh thumbnails pass.
+- Keep `--bg-native=hide` for primary PPTX output and preserve only text-free complex decoration in raster regions.
+- Use style profiles under `skills/create-editable-presentations/references/style-*.md` by slide role.
+
+Do not require the Visualize skill. If Google connector writes are unavailable, return the validated local plan/assets and disclose that remote creation is unverified.

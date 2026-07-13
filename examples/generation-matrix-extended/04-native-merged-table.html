@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Native merged table fixture</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --ink: #15243d;
+      --muted: #64738a;
+      --navy: #173b67;
+      --blue: #2f6fed;
+      --blue-soft: #eaf1ff;
+      --mint: #dff6ef;
+      --line: #d5dfec;
+      --paper: #f4f7fb;
+      --surface: #ffffff;
+      --font-ko: Pretendard, "Noto Sans KR", "Malgun Gothic", Arial, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #dfe6ef;
+      color: var(--ink);
+      font-family: var(--font-ko);
+    }
+
+    body { display: grid; place-items: center; min-height: 100vh; }
+    h1, p { margin: 0; }
+    [data-pptx-line] { display: block; }
+
+    .slide {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      background: linear-gradient(145deg, #ffffff 0%, var(--paper) 100%);
+    }
+
+    .grid-visual {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(23, 59, 103, 0.028) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(23, 59, 103, 0.028) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: linear-gradient(to bottom, #000 0%, transparent 73%);
+      pointer-events: none;
+    }
+
+    .kicker {
+      position: absolute;
+      left: 68px;
+      top: 42px;
+      color: var(--blue);
+      font-size: 13px;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+    }
+
+    .title {
+      position: absolute;
+      left: 68px;
+      top: 72px;
+      width: 850px;
+      font-size: 38px;
+      line-height: 1.12;
+      font-weight: 850;
+      letter-spacing: -0.035em;
+    }
+
+    .subtitle {
+      position: absolute;
+      left: 70px;
+      top: 126px;
+      width: 900px;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.4;
+      font-weight: 550;
+    }
+
+    .mode-badge {
+      position: absolute;
+      right: 68px;
+      top: 70px;
+      width: 232px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      border: 1px solid #b7c9ef;
+      background: var(--blue-soft);
+      color: #244fba;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    .table-shell {
+      position: absolute;
+      left: 68px;
+      top: 184px;
+      width: 1144px;
+      height: 406px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--surface);
+      box-shadow: 0 18px 44px rgba(21, 36, 61, 0.09);
+    }
+
+    .native-table {
+      width: 1112px;
+      height: 374px;
+      table-layout: fixed;
+      border-collapse: collapse;
+      color: var(--ink);
+      background: #ffffff;
+      font-size: 15px;
+      line-height: 1.22;
+    }
+
+    .native-table col:nth-child(1) { width: 200px; }
+    .native-table col:nth-child(2) { width: 180px; }
+    .native-table col:nth-child(3) { width: 220px; }
+    .native-table col:nth-child(4) { width: 256px; }
+    .native-table col:nth-child(5) { width: 256px; }
+
+    .native-table tr.header-a { height: 52px; }
+    .native-table tr.header-b { height: 50px; }
+    .native-table tbody tr { height: 68px; }
+
+    .native-table th,
+    .native-table td {
+      padding: 10px 12px;
+      border: 1px solid #cdd8e6;
+      vertical-align: middle;
+      text-align: center;
+    }
+
+    .native-table th {
+      background: var(--navy);
+      color: #ffffff;
+      font-weight: 800;
+    }
+
+    .native-table thead tr.header-b th { background: #275384; }
+    .native-table tbody td { background: #ffffff; font-weight: 650; }
+    .native-table tbody tr:nth-child(even) td:not(.group-cell) { background: #f7f9fc; }
+    .native-table td.group-cell {
+      background: var(--blue-soft);
+      color: #244fba;
+      font-weight: 850;
+    }
+    .native-table td.status-cell {
+      background: var(--mint);
+      color: #176b56;
+      font-weight: 800;
+    }
+
+    .test-note {
+      position: absolute;
+      left: 68px;
+      top: 608px;
+      width: 1144px;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      padding: 0 18px;
+      border-left: 4px solid var(--blue);
+      background: #edf3ff;
+      color: #365271;
+      font-size: 14px;
+      line-height: 1.35;
+      font-weight: 650;
+    }
+
+    .footer {
+      position: absolute;
+      left: 68px;
+      right: 68px;
+      bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      color: #78869a;
+      font-size: 11px;
+      line-height: 1;
+      letter-spacing: 0.02em;
+    }
+
+    @page { size: 13.333333in 7.5in; margin: 0; }
+  </style>
+</head>
+<body>
+  <section class="slide" data-pptx-slide aria-label="네이티브 병합 표 테스트">
+    <div class="grid-visual" data-deck-id="s1-grid-visual" data-deck-native="raster" data-deck-editability="visual"></div>
+    <p class="kicker" data-deck-id="s1-kicker" data-deck-native="text" data-deck-editability="required">NATIVE TABLE · MERGE STRESS</p>
+    <h1 class="title" data-deck-id="s1-title" data-deck-native="text" data-deck-editability="required">rowspan과 colspan을 유지하는 실제 표</h1>
+    <p class="subtitle" data-deck-id="s1-subtitle" data-deck-native="text" data-deck-editability="required">명시적 열 너비와 2단 헤더·행 병합을 한 번에 검증하는 합성 fixture입니다.</p>
+    <div class="mode-badge" data-deck-id="s1-native-mode-badge" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="4">REAL PPT TABLE · REQUIRED</div>
+
+    <div class="table-shell" data-deck-id="s1-table-shell" data-deck-native="shape" data-deck-editability="preferred"></div>
+    <table
+      class="native-table"
+      style="position:absolute;left:84px;top:200px"
+      data-deck-id="s1-native-merged-table"
+      data-deck-native="table"
+      data-deck-editability="required"
+      data-pptx-table-mode="native"
+      data-pptx-preview-native="true"
+      data-pptx-cell-margin-pt="6">
+      <colgroup>
+        <col><col><col><col><col>
+      </colgroup>
+      <thead>
+        <tr class="header-a">
+          <th rowspan="2">테스트 그룹</th>
+          <th colspan="2">병합 축 A</th>
+          <th colspan="2">병합 축 B</th>
+        </tr>
+        <tr class="header-b">
+          <th>토큰</th>
+          <th>편집 문자열</th>
+          <th>상태</th>
+          <th>검증 포인트</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="group-cell" rowspan="2">ROWSPAN 2</td>
+          <td>A-01</td>
+          <td>첫 번째 셀</td>
+          <td class="status-cell">양호</td>
+          <td>상단 병합 경계</td>
+        </tr>
+        <tr>
+          <td>A-02</td>
+          <td>두 번째 셀</td>
+          <td>중립</td>
+          <td>하단 병합 경계</td>
+        </tr>
+        <tr>
+          <td class="group-cell">SINGLE</td>
+          <td colspan="2">COLSPAN 2 · 편집 가능한 긴 셀</td>
+          <td class="status-cell">양호</td>
+          <td>본문 열 병합</td>
+        </tr>
+        <tr>
+          <td class="group-cell">BASE</td>
+          <td>B-01</td>
+          <td>기준 셀</td>
+          <td>중립</td>
+          <td>일반 그리드</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="test-note" data-deck-id="s1-test-note" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="8">검증 기준 · 병합 구조, 열 비율, 셀 테두리, 한글 텍스트와 실제 PowerPoint 표 편집성을 함께 확인합니다.</div>
+    <div class="footer">
+      <span data-deck-id="s1-footer-source" data-deck-native="text" data-deck-editability="required">Synthetic test fixture · no business claims</span>
+      <span data-deck-id="s1-footer-page" data-deck-native="text" data-deck-editability="required">04 / 10</span>
+    </div>
+  </section>
+</body>
+</html>

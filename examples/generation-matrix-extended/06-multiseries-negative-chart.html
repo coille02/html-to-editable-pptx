@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multiseries negative chart fixture</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --ink: #14233c;
+      --muted: #68778e;
+      --blue: #3274e8;
+      --coral: #e36d5b;
+      --grid: #dce4f0;
+      --panel: #ffffff;
+      --paper: #f3f6fb;
+      --font-ko: Pretendard, "Noto Sans KR", "Malgun Gothic", Arial, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #dfe6ef;
+      color: var(--ink);
+      font-family: var(--font-ko);
+    }
+
+    body { display: grid; place-items: center; min-height: 100vh; }
+    h1, h2, p { margin: 0; }
+
+    .slide {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 88% 10%, rgba(50, 116, 232, 0.12), transparent 28%),
+        linear-gradient(145deg, #ffffff 0%, var(--paper) 100%);
+    }
+
+    .kicker {
+      position: absolute;
+      left: 68px;
+      top: 40px;
+      color: var(--blue);
+      font-size: 13px;
+      line-height: 1;
+      font-weight: 850;
+      letter-spacing: 0.14em;
+    }
+
+    .title {
+      position: absolute;
+      left: 68px;
+      top: 70px;
+      width: 940px;
+      font-size: 38px;
+      line-height: 1.12;
+      font-weight: 850;
+      letter-spacing: -0.035em;
+    }
+
+    .subtitle {
+      position: absolute;
+      left: 70px;
+      top: 125px;
+      width: 930px;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.4;
+      font-weight: 550;
+    }
+
+    .chart-frame {
+      position: absolute;
+      left: 68px;
+      top: 184px;
+      width: 820px;
+      height: 422px;
+      border: 1px solid #d5dfec;
+      border-radius: 18px;
+      background: var(--panel);
+      box-shadow: 0 18px 44px rgba(20, 35, 60, 0.09);
+    }
+
+    .chart-region {
+      position: absolute;
+      left: 88px;
+      top: 204px;
+      width: 780px;
+      height: 382px;
+      color: var(--ink);
+    }
+
+    .chart-title {
+      position: absolute;
+      left: 0;
+      top: 0;
+      font-size: 16px;
+      line-height: 1.2;
+      font-weight: 800;
+    }
+
+    .legend {
+      position: absolute;
+      right: 2px;
+      top: 1px;
+      display: flex;
+      gap: 18px;
+      color: #53637b;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .legend-item { display: flex; align-items: center; gap: 7px; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+
+    .plot {
+      position: absolute;
+      left: 48px;
+      top: 50px;
+      width: 716px;
+      height: 286px;
+      border-left: 1px solid #bfcbdc;
+      border-bottom: 1px solid #bfcbdc;
+      background:
+        repeating-linear-gradient(to bottom, transparent 0, transparent 46px, var(--grid) 47px, transparent 48px);
+    }
+
+    .zero-axis {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 204px;
+      height: 2px;
+      background: #6f7e93;
+    }
+
+    .axis-label {
+      position: absolute;
+      left: -44px;
+      width: 36px;
+      color: #7a8799;
+      font-size: 10px;
+      line-height: 1;
+      text-align: right;
+    }
+    .axis-p50 { top: -4px; }
+    .axis-p25 { top: 98px; }
+    .axis-zero { top: 199px; font-weight: 800; color: #4e5f76; }
+    .axis-n20 { top: 276px; }
+
+    .group {
+      position: absolute;
+      top: 0;
+      width: 138px;
+      height: 286px;
+    }
+    .g1 { left: 30px; }
+    .g2 { left: 202px; }
+    .g3 { left: 374px; }
+    .g4 { left: 546px; }
+
+    .bar {
+      position: absolute;
+      width: 42px;
+      border-radius: 6px 6px 0 0;
+    }
+    .bar.blue { left: 24px; background: var(--blue); }
+    .bar.coral { left: 76px; background: var(--coral); }
+    .bar.positive { bottom: 82px; }
+    .bar.negative { top: 204px; border-radius: 0 0 6px 6px; }
+    .bar.zero { top: 201px; height: 5px !important; border-radius: 3px; }
+
+    .value {
+      position: absolute;
+      width: 42px;
+      color: #34455f;
+      font-size: 11px;
+      line-height: 1;
+      font-weight: 800;
+      text-align: center;
+    }
+    .value.blue { left: 24px; }
+    .value.coral { left: 76px; }
+    .category {
+      position: absolute;
+      left: 0;
+      bottom: -31px;
+      width: 138px;
+      color: #4b5c75;
+      font-size: 12px;
+      line-height: 1;
+      font-weight: 750;
+      text-align: center;
+    }
+
+    .test-card {
+      position: absolute;
+      left: 918px;
+      top: 184px;
+      width: 294px;
+      height: 422px;
+      border-radius: 18px;
+      border: 1px solid #d5dfec;
+      background: #17365f;
+      color: #ffffff;
+      box-shadow: 0 18px 44px rgba(20, 35, 60, 0.13);
+    }
+
+    .card-label {
+      position: absolute;
+      left: 944px;
+      top: 214px;
+      width: 240px;
+      color: #9fc4ff;
+      font-size: 12px;
+      line-height: 1;
+      font-weight: 850;
+      letter-spacing: 0.12em;
+    }
+
+    .card-title {
+      position: absolute;
+      left: 944px;
+      top: 244px;
+      width: 235px;
+      color: #ffffff;
+      font-size: 24px;
+      line-height: 1.25;
+      font-weight: 850;
+      letter-spacing: -0.025em;
+    }
+
+    .check-list {
+      position: absolute;
+      left: 944px;
+      top: 324px;
+      width: 238px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .check-item {
+      height: 54px;
+      display: flex;
+      align-items: center;
+      padding: 0 14px;
+      border-radius: 11px;
+      border: 1px solid rgba(255,255,255,0.17);
+      background: rgba(255,255,255,0.08);
+      color: #edf4ff;
+      font-size: 13px;
+      line-height: 1.25;
+      font-weight: 700;
+    }
+
+    .footer {
+      position: absolute;
+      left: 68px;
+      right: 68px;
+      bottom: 25px;
+      display: flex;
+      justify-content: space-between;
+      color: #78869a;
+      font-size: 11px;
+      line-height: 1;
+    }
+
+    @page { size: 13.333333in 7.5in; margin: 0; }
+  </style>
+</head>
+<body>
+  <section class="slide" data-pptx-slide aria-label="음수 포함 다중 시리즈 차트 테스트">
+    <p class="kicker" data-deck-id="s1-kicker" data-deck-native="text" data-deck-editability="required">EDITABLE CHART · SIGNED VALUES</p>
+    <h1 class="title" data-deck-id="s1-title" data-deck-native="text" data-deck-editability="required">음수·0·양수를 포함한 다중 시리즈</h1>
+    <p class="subtitle" data-deck-id="s1-subtitle" data-deck-native="text" data-deck-editability="required">HTML 기준 시각화와 명시적 chart JSON이 동일한 한국어 범주·두 시리즈·부호 값을 사용합니다.</p>
+
+    <div class="chart-frame" data-deck-id="s1-chart-frame" data-deck-native="shape" data-deck-editability="preferred"></div>
+    <div
+      class="chart-region"
+      data-deck-id="s1-signed-multiseries-chart"
+      data-deck-native="chart"
+      data-deck-editability="required"
+      data-pptx-preview-native="true"
+      data-qa-native-container-ok="true"
+      data-pptx-chart='{"type":"bar","labels":["감소","기준","회복","확장"],"series":[{"name":"시리즈 파랑","values":[-18,0,26,42]},{"name":"시리즈 코랄","values":[12,-9,0,33]}],"title":"부호 값 테스트 차트","showLegend":true,"showValue":true,"showCategoryName":false,"chartColors":["3274E8","E36D5B"],"options":{"valAxisMinVal":-20,"valAxisMaxVal":50,"valAxisMajorUnit":10}}'>
+      <h2 class="chart-title">부호 값 테스트 차트</h2>
+      <div class="legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#3274e8"></span>시리즈 파랑</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#e36d5b"></span>시리즈 코랄</span>
+      </div>
+      <div class="plot">
+        <span class="axis-label axis-p50">50</span>
+        <span class="axis-label axis-p25">25</span>
+        <span class="axis-label axis-zero">0</span>
+        <span class="axis-label axis-n20">-20</span>
+        <div class="zero-axis"></div>
+
+        <div class="group g1">
+          <div class="bar blue negative" style="height:74px"></div>
+          <span class="value blue" style="top:282px">-18</span>
+          <div class="bar coral positive" style="height:49px"></div>
+          <span class="value coral" style="top:144px">12</span>
+          <span class="category">감소</span>
+        </div>
+        <div class="group g2">
+          <div class="bar blue zero"></div>
+          <span class="value blue" style="top:184px">0</span>
+          <div class="bar coral negative" style="height:37px"></div>
+          <span class="value coral" style="top:247px">-9</span>
+          <span class="category">기준</span>
+        </div>
+        <div class="group g3">
+          <div class="bar blue positive" style="height:106px"></div>
+          <span class="value blue" style="top:87px">26</span>
+          <div class="bar coral zero"></div>
+          <span class="value coral" style="top:184px">0</span>
+          <span class="category">회복</span>
+        </div>
+        <div class="group g4">
+          <div class="bar blue positive" style="height:171px"></div>
+          <span class="value blue" style="top:22px">42</span>
+          <div class="bar coral positive" style="height:135px"></div>
+          <span class="value coral" style="top:58px">33</span>
+          <span class="category">확장</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="test-card" data-deck-id="s1-test-card-visual" data-deck-native="raster" data-deck-editability="visual"></div>
+    <p class="card-label" data-deck-id="s1-card-label" data-deck-native="text" data-deck-editability="required">TEST COVERAGE</p>
+    <h2 class="card-title" data-deck-id="s1-card-title" data-deck-native="text" data-deck-editability="required">차트가 보존해야 할 세 가지</h2>
+    <div class="check-list">
+      <div class="check-item" data-deck-id="s1-check-sign" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="7">① 음수·0·양수 축 처리</div>
+      <div class="check-item" data-deck-id="s1-check-series" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="7">② 두 시리즈 범례·색상</div>
+      <div class="check-item" data-deck-id="s1-check-labels" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="7">③ 한국어 범주 라벨</div>
+    </div>
+
+    <div class="footer">
+      <span data-deck-id="s1-footer-source" data-deck-native="text" data-deck-editability="required">Synthetic test fixture · no business claims</span>
+      <span data-deck-id="s1-footer-page" data-deck-native="text" data-deck-editability="required">06 / 10</span>
+    </div>
+  </section>
+</body>
+</html>
