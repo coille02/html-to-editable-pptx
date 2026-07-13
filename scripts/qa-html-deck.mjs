@@ -1,2 +1,2 @@
 #!/usr/bin/env node
-import '../skills/html-to-editable-pptx/scripts/qa-html-deck.mjs';
+import '../skills/create-editable-presentations/scripts/qa-html-deck.mjs';

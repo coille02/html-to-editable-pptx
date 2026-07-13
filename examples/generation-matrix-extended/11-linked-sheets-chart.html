@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Linked Sheets chart opt-in</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 1280px; height: 720px; font-family: Arial, sans-serif; }
+    .slide { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #f5f7fb; color: #0b1f3a; }
+    h1 { position: absolute; left: 72px; top: 58px; width: 1050px; margin: 0; font-size: 44px; line-height: 1.1; }
+    .chart { position: absolute; left: 120px; top: 165px; width: 1040px; height: 430px; padding: 44px 52px; border: 1px solid #ccd6e2; border-radius: 24px; background: #fff; }
+    .row { display: grid; grid-template-columns: 150px 1fr 60px; align-items: center; gap: 18px; height: 92px; font-size: 22px; font-weight: 700; }
+    .track { height: 24px; border-radius: 12px; background: #e4e9f0; overflow: hidden; }
+    .bar { height: 100%; border-radius: 12px; background: #2f6fed; }
+    .row:nth-child(2) .bar { width: 74%; background: #159b8c; }
+    .row:nth-child(3) .bar { width: 58%; background: #d99118; }
+    .row:nth-child(1) .bar { width: 86%; }
+    footer { position: absolute; left: 72px; right: 72px; bottom: 30px; font-size: 14px; color: #607086; }
+  </style>
+</head>
+<body>
+  <section class="slide" data-pptx-slide aria-label="명시적 Linked Sheets 차트">
+    <h1 data-deck-id="linked-title" data-deck-native="text" data-deck-editability="required">승인된 Sheets 차트만 네이티브로 연결한다</h1>
+    <div class="chart"
+         data-deck-id="linked-chart"
+         data-deck-native="chart"
+         data-deck-editability="required"
+         data-pptx-chart='{"type":"bar","labels":["품질","속도","채택"],"series":[{"name":"지수","values":[86,74,58]}],"title":"연결 차트 검증","showLegend":false,"showValue":true,"chartColors":["2F6FED","159B8C","D99118"],"options":{"varyColors":true}}'
+         data-deck-slides-spreadsheet-id="sheet_fixture_1234567890"
+         data-deck-slides-chart-id="42">
+      <div class="row"><span>품질</span><div class="track"><div class="bar"></div></div><strong>86</strong></div>
+      <div class="row"><span>속도</span><div class="track"><div class="bar"></div></div><strong>74</strong></div>
+      <div class="row"><span>채택</span><div class="track"><div class="bar"></div></div><strong>58</strong></div>
+    </div>
+    <footer data-deck-id="linked-source" data-deck-native="text" data-deck-editability="preferred">테스트 전용 가상 spreadsheetId/chartId · 원격 실행 대상 아님</footer>
+  </section>
+</body>
+</html>

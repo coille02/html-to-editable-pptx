@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Human-in-the-loop AI Content Publishing Operating Model</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    :root {
+      --slide-w: 1280px;
+      --slide-h: 720px;
+      --ink: #f6f7fb;
+      --muted: #a5adbf;
+      --muted-2: #778197;
+      --night: #070912;
+      --panel: #111628;
+      --panel-2: #151b31;
+      --line: rgba(184, 197, 228, 0.18);
+      --line-strong: rgba(202, 214, 243, 0.30);
+      --violet: #aa8cff;
+      --cyan: #59d9ff;
+      --mint: #72f6c7;
+      --amber: #ffc978;
+      --rose: #ff7897;
+      --font: "Aptos", "Segoe UI", Arial, sans-serif;
+      --mono: "Aptos Mono", "Cascadia Mono", Consolas, monospace;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #02030a;
+      color: var(--ink);
+      font-family: var(--font);
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      gap: 24px;
+      padding: 24px;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    [data-pptx-line] { display: block; }
+
+    .slide {
+      width: var(--slide-w);
+      height: var(--slide-h);
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      background: var(--night);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .visual-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 88% 4%, rgba(170, 140, 255, 0.19), transparent 28%),
+        radial-gradient(circle at 10% 94%, rgba(89, 217, 255, 0.14), transparent 31%),
+        linear-gradient(132deg, #070912 0%, #0a0d1a 49%, #080a14 100%);
+    }
+
+    .visual-layer::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(204, 216, 244, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(204, 216, 244, 0.045) 1px, transparent 1px);
+      background-size: 40px 40px;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,0.85), transparent 92%);
+      opacity: 0.56;
+    }
+
+    .visual-layer::after {
+      content: "";
+      position: absolute;
+      left: -140px;
+      top: 118px;
+      width: 1540px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(89, 217, 255, 0.23), rgba(170, 140, 255, 0.36), transparent);
+      box-shadow: 0 0 24px rgba(89, 217, 255, 0.18);
+      transform: rotate(-3.5deg);
+    }
+
+    .glow-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(30px);
+      opacity: 0.42;
+    }
+
+    .glow-orb.violet {
+      width: 310px;
+      height: 310px;
+      right: -110px;
+      bottom: -120px;
+      background: radial-gradient(circle, rgba(170, 140, 255, 0.66), transparent 67%);
+    }
+
+    .glow-orb.cyan {
+      width: 250px;
+      height: 250px;
+      left: -95px;
+      top: 315px;
+      background: radial-gradient(circle, rgba(89, 217, 255, 0.48), transparent 68%);
+    }
+
+    .grain {
+      position: absolute;
+      inset: 0;
+      opacity: 0.13;
+      background:
+        repeating-radial-gradient(circle at 17% 23%, rgba(255,255,255,0.12) 0 0.6px, transparent 0.8px 4px),
+        repeating-radial-gradient(circle at 82% 67%, rgba(255,255,255,0.08) 0 0.5px, transparent 0.9px 5px);
+      mix-blend-mode: soft-light;
+    }
+
+    .content {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+    }
+
+    .eyebrow {
+      position: absolute;
+      left: 64px;
+      top: 30px;
+      min-width: 244px;
+      height: 28px;
+      padding: 6px 13px 5px;
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      border: 1px solid rgba(170, 140, 255, 0.42);
+      background: #15142a;
+      color: #c9bcff;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      line-height: 1;
+      font-weight: 700;
+      letter-spacing: 1.45px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .slide-title {
+      position: absolute;
+      left: 64px;
+      top: 72px;
+      width: 1030px;
+      color: var(--ink);
+      font-size: 42px;
+      line-height: 1.05;
+      font-weight: 760;
+      letter-spacing: -1.35px;
+    }
+
+    .slide-title .accent { color: var(--cyan); }
+
+    .takeaway {
+      position: absolute;
+      left: 66px;
+      top: 165px;
+      width: 1055px;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.38;
+      font-weight: 450;
+      letter-spacing: 0.05px;
+    }
+
+    .section-index {
+      position: absolute;
+      right: 64px;
+      top: 86px;
+      width: 72px;
+      color: rgba(246,247,251,0.34);
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1;
+      letter-spacing: 1.5px;
+      text-align: right;
+    }
+
+    .footer {
+      position: absolute;
+      left: 64px;
+      right: 64px;
+      bottom: 22px;
+      min-height: 25px;
+      padding-top: 9px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      border-top: 1px solid rgba(184, 197, 228, 0.14);
+      color: var(--muted-2);
+      font-size: 10.5px;
+      line-height: 1.25;
+      letter-spacing: 0.1px;
+    }
+
+    .source-note { width: 930px; white-space: nowrap; }
+    .page-num {
+      width: 80px;
+      text-align: right;
+      font-family: var(--mono);
+      letter-spacing: 1.2px;
+      color: #8a93a8;
+    }
+
+    /* Slide 1: system */
+    .system-shell-visual {
+      position: absolute;
+      left: 64px;
+      top: 224px;
+      width: 1152px;
+      height: 204px;
+      border-radius: 26px;
+      border: 1px solid rgba(170, 140, 255, 0.19);
+      background:
+        radial-gradient(circle at 50% -15%, rgba(170, 140, 255, 0.16), transparent 45%),
+        linear-gradient(180deg, rgba(20, 25, 46, 0.84), rgba(8, 12, 24, 0.86));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.035), 0 24px 80px rgba(0,0,0,0.30);
+    }
+
+    .system-shell-visual::before {
+      content: "";
+      position: absolute;
+      left: 54px;
+      right: 54px;
+      top: 103px;
+      height: 2px;
+      background: linear-gradient(90deg, rgba(89,217,255,0.15), rgba(89,217,255,0.88), rgba(170,140,255,0.86), rgba(114,246,199,0.30));
+      box-shadow: 0 0 18px rgba(89,217,255,0.32);
+    }
+
+    .system-shell-visual::after {
+      content: "";
+      position: absolute;
+      left: 106px;
+      top: 20px;
+      width: 942px;
+      height: 158px;
+      border: 1px solid rgba(89,217,255,0.11);
+      border-radius: 50%;
+      transform: rotate(-2deg);
+      filter: drop-shadow(0 0 14px rgba(170,140,255,0.18));
+    }
+
+    .flow-rail {
+      position: absolute;
+      left: 88px;
+      top: 327px;
+      width: 1104px;
+      height: 2px;
+      background: #3c4562;
+      z-index: 1;
+    }
+
+    .stage-row {
+      position: absolute;
+      left: 79px;
+      top: 244px;
+      width: 1122px;
+      height: 166px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 20px;
+      z-index: 2;
+    }
+
+    .stage-card {
+      position: relative;
+      height: 166px;
+      padding: 14px 15px 14px;
+      overflow: hidden;
+      border-radius: 17px;
+      border: 1px solid #29314a;
+      background: #111628;
+    }
+
+    .stage-card.ai-stage {
+      background: #17172f;
+      border-color: #544477;
+    }
+
+    .stage-card.human-gate {
+      border-color: #31566a;
+    }
+
+    .stage-marker {
+      position: absolute;
+      left: 14px;
+      top: 13px;
+      width: 31px;
+      height: 24px;
+      padding: 5px 0 4px;
+      border-radius: 8px;
+      border: 1px solid #4b5878;
+      background: #1a2136;
+      color: #dbe2f3;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      line-height: 1;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-align: center;
+    }
+
+    .stage-mode {
+      position: absolute;
+      right: 14px;
+      top: 18px;
+      width: 108px;
+      color: var(--muted-2);
+      font-family: var(--mono);
+      font-size: 9.5px;
+      line-height: 1;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .stage-title {
+      position: absolute;
+      left: 15px;
+      right: 15px;
+      top: 50px;
+      color: #f2f4fa;
+      font-size: 21px;
+      line-height: 1.05;
+      font-weight: 720;
+      letter-spacing: -0.35px;
+    }
+
+    .stage-copy {
+      position: absolute;
+      left: 15px;
+      right: 15px;
+      top: 79px;
+      color: #aab3c8;
+      font-size: 13px;
+      line-height: 1.33;
+      font-weight: 430;
+    }
+
+    .stage-owner {
+      position: absolute;
+      left: 15px;
+      right: 15px;
+      bottom: 13px;
+      color: #7fe3ff;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      line-height: 1.1;
+      font-weight: 700;
+      letter-spacing: 0.65px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .control-shell-visual {
+      position: absolute;
+      left: 64px;
+      top: 445px;
+      width: 1152px;
+      height: 94px;
+      border-radius: 20px;
+      border: 1px solid rgba(89, 217, 255, 0.18);
+      background:
+        linear-gradient(112deg, rgba(7,17,32,0.92), rgba(18,21,44,0.90) 55%, rgba(18,12,38,0.92)),
+        radial-gradient(circle at 70% 50%, rgba(170,140,255,0.20), transparent 48%);
+      box-shadow: 0 0 44px rgba(89,217,255,0.06), inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+
+    .control-heading {
+      position: absolute;
+      left: 84px;
+      top: 463px;
+      width: 128px;
+      color: #7fe3ff;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      line-height: 1;
+      font-weight: 700;
+      letter-spacing: 1.25px;
+      text-transform: uppercase;
+    }
+
+    .control-sub {
+      position: absolute;
+      left: 84px;
+      top: 486px;
+      width: 132px;
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.3;
+    }
+
+    .control-row {
+      position: absolute;
+      left: 236px;
+      top: 466px;
+      width: 956px;
+      height: 42px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .control-chip {
+      height: 42px;
+      padding: 12px 10px 10px;
+      border-radius: 12px;
+      border: 1px solid #36435f;
+      background: #151c30;
+      color: #dce2ef;
+      font-size: 12px;
+      line-height: 1.15;
+      font-weight: 650;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .rule-shell-visual {
+      position: absolute;
+      left: 64px;
+      top: 555px;
+      width: 1152px;
+      height: 82px;
+      overflow: hidden;
+      border-radius: 20px;
+      border: 1px solid rgba(255,201,120,0.21);
+      background:
+        radial-gradient(circle at 19% 50%, rgba(255,201,120,0.17), transparent 34%),
+        linear-gradient(100deg, rgba(24,18,24,0.96), rgba(18,17,35,0.94) 55%, rgba(10,17,29,0.94));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+
+    .rule-shell-visual::after {
+      content: "";
+      position: absolute;
+      right: -20px;
+      top: -88px;
+      width: 310px;
+      height: 200px;
+      border: 1px solid rgba(255,201,120,0.16);
+      border-radius: 50%;
+      transform: rotate(-12deg);
+      box-shadow: 0 0 45px rgba(255,201,120,0.08);
+    }
+
+    .rule-kicker {
+      position: absolute;
+      left: 84px;
+      top: 579px;
+      width: 142px;
+      height: 30px;
+      padding: 8px 10px 7px;
+      border-radius: 10px;
+      border: 1px solid #66553a;
+      background: #221d22;
+      color: #ffd796;
+      font-family: var(--mono);
+      font-size: 10px;
+      line-height: 1;
+      font-weight: 750;
+      letter-spacing: 1.05px;
+      text-align: center;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .rule-copy {
+      position: absolute;
+      left: 254px;
+      top: 574px;
+      width: 888px;
+      color: #f1f2f7;
+      font-size: 22px;
+      line-height: 1.22;
+      font-weight: 650;
+      letter-spacing: -0.3px;
+    }
+
+    /* Slide 2: handoffs */
+    .handoff-halo-visual {
+      position: absolute;
+      left: 44px;
+      top: 210px;
+      width: 1192px;
+      height: 352px;
+      background:
+        radial-gradient(ellipse at 17% 48%, rgba(89,217,255,0.13), transparent 27%),
+        radial-gradient(ellipse at 50% 48%, rgba(170,140,255,0.14), transparent 29%),
+        radial-gradient(ellipse at 83% 48%, rgba(114,246,199,0.10), transparent 27%);
+      filter: blur(4px);
+      opacity: 0.9;
+    }
+
+    .handoff-row {
+      position: absolute;
+      left: 64px;
+      top: 230px;
+      width: 1152px;
+      height: 306px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .handoff-card {
+      position: relative;
+      height: 306px;
+      overflow: hidden;
+      border-radius: 20px;
+      border: 1px solid #2d354e;
+      background: #101526;
+    }
+
+    .handoff-card:nth-child(2) {
+      background: #14152b;
+      border-color: #4b416c;
+    }
+
+    .handoff-card:nth-child(3) {
+      background: #101923;
+      border-color: #2b5260;
+    }
+
+    .handoff-tag {
+      position: absolute;
+      left: 18px;
+      top: 17px;
+      width: 94px;
+      height: 25px;
+      padding: 6px 8px 5px;
+      border-radius: 8px;
+      border: 1px solid #45506e;
+      background: #192039;
+      color: #cdd6ea;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      line-height: 1;
+      font-weight: 750;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .handoff-title {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      top: 55px;
+      color: #f3f5fa;
+      font-size: 22px;
+      line-height: 1.08;
+      font-weight: 720;
+      letter-spacing: -0.4px;
+    }
+
+    .handoff-route {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      top: 86px;
+      color: #7fe3ff;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      line-height: 1.2;
+      font-weight: 650;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+
+    .field-label {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      color: #747f96;
+      font-family: var(--mono);
+      font-size: 9px;
+      line-height: 1;
+      font-weight: 750;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+    }
+
+    .field-label.evidence { top: 120px; }
+    .field-label.control { top: 198px; }
+
+    .field-copy {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      color: #b9c1d2;
+      font-size: 13px;
+      line-height: 1.38;
+      font-weight: 430;
+    }
+
+    .field-copy.evidence { top: 141px; }
+    .field-copy.control { top: 218px; }
+
+    .decision-pill {
+      position: absolute;
+      left: 18px;
+      bottom: 16px;
+      min-width: 134px;
+      height: 28px;
+      padding: 7px 12px 6px;
+      border-radius: 9px;
+      border: 1px solid #405172;
+      background: #18223b;
+      color: #eef1f8;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      line-height: 1;
+      font-weight: 750;
+      letter-spacing: 0.85px;
+      text-align: center;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .handoff-arrow {
+      position: absolute;
+      top: 353px;
+      width: 24px;
+      height: 24px;
+      padding: 2px 0 0;
+      border-radius: 50%;
+      border: 1px solid #42506f;
+      background: #12192b;
+      color: #88ddf7;
+      font-size: 19px;
+      line-height: 1;
+      text-align: center;
+    }
+
+    .handoff-arrow.a { left: 436px; }
+    .handoff-arrow.b { left: 828px; }
+
+    .rights-shell-visual {
+      position: absolute;
+      left: 64px;
+      top: 552px;
+      width: 1152px;
+      height: 86px;
+      border-radius: 19px;
+      border: 1px solid rgba(255,120,151,0.18);
+      background:
+        radial-gradient(circle at 10% 50%, rgba(255,120,151,0.16), transparent 28%),
+        linear-gradient(100deg, rgba(25,14,29,0.95), rgba(13,17,33,0.94) 44%, rgba(10,21,30,0.95));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.035);
+    }
+
+    .rights-label {
+      position: absolute;
+      left: 84px;
+      top: 578px;
+      width: 142px;
+      height: 30px;
+      padding: 8px 9px 7px;
+      border-radius: 10px;
+      border: 1px solid #693b4b;
+      background: #261720;
+      color: #ff9cb3;
+      font-family: var(--mono);
+      font-size: 9.8px;
+      line-height: 1;
+      font-weight: 750;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .rights-row {
+      position: absolute;
+      left: 258px;
+      top: 570px;
+      width: 934px;
+      height: 48px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .right-role {
+      color: #f0f2f8;
+      font-size: 13px;
+      line-height: 1.1;
+      font-weight: 690;
+    }
+
+    .right-scope {
+      margin-top: 7px;
+      color: #909aaf;
+      font-family: var(--mono);
+      font-size: 9.8px;
+      line-height: 1.15;
+      font-weight: 600;
+      letter-spacing: 0.25px;
+      white-space: nowrap;
+    }
+
+    /* Slide 3: roadmap */
+    .roadmap-field-visual {
+      position: absolute;
+      left: 42px;
+      top: 207px;
+      width: 1196px;
+      height: 354px;
+      overflow: hidden;
+      border-radius: 34px;
+      background:
+        radial-gradient(ellipse at 50% 48%, rgba(170,140,255,0.13), transparent 55%),
+        linear-gradient(90deg, rgba(89,217,255,0.035), rgba(170,140,255,0.055), rgba(114,246,199,0.035));
+      filter: drop-shadow(0 24px 70px rgba(0,0,0,0.26));
+    }
+
+    .roadmap-field-visual::before {
+      content: "";
+      position: absolute;
+      left: 74px;
+      right: 74px;
+      top: 178px;
+      height: 2px;
+      background: linear-gradient(90deg, rgba(89,217,255,0.20), rgba(89,217,255,0.90), rgba(170,140,255,0.88), rgba(114,246,199,0.50));
+      box-shadow: 0 0 25px rgba(170,140,255,0.30);
+    }
+
+    .phase-row {
+      position: absolute;
+      left: 64px;
+      top: 226px;
+      width: 1152px;
+      height: 316px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+    }
+
+    .phase-card {
+      position: relative;
+      height: 316px;
+      overflow: hidden;
+      border-radius: 20px;
+      border: 1px solid #303951;
+      background: #101526;
+    }
+
+    .phase-card:nth-child(2) { background: #13152b; border-color: #4a406b; }
+    .phase-card:nth-child(3) { background: #11182a; border-color: #364761; }
+    .phase-card:nth-child(4) { background: #101b24; border-color: #31565c; }
+
+    .phase-tag {
+      position: absolute;
+      left: 16px;
+      top: 16px;
+      width: 86px;
+      height: 25px;
+      padding: 6px 7px 5px;
+      border-radius: 8px;
+      border: 1px solid #475371;
+      background: #192039;
+      color: #d3daea;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      line-height: 1;
+      font-weight: 750;
+      letter-spacing: 0.95px;
+      text-align: center;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .phase-title {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      top: 56px;
+      color: #f2f4fa;
+      font-size: 20.5px;
+      line-height: 1.08;
+      font-weight: 720;
+      letter-spacing: -0.35px;
+    }
+
+    .build-label {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      top: 108px;
+      color: #768198;
+      font-family: var(--mono);
+      font-size: 9px;
+      line-height: 1;
+      font-weight: 750;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+    }
+
+    .phase-work {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      top: 129px;
+      color: #b8c0d1;
+      font-size: 12.5px;
+      line-height: 1.48;
+      font-weight: 430;
+    }
+
+    .gate-box {
+      position: absolute;
+      left: 15px;
+      right: 15px;
+      bottom: 15px;
+      height: 100px;
+      overflow: hidden;
+      border-radius: 14px;
+      border: 1px solid #33425e;
+      background: #0b1120;
+    }
+
+    .gate-label {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      top: 13px;
+      color: #7fe3ff;
+      font-family: var(--mono);
+      font-size: 8.8px;
+      line-height: 1;
+      font-weight: 750;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .gate-copy {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      top: 34px;
+      color: #e7eaf2;
+      font-size: 13px;
+      line-height: 1.32;
+      font-weight: 620;
+    }
+
+    .leadership-shell-visual {
+      position: absolute;
+      left: 64px;
+      top: 558px;
+      width: 1152px;
+      height: 80px;
+      border-radius: 19px;
+      border: 1px solid rgba(170,140,255,0.21);
+      background:
+        radial-gradient(circle at 18% 50%, rgba(170,140,255,0.17), transparent 30%),
+        linear-gradient(102deg, rgba(22,16,37,0.96), rgba(13,17,33,0.95) 49%, rgba(8,22,30,0.95));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.035);
+    }
+
+    .leadership-label {
+      position: absolute;
+      left: 84px;
+      top: 583px;
+      width: 174px;
+      height: 30px;
+      padding: 8px 10px 7px;
+      border-radius: 10px;
+      border: 1px solid #584a78;
+      background: #201a35;
+      color: #cdbfff;
+      font-family: var(--mono);
+      font-size: 9.4px;
+      line-height: 1;
+      font-weight: 750;
+      letter-spacing: 0.95px;
+      text-align: center;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .leadership-decisions {
+      position: absolute;
+      left: 284px;
+      top: 580px;
+      width: 908px;
+      height: 36px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 13px;
+    }
+
+    .leadership-decision {
+      height: 36px;
+      padding: 10px 10px 8px;
+      border-radius: 11px;
+      border: 1px solid #35415e;
+      background: #151b2e;
+      color: #e4e8f1;
+      font-size: 11.5px;
+      line-height: 1.12;
+      font-weight: 620;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    @page {
+      size: 13.333333in 7.5in;
+      margin: 0;
+    }
+
+    @media print {
+      body {
+        margin: 0 !important;
+        padding: 0 !important;
+        display: block;
+        background: #ffffff;
+      }
+
+      .slide {
+        width: 13.333333in !important;
+        height: 7.5in !important;
+        overflow: hidden !important;
+        border: 0;
+        break-after: page;
+        page-break-after: always;
+      }
+
+      .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+      }
+
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <section class="slide" data-pptx-slide aria-label="The human-owned publishing loop">
+    <div class="visual-layer" data-deck-id="s1-background-visual" data-deck-native="raster" data-deck-editability="visual" data-qa-child-overflow-ok="true">
+      <div class="glow-orb violet"></div>
+      <div class="glow-orb cyan"></div>
+      <div class="grain"></div>
+    </div>
+
+    <div class="content">
+      <div class="eyebrow" data-deck-id="s1-eyebrow" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="5" data-pptx-valign="mid">Operating model—system</div>
+      <h1 class="slide-title" data-deck-id="s1-title" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
+        <span data-pptx-line>AI moves the work.</span>
+        <span data-pptx-line>Humans own the <span class="accent">release.</span></span>
+      </h1>
+      <p class="takeaway" data-deck-id="s1-takeaway" data-deck-native="text" data-deck-editability="required">Generation and judgment stay separate; a human gate precedes release.</p>
+      <div class="section-index" data-deck-id="s1-section-index" data-deck-native="text" data-deck-editability="preferred">SYSTEM / 01</div>
+
+      <div class="system-shell-visual" data-deck-id="s1-system-shell-visual" data-deck-native="raster" data-deck-editability="visual"></div>
+      <div class="flow-rail" data-deck-id="s1-flow-rail" data-deck-native="shape" data-deck-editability="preferred"></div>
+
+      <div class="stage-row">
+        <div class="stage-card human-gate" data-deck-id="s1-stage-frame-shape" data-deck-native="shape" data-deck-editability="preferred">
+          <div class="stage-marker" data-deck-id="s1-stage-frame-marker" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="2" data-pptx-valign="mid">01</div>
+          <div class="stage-mode" data-deck-id="s1-stage-frame-mode" data-deck-native="text" data-deck-editability="required">Human</div>
+          <h2 class="stage-title" data-deck-id="s1-stage-frame-title" data-deck-native="text" data-deck-editability="required">Frame</h2>
+          <p class="stage-copy" data-deck-id="s1-stage-frame-copy" data-deck-native="text" data-deck-editability="required">Define brief, sources, and reviewers.</p>
+          <p class="stage-owner" data-deck-id="s1-stage-frame-owner" data-deck-native="text" data-deck-editability="required">Owner · Content lead</p>
+        </div>
+
+        <div class="stage-card ai-stage" data-deck-id="s1-stage-generate-shape" data-deck-native="shape" data-deck-editability="preferred">
+          <div class="stage-marker" data-deck-id="s1-stage-generate-marker" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="2" data-pptx-valign="mid">02</div>
+          <div class="stage-mode" data-deck-id="s1-stage-generate-mode" data-deck-native="text" data-deck-editability="required">AI</div>
+          <h2 class="stage-title" data-deck-id="s1-stage-generate-title" data-deck-native="text" data-deck-editability="required">Generate</h2>
+          <p class="stage-copy" data-deck-id="s1-stage-generate-copy" data-deck-native="text" data-deck-editability="required">Draft with trace and uncertainty.</p>
+          <p class="stage-owner" data-deck-id="s1-stage-generate-owner" data-deck-native="text" data-deck-editability="required">System · AI workspace</p>
+        </div>
+
+        <div class="stage-card human-gate" data-deck-id="s1-stage-review-shape" data-deck-native="shape" data-deck-editability="preferred">
+          <div class="stage-marker" data-deck-id="s1-stage-review-marker" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="2" data-pptx-valign="mid">03</div>
+          <div class="stage-mode" data-deck-id="s1-stage-review-mode" data-deck-native="text" data-deck-editability="required">Human</div>
+          <h2 class="stage-title" data-deck-id="s1-stage-review-title" data-deck-native="text" data-deck-editability="required">Review</h2>
+          <p class="stage-copy" data-deck-id="s1-stage-review-copy" data-deck-native="text" data-deck-editability="required">Check claims, voice, and triggers.</p>
+          <p class="stage-owner" data-deck-id="s1-stage-review-owner" data-deck-native="text" data-deck-editability="required">Owners · Editor + reviewers</p>
+        </div>
+
+        <div class="stage-card human-gate" data-deck-id="s1-stage-approve-shape" data-deck-native="shape" data-deck-editability="preferred">
+          <div class="stage-marker" data-deck-id="s1-stage-approve-marker" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="2" data-pptx-valign="mid">04</div>
+          <div class="stage-mode" data-deck-id="s1-stage-approve-mode" data-deck-native="text" data-deck-editability="required">Human gate</div>
+          <h2 class="stage-title" data-deck-id="s1-stage-approve-title" data-deck-native="text" data-deck-editability="required">Approve</h2>
+          <p class="stage-copy" data-deck-id="s1-stage-approve-copy" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines"><span data-pptx-line>Accept, return, or escalate.</span></p>
+          <p class="stage-owner" data-deck-id="s1-stage-approve-owner" data-deck-native="text" data-deck-editability="required">Owner · Accountable publisher</p>
+        </div>
+
+        <div class="stage-card" data-deck-id="s1-stage-publish-shape" data-deck-native="shape" data-deck-editability="preferred">
+          <div class="stage-marker" data-deck-id="s1-stage-publish-marker" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="2" data-pptx-valign="mid">05</div>
+          <div class="stage-mode" data-deck-id="s1-stage-publish-mode" data-deck-native="text" data-deck-editability="required">Human + system</div>
+          <h2 class="stage-title" data-deck-id="s1-stage-publish-title" data-deck-native="text" data-deck-editability="required">Publish &amp; learn</h2>
+          <p class="stage-copy" data-deck-id="s1-stage-publish-copy" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines"><span data-pptx-line>Release; update the playbook.</span></p>
+          <p class="stage-owner" data-deck-id="s1-stage-publish-owner" data-deck-native="text" data-deck-editability="required">Owners · Publisher + ops</p>
+        </div>
+      </div>
+
+      <div class="control-shell-visual" data-deck-id="s1-control-shell-visual" data-deck-native="raster" data-deck-editability="visual"></div>
+      <div class="control-heading" data-deck-id="s1-control-heading" data-deck-native="text" data-deck-editability="required">Control plane</div>
+      <p class="control-sub" data-deck-id="s1-control-sub" data-deck-native="text" data-deck-editability="required">Across every stage</p>
+      <div class="control-row">
+        <div class="control-chip" data-deck-id="s1-control-source" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="5" data-pptx-valign="mid">Approved source boundary</div>
+        <div class="control-chip" data-deck-id="s1-control-policy" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="5" data-pptx-valign="mid">Policy &amp; risk routing</div>
+        <div class="control-chip" data-deck-id="s1-control-approval" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="5" data-pptx-valign="mid">Human approval record</div>
+        <div class="control-chip" data-deck-id="s1-control-change" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="5" data-pptx-valign="mid">Change &amp; withdrawal trail</div>
+      </div>
+
+      <div class="rule-shell-visual" data-deck-id="s1-rule-shell-visual" data-deck-native="raster" data-deck-editability="visual"></div>
+      <div class="rule-kicker" data-deck-id="s1-rule-kicker" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="4" data-pptx-valign="mid">Operating rule</div>
+      <p class="rule-copy" data-deck-id="s1-rule-copy" data-deck-native="text" data-deck-editability="required">AI proposes. Humans approve, release, and withdraw.</p>
+
+      <div class="footer">
+        <span class="source-note" data-deck-id="s1-source-note" data-deck-native="text" data-deck-editability="required">Source: user brief. Concept; no metrics/dates.</span>
+        <span class="page-num" data-deck-id="s1-page" data-deck-native="text" data-deck-editability="preferred">01 / 03</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-pptx-slide aria-label="Governed handoffs and decision rights">
+    <div class="visual-layer" data-deck-id="s2-background-visual" data-deck-native="raster" data-deck-editability="visual" data-qa-child-overflow-ok="true">
+      <div class="glow-orb violet"></div>
+      <div class="glow-orb cyan"></div>
+      <div class="grain"></div>
+    </div>
+
+    <div class="content">
+      <div class="eyebrow" data-deck-id="s2-eyebrow" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="5" data-pptx-valign="mid">Operating model—handoffs</div>
+      <h1 class="slide-title" data-deck-id="s2-title" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
+        <span data-pptx-line>The work changes hands</span>
+        <span data-pptx-line>only when the <span class="accent">evidence travels.</span></span>
+      </h1>
+      <p class="takeaway" data-deck-id="s2-takeaway" data-deck-native="text" data-deck-editability="required">Every handoff carries an owner, evidence, and a stop decision.</p>
+      <div class="section-index" data-deck-id="s2-section-index" data-deck-native="text" data-deck-editability="preferred">HANDOFFS—02</div>
+
+      <div class="handoff-halo-visual" data-deck-id="s2-handoff-halo-visual" data-deck-native="raster" data-deck-editability="visual"></div>
+      <div class="handoff-arrow a" data-deck-id="s2-arrow-a" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="1" data-pptx-valign="mid">›</div>
+      <div class="handoff-arrow b" data-deck-id="s2-arrow-b" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="1" data-pptx-valign="mid">›</div>
+
+      <div class="handoff-row">
+        <div class="handoff-card" data-deck-id="s2-handoff-brief-shape" data-deck-native="shape" data-deck-editability="preferred">
+          <div class="handoff-tag" data-deck-id="s2-handoff-brief-tag" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="3" data-pptx-valign="mid">Handoff A</div>
+          <h2 class="handoff-title" data-deck-id="s2-handoff-brief-title" data-deck-native="text" data-deck-editability="required">Brief-to-generation</h2>
+          <p class="handoff-route" data-deck-id="s2-handoff-brief-route" data-deck-native="text" data-deck-editability="required">Content lead→AI</p>
+          <p class="field-label evidence" data-deck-id="s2-handoff-brief-evidence-label" data-deck-native="text" data-deck-editability="required">Evidence</p>
+          <p class="field-copy evidence" data-deck-id="s2-handoff-brief-evidence" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
+            <span data-pptx-line>Objective, audience, sources, reviewers</span>
+          </p>
+          <p class="field-label control" data-deck-id="s2-handoff-brief-control-label" data-deck-native="text" data-deck-editability="required">Stop</p>
+          <p class="field-copy control" data-deck-id="s2-handoff-brief-control" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
+            <span data-pptx-line>Return if scope or owner is missing.</span>
+          </p>
+          <div class="decision-pill" data-deck-id="s2-handoff-brief-decision" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="4" data-pptx-valign="mid">Send / return</div>
+        </div>
+
+        <div class="handoff-card" data-deck-id="s2-handoff-review-shape" data-deck-native="shape" data-deck-editability="preferred">
+          <div class="handoff-tag" data-deck-id="s2-handoff-review-tag" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="3" data-pptx-valign="mid">Handoff B</div>
+          <h2 class="handoff-title" data-deck-id="s2-handoff-review-title" data-deck-native="text" data-deck-editability="required">Draft-to-review</h2>
+          <p class="handoff-route" data-deck-id="s2-handoff-review-route" data-deck-native="text" data-deck-editability="required">AI→editor/reviewers</p>
+          <p class="field-label evidence" data-deck-id="s2-handoff-review-evidence-label" data-deck-native="text" data-deck-editability="required">Evidence</p>
+          <p class="field-copy evidence" data-deck-id="s2-handoff-review-evidence" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
+            <span data-pptx-line>Draft, trace, uncertainty, version</span>
+          </p>
+          <p class="field-label control" data-deck-id="s2-handoff-review-control-label" data-deck-native="text" data-deck-editability="required">Stop</p>
+          <p class="field-copy control" data-deck-id="s2-handoff-review-control" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
+            <span data-pptx-line>Escalate unresolved claims, policy, or sensitivity.</span>
+          </p>
+          <div class="decision-pill" data-deck-id="s2-handoff-review-decision" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="4" data-pptx-valign="mid">Revise, escalate, accept</div>
+        </div>
+
+        <div class="handoff-card" data-deck-id="s2-handoff-channel-shape" data-deck-native="shape" data-deck-editability="preferred">
+          <div class="handoff-tag" data-deck-id="s2-handoff-channel-tag" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="3" data-pptx-valign="mid">Handoff C</div>
+          <h2 class="handoff-title" data-deck-id="s2-handoff-channel-title" data-deck-native="text" data-deck-editability="required">Approval-to-channel</h2>
+          <p class="handoff-route" data-deck-id="s2-handoff-channel-route" data-deck-native="text" data-deck-editability="required">Publisher→CMS/channel</p>
+          <p class="field-label evidence" data-deck-id="s2-handoff-channel-evidence-label" data-deck-native="text" data-deck-editability="required">Evidence</p>
+          <p class="field-copy evidence" data-deck-id="s2-handoff-channel-evidence" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
+            <span data-pptx-line>Asset, review record, withdrawal owner</span>
+          </p>
+          <p class="field-label control" data-deck-id="s2-handoff-channel-control-label" data-deck-native="text" data-deck-editability="required">Stop</p>
+          <p class="field-copy control" data-deck-id="s2-handoff-channel-control" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
+            <span data-pptx-line>Require human approval; log later changes.</span>
+          </p>
+          <div class="decision-pill" data-deck-id="s2-handoff-channel-decision" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="4" data-pptx-valign="mid">Hold, release, withdraw</div>
+        </div>
+      </div>
+
+      <div class="rights-shell-visual" data-deck-id="s2-rights-shell-visual" data-deck-native="raster" data-deck-editability="visual"></div>
+      <div class="rights-label" data-deck-id="s2-rights-label" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="4" data-pptx-valign="mid">Decision rights</div>
+      <div class="rights-row">
+        <div>
+          <p class="right-role" data-deck-id="s2-right-content-role" data-deck-native="text" data-deck-editability="required">Content lead</p>
+          <p class="right-scope" data-deck-id="s2-right-content-scope" data-deck-native="text" data-deck-editability="required">scope/sources</p>
+        </div>
+        <div>
+          <p class="right-role" data-deck-id="s2-right-editor-role" data-deck-native="text" data-deck-editability="required">Editor</p>
+          <p class="right-scope" data-deck-id="s2-right-editor-scope" data-deck-native="text" data-deck-editability="required">claims/quality</p>
+        </div>
+        <div>
+          <p class="right-role" data-deck-id="s2-right-risk-role" data-deck-native="text" data-deck-editability="required">Risk reviewers</p>
+          <p class="right-scope" data-deck-id="s2-right-risk-scope" data-deck-native="text" data-deck-editability="required">exceptions/escalation</p>
+        </div>
+        <div>
+          <p class="right-role" data-deck-id="s2-right-publisher-role" data-deck-native="text" data-deck-editability="required">Publisher</p>
+          <p class="right-scope" data-deck-id="s2-right-publisher-scope" data-deck-native="text" data-deck-editability="required">hold/release/withdraw</p>
+        </div>
+      </div>
+
+      <div class="footer">
+        <span class="source-note" data-deck-id="s2-source-note" data-deck-native="text" data-deck-editability="required">Source: user brief; proposed model.</span>
+        <span class="page-num" data-deck-id="s2-page" data-deck-native="text" data-deck-editability="preferred">02 / 03</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-pptx-slide aria-label="Gate-based phased roadmap">
+    <div class="visual-layer" data-deck-id="s3-background-visual" data-deck-native="raster" data-deck-editability="visual" data-qa-child-overflow-ok="true">
+      <div class="glow-orb violet"></div>
+      <div class="glow-orb cyan"></div>
+      <div class="grain"></div>
+    </div>
+
+    <div class="content">
+      <div class="eyebrow" data-deck-id="s3-eyebrow" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="5" data-pptx-valign="mid">Operating model—roadmap</div>
+      <h1 class="slide-title" data-deck-id="s3-title" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
+        <span data-pptx-line>Scale only after each control</span>
+        <span data-pptx-line>can survive the <span class="accent">next boundary.</span></span>
+      </h1>
+      <p class="takeaway" data-deck-id="s3-takeaway" data-deck-native="text" data-deck-editability="required">Advance by governance gates, not a fabricated calendar.</p>
+      <div class="section-index" data-deck-id="s3-section-index" data-deck-native="text" data-deck-editability="preferred">ROADMAP—03</div>
+
+      <div class="roadmap-field-visual" data-deck-id="s3-roadmap-field-visual" data-deck-native="raster" data-deck-editability="visual"></div>
+      <div class="phase-row">
+        <div class="phase-card" data-deck-id="s3-phase-contract-shape" data-deck-native="shape" data-deck-editability="preferred">
+          <div class="phase-tag" data-deck-id="s3-phase-contract-tag" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="3" data-pptx-valign="mid">Phase A</div>
+          <h2 class="phase-title" data-deck-id="s3-phase-contract-title" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
+            <span data-pptx-line>Establish</span>
+            <span data-pptx-line>the contract</span>
+          </h2>
+          <p class="build-label" data-deck-id="s3-phase-contract-build-label" data-deck-native="text" data-deck-editability="required">Build</p>
+          <p class="phase-work" data-deck-id="s3-phase-contract-work" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
+            <span data-pptx-line>Content scope</span>
+            <span data-pptx-line>Decision owners</span>
+            <span data-pptx-line>Source/review rules</span>
+          </p>
+          <div class="gate-box" data-deck-id="s3-phase-contract-gate-shape" data-deck-native="shape" data-deck-editability="preferred">
+            <p class="gate-label" data-deck-id="s3-phase-contract-gate-label" data-deck-native="text" data-deck-editability="required">Gate</p>
+            <p class="gate-copy" data-deck-id="s3-phase-contract-gate" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines"><span data-pptx-line>Is every release decision assigned?</span></p>
+          </div>
+        </div>
+
+        <div class="phase-card" data-deck-id="s3-phase-controls-shape" data-deck-native="shape" data-deck-editability="preferred">
+          <div class="phase-tag" data-deck-id="s3-phase-controls-tag" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="3" data-pptx-valign="mid">Phase B</div>
+          <h2 class="phase-title" data-deck-id="s3-phase-controls-title" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
+            <span data-pptx-line>Prove</span>
+            <span data-pptx-line>the controls</span>
+          </h2>
+          <p class="build-label" data-deck-id="s3-phase-controls-build-label" data-deck-native="text" data-deck-editability="required">Build</p>
+          <p class="phase-work" data-deck-id="s3-phase-controls-work" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
+            <span data-pptx-line>Bounded workflow</span>
+            <span data-pptx-line>Return/escalation paths</span>
+            <span data-pptx-line>Trace review</span>
+          </p>
+          <div class="gate-box" data-deck-id="s3-phase-controls-gate-shape" data-deck-native="shape" data-deck-editability="preferred">
+            <p class="gate-label" data-deck-id="s3-phase-controls-gate-label" data-deck-native="text" data-deck-editability="required">Gate</p>
+            <p class="gate-copy" data-deck-id="s3-phase-controls-gate" data-deck-native="text" data-deck-editability="required">Can reviewers stop and reconstruct the flow?</p>
+          </div>
+        </div>
+
+        <div class="phase-card" data-deck-id="s3-phase-connect-shape" data-deck-native="shape" data-deck-editability="preferred">
+          <div class="phase-tag" data-deck-id="s3-phase-connect-tag" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="3" data-pptx-valign="mid">Phase C</div>
+          <h2 class="phase-title" data-deck-id="s3-phase-connect-title" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
+            <span data-pptx-line>Connect</span>
+            <span data-pptx-line>the workflow</span>
+          </h2>
+          <p class="build-label" data-deck-id="s3-phase-connect-build-label" data-deck-native="text" data-deck-editability="required">Build</p>
+          <p class="phase-work" data-deck-id="s3-phase-connect-work" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
+            <span data-pptx-line>Intake/CMS routing</span>
+            <span data-pptx-line>Access and change controls</span>
+            <span data-pptx-line>Exception handling</span>
+          </p>
+          <div class="gate-box" data-deck-id="s3-phase-connect-gate-shape" data-deck-native="shape" data-deck-editability="preferred">
+            <p class="gate-label" data-deck-id="s3-phase-connect-gate-label" data-deck-native="text" data-deck-editability="required">Gate</p>
+            <p class="gate-copy" data-deck-id="s3-phase-connect-gate" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines"><span data-pptx-line>Do controls persist across systems?</span></p>
+          </div>
+        </div>
+
+        <div class="phase-card" data-deck-id="s3-phase-expand-shape" data-deck-native="shape" data-deck-editability="preferred">
+          <div class="phase-tag" data-deck-id="s3-phase-expand-tag" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="3" data-pptx-valign="mid">Phase D</div>
+          <h2 class="phase-title" data-deck-id="s3-phase-expand-title" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
+            <span data-pptx-line>Expand with</span>
+            <span data-pptx-line>governance</span>
+          </h2>
+          <p class="build-label" data-deck-id="s3-phase-expand-build-label" data-deck-native="text" data-deck-editability="required">Build</p>
+          <p class="phase-work" data-deck-id="s3-phase-expand-work" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
+            <span data-pptx-line>Approved expansion</span>
+            <span data-pptx-line>Training/playbooks</span>
+            <span data-pptx-line>Model/prompt control</span>
+          </p>
+          <div class="gate-box" data-deck-id="s3-phase-expand-gate-shape" data-deck-native="shape" data-deck-editability="preferred">
+            <p class="gate-label" data-deck-id="s3-phase-expand-gate-label" data-deck-native="text" data-deck-editability="required">Gate</p>
+            <p class="gate-copy" data-deck-id="s3-phase-expand-gate" data-deck-native="text" data-deck-editability="required">What expands—and who approves it?</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="leadership-shell-visual" data-deck-id="s3-leadership-shell-visual" data-deck-native="raster" data-deck-editability="visual"></div>
+      <div class="leadership-label" data-deck-id="s3-leadership-label" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="4" data-pptx-valign="mid">Leadership decisions</div>
+      <div class="leadership-decisions">
+        <div class="leadership-decision" data-deck-id="s3-decision-boundary" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="4" data-pptx-valign="mid">Boundary: content in/out</div>
+        <div class="leadership-decision" data-deck-id="s3-decision-authority" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="4" data-pptx-valign="mid">Authority: publisher/escalation</div>
+        <div class="leadership-decision" data-deck-id="s3-decision-gate" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="4" data-pptx-valign="mid">Gate: evidence to advance</div>
+      </div>
+
+      <div class="footer">
+        <span class="source-note" data-deck-id="s3-source-note" data-deck-native="text" data-deck-editability="required">Source: user brief · Concept only.</span>
+        <span class="page-num" data-deck-id="s3-page" data-deck-native="text" data-deck-editability="preferred">03 / 03</span>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

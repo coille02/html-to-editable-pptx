@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en" class="theme-light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Legacy HTML Compatibility Fixture</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    :root {
+      --slide-w: 1280px;
+      --slide-h: 720px;
+      --ink: #142033;
+      --muted: #66758b;
+      --line: #d7e0ea;
+      --surface: #ffffff;
+      --blue: #2057d4;
+      --navy: #183153;
+      --mint: #dff5ee;
+      --mint-ink: #0b6b55;
+      --font: Aptos, "Segoe UI", Arial, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #e3e9f1;
+      color: var(--ink);
+      font-family: var(--font);
+    }
+
+    body { padding: 24px; }
+    h1, h2, p { margin: 0; }
+    [data-pptx-line] { display: block; }
+
+    .slide {
+      position: relative;
+      width: var(--slide-w);
+      height: var(--slide-h);
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 88% 13%, rgba(32, 87, 212, 0.15), transparent 28%),
+        linear-gradient(140deg, #ffffff 0%, #f7f9fc 65%, #edf2f8 100%);
+      border: 1px solid rgba(20, 32, 51, 0.09);
+      box-shadow: 0 24px 64px rgba(20, 32, 51, 0.14);
+    }
+
+    .ambient {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(24,49,83,0.032) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(24,49,83,0.032) 1px, transparent 1px);
+      background-size: 52px 52px;
+      mask-image: linear-gradient(to bottom, black, transparent 76%);
+    }
+
+    .eyebrow {
+      position: absolute;
+      left: 68px;
+      top: 48px;
+      color: var(--blue);
+      font-size: 13px;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: 0.13em;
+    }
+
+    .title {
+      position: absolute;
+      left: 68px;
+      top: 82px;
+      width: 830px;
+      font-size: 44px;
+      line-height: 1.08;
+      font-weight: 820;
+      letter-spacing: -0.025em;
+    }
+
+    .subtitle {
+      position: absolute;
+      left: 70px;
+      top: 143px;
+      width: 860px;
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1.46;
+    }
+
+    .compat-badge {
+      position: absolute;
+      right: 68px;
+      top: 84px;
+      width: 242px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      color: var(--mint-ink);
+      background: var(--mint);
+      border: 1px solid #bce5d7;
+      font-size: 13px;
+      font-weight: 820;
+      letter-spacing: 0.03em;
+    }
+
+    .content-grid {
+      position: absolute;
+      left: 68px;
+      right: 68px;
+      top: 215px;
+      height: 376px;
+      display: grid;
+      grid-template-columns: 366px 1fr;
+      gap: 24px;
+    }
+
+    .shape-card {
+      position: relative;
+      height: 376px;
+      padding: 30px;
+      border-radius: 22px;
+      background: var(--navy);
+      border: 1px solid var(--navy);
+      color: #ffffff;
+      box-shadow: 0 18px 42px rgba(24, 49, 83, 0.20);
+    }
+
+    .shape-kicker {
+      color: #9fc0ff;
+      font-size: 12px;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: 0.13em;
+    }
+
+    .shape-title {
+      margin-top: 24px;
+      width: 290px;
+      font-size: 30px;
+      line-height: 1.12;
+      font-weight: 820;
+      letter-spacing: -0.02em;
+    }
+
+    .shape-copy {
+      margin-top: 22px;
+      width: 286px;
+      color: rgba(255,255,255,0.82);
+      font-size: 16px;
+      line-height: 1.55;
+    }
+
+    .shape-status {
+      position: absolute;
+      left: 30px;
+      bottom: 30px;
+      width: 142px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      color: #ffffff;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.28);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+    }
+
+    .table-panel {
+      height: 376px;
+      padding: 22px;
+      border-radius: 22px;
+      background: rgba(255,255,255,0.94);
+      border: 1px solid var(--line);
+      box-shadow: 0 16px 38px rgba(20, 32, 51, 0.08);
+    }
+
+    .panel-heading {
+      font-size: 22px;
+      line-height: 1.2;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+
+    .panel-copy {
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .legacy-table {
+      width: 100%;
+      margin-top: 20px;
+      table-layout: fixed;
+      border-collapse: collapse;
+      font-size: 14px;
+      line-height: 1.3;
+    }
+
+    .legacy-table col:nth-child(1) { width: 24%; }
+    .legacy-table col:nth-child(2) { width: 34%; }
+    .legacy-table col:nth-child(3) { width: 42%; }
+
+    .legacy-table th,
+    .legacy-table td {
+      height: 52px;
+      padding: 11px 13px;
+      border: 1px solid #d9e1eb;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    .legacy-table th {
+      color: #ffffff;
+      background: var(--blue);
+      font-weight: 800;
+    }
+
+    .legacy-table td:first-child {
+      color: var(--navy);
+      background: #f1f5fa;
+      font-weight: 800;
+    }
+
+    .legacy-table td:nth-child(2) {
+      color: #315eae;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .footer {
+      position: absolute;
+      left: 68px;
+      right: 68px;
+      bottom: 25px;
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(20, 32, 51, 0.13);
+      color: #738095;
+      font-size: 11px;
+      line-height: 1.2;
+    }
+
+    @page {
+      size: 13.333333in 7.5in;
+      margin: 0;
+    }
+
+    @media print {
+      body { padding: 0; background: #ffffff; }
+      .slide {
+        width: 13.333333in !important;
+        height: 7.5in !important;
+        border: 0;
+        box-shadow: none;
+      }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    }
+  </style>
+</head>
+<body>
+  <section class="slide" data-pptx-slide aria-label="Legacy attribute compatibility">
+    <div class="ambient" data-pptx-id="legacy-ambient" data-pptx-native="raster" data-pptx-priority="visual"></div>
+
+    <div class="eyebrow" data-pptx-id="legacy-eyebrow" data-pptx-native="text" data-pptx-priority="preferred">EXISTING HTML COMPATIBILITY</div>
+    <h1 class="title" data-pptx-id="legacy-title" data-pptx-native="text" data-pptx-priority="required" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
+      <span data-pptx-line>Legacy intent remains actionable</span>
+    </h1>
+    <p class="subtitle" data-pptx-id="legacy-subtitle" data-pptx-native="text" data-pptx-priority="required" data-pptx-margin-pt="0">
+      Existing HTML can keep its original intent aliases while text, simple geometry, and tables remain eligible for native PowerPoint output.
+    </p>
+    <div class="compat-badge" data-pptx-id="legacy-badge" data-pptx-native="shape text" data-pptx-priority="required" data-pptx-margin-pt="5" data-pptx-valign="mid">LEGACY CONTRACT · SUPPORTED</div>
+
+    <div class="content-grid">
+      <article class="shape-card" data-pptx-id="legacy-shape" data-pptx-native="shape" data-pptx-priority="preferred">
+        <p class="shape-kicker" data-pptx-id="legacy-shape-kicker" data-pptx-native="text" data-pptx-priority="preferred">SIMPLE NATIVE SHAPE</p>
+        <h2 class="shape-title" data-pptx-id="legacy-shape-title" data-pptx-native="text" data-pptx-priority="required" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
+          <span data-pptx-line>One visual contract,</span>
+          <span data-pptx-line>three editable types</span>
+        </h2>
+        <p class="shape-copy" data-pptx-id="legacy-shape-copy" data-pptx-native="text" data-pptx-priority="required" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
+          <span data-pptx-line>Stable legacy IDs preserve reconciliation.</span>
+          <span data-pptx-line>Priority still distinguishes must-edit</span>
+          <span data-pptx-line>content from fidelity-first visuals.</span>
+        </p>
+        <div class="shape-status" data-pptx-id="legacy-shape-status" data-pptx-native="shape text" data-pptx-priority="preferred" data-pptx-margin-pt="4" data-pptx-valign="mid">SHAPE · READY</div>
+      </article>
+
+      <section class="table-panel">
+        <h2 class="panel-heading" data-pptx-id="legacy-table-heading" data-pptx-native="text" data-pptx-priority="required">Compatibility mapping</h2>
+        <p class="panel-copy" data-pptx-id="legacy-table-copy" data-pptx-native="text" data-pptx-priority="preferred">A simple native table makes the expected interpretation explicit.</p>
+        <table class="legacy-table" data-pptx-id="legacy-table" data-pptx-native="table" data-pptx-priority="required" data-pptx-table-mode="native" data-pptx-preview-native="true">
+          <colgroup><col><col><col></colgroup>
+          <thead>
+            <tr>
+              <th>Object</th>
+              <th>Legacy value</th>
+              <th>Expected output</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Heading</td>
+              <td>text</td>
+              <td>Editable text box</td>
+            </tr>
+            <tr>
+              <td>Card</td>
+              <td>shape</td>
+              <td>Editable solid shape</td>
+            </tr>
+            <tr>
+              <td>Matrix</td>
+              <td>table</td>
+              <td>Editable native table</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <footer class="footer">
+      <span data-pptx-id="legacy-footer" data-pptx-native="text" data-pptx-priority="preferred">Compatibility regression fixture · legacy aliases only</span>
+      <span data-pptx-id="legacy-page" data-pptx-native="text" data-pptx-priority="preferred">01</span>
+    </footer>
+  </section>
+</body>
+</html>

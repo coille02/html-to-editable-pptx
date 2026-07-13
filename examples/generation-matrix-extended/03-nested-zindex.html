@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>중첩 네이티브 객체 z-index 테스트</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --ink: #17243a;
+      --muted: #66758b;
+      --line: #d6deea;
+      --navy: #172b49;
+      --blue: #2c68d8;
+      --green: #1b8a72;
+      --font: "Aptos", "Segoe UI", Pretendard, "Noto Sans KR", "Malgun Gothic", Arial, sans-serif;
+    }
+    html, body { margin: 0; padding: 0; background: #dfe5ed; color: var(--ink); font-family: var(--font); }
+    body { display: grid; place-items: center; min-height: 100vh; }
+    h1, h2, h3, p { margin: 0; }
+    [data-pptx-line] { display: block; }
+    .slide {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      background: #f8fafd;
+      isolation: isolate;
+    }
+    .title {
+      position: absolute;
+      left: 78px;
+      top: 36px;
+      width: 1100px;
+      height: 96px;
+      font-size: 38px;
+      line-height: 46px;
+      font-weight: 850;
+      letter-spacing: -0.9px;
+      z-index: 120;
+    }
+    .subtitle {
+      position: absolute;
+      left: 80px;
+      top: 148px;
+      width: 1080px;
+      height: 48px;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.45;
+      font-weight: 500;
+      z-index: 3;
+    }
+    .outer-layer {
+      position: absolute;
+      left: 82px;
+      top: 220px;
+      width: 1116px;
+      height: 408px;
+      border: 1px solid #263c5e;
+      border-radius: 22px;
+      background: var(--navy);
+      z-index: 40;
+    }
+    .outer-label {
+      position: absolute;
+      left: 30px;
+      top: 22px;
+      width: 520px;
+      height: 28px;
+      color: #ffffff;
+      font-size: 17px;
+      line-height: 26px;
+      font-weight: 800;
+      z-index: 140;
+    }
+    .outer-note {
+      position: absolute;
+      right: 30px;
+      top: 23px;
+      width: 380px;
+      height: 24px;
+      color: #b8c8de;
+      text-align: right;
+      font-size: 12px;
+      line-height: 22px;
+      font-weight: 700;
+      z-index: 5;
+    }
+    .inner-layer {
+      position: absolute;
+      left: 82px;
+      top: 72px;
+      width: 952px;
+      height: 282px;
+      border: 2px solid #c7d5eb;
+      border-radius: 17px;
+      background: #f5f8fd;
+      z-index: 2;
+    }
+    .inner-label {
+      position: absolute;
+      left: 25px;
+      top: 18px;
+      width: 510px;
+      height: 26px;
+      color: #385173;
+      font-size: 14px;
+      line-height: 24px;
+      font-weight: 800;
+      z-index: 130;
+    }
+    .connector {
+      position: absolute;
+      left: 240px;
+      top: 158px;
+      width: 472px;
+      height: 4px;
+      border-radius: 2px;
+      background: #87a5d1;
+      z-index: 1;
+    }
+    .connector-caption {
+      position: absolute;
+      left: 386px;
+      top: 185px;
+      width: 180px;
+      height: 22px;
+      color: #6f82a0;
+      text-align: center;
+      font-size: 11px;
+      line-height: 20px;
+      font-weight: 750;
+      z-index: 115;
+    }
+    .node {
+      position: absolute;
+      top: 86px;
+      width: 250px;
+      height: 144px;
+      border-radius: 16px;
+      background: #ffffff;
+    }
+    .node-a {
+      left: 72px;
+      border: 2px solid #7ba1e7;
+      z-index: 90;
+    }
+    .node-b {
+      right: 72px;
+      border: 2px solid #67b7a5;
+      z-index: 7;
+    }
+    .node-chip {
+      position: absolute;
+      left: 20px;
+      top: 18px;
+      width: 62px;
+      height: 26px;
+      border-radius: 7px;
+      color: #ffffff;
+      text-align: center;
+      font-size: 12px;
+      line-height: 26px;
+      font-weight: 850;
+      z-index: 160;
+    }
+    .node-a .node-chip { background: var(--blue); }
+    .node-b .node-chip { background: var(--green); }
+    .node-title {
+      position: absolute;
+      left: 20px;
+      top: 58px;
+      width: 205px;
+      height: 30px;
+      font-size: 20px;
+      line-height: 28px;
+      font-weight: 850;
+      z-index: 12;
+    }
+    .node-copy {
+      position: absolute;
+      left: 20px;
+      top: 94px;
+      width: 205px;
+      height: 34px;
+      color: #64738a;
+      font-size: 13px;
+      line-height: 1.35;
+      font-weight: 600;
+      z-index: 6;
+    }
+    .waypoint {
+      position: absolute;
+      left: 426px;
+      top: 128px;
+      width: 100px;
+      height: 62px;
+      border: 2px solid #9aadd0;
+      border-radius: 31px;
+      background: #ffffff;
+      z-index: 110;
+    }
+    .waypoint-text {
+      position: absolute;
+      left: 12px;
+      top: 15px;
+      width: 76px;
+      height: 28px;
+      color: #536a8d;
+      text-align: center;
+      font-size: 13px;
+      line-height: 26px;
+      font-weight: 850;
+      z-index: 4;
+    }
+    .order-note {
+      position: absolute;
+      left: 28px;
+      bottom: 18px;
+      width: 890px;
+      height: 24px;
+      color: #70809a;
+      font-size: 12px;
+      line-height: 22px;
+      font-weight: 650;
+      z-index: 125;
+    }
+    .footer-line {
+      position: absolute;
+      left: 78px;
+      right: 78px;
+      bottom: 61px;
+      height: 1px;
+      background: var(--line);
+      z-index: 9;
+    }
+    .source, .page {
+      position: absolute;
+      bottom: 30px;
+      height: 18px;
+      color: #718096;
+      font-size: 11px;
+      line-height: 18px;
+      z-index: 8;
+    }
+    .source { left: 78px; width: 900px; }
+    .page { right: 78px; width: 40px; text-align: right; }
+    @page { size: 13.333333in 7.5in; margin: 0; }
+    @media print {
+      body { display: block; min-height: 0; background: #ffffff; }
+      .slide { width: 13.333333in; height: 7.5in; break-after: page; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    }
+  </style>
+</head>
+<body>
+  <section class="slide" data-pptx-slide aria-label="중첩 네이티브 객체 z-index 테스트">
+    <h1 class="title" data-deck-id="s1-title" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
+      <span data-pptx-line>부모보다 낮은 z-index의 자식도</span>
+      <span data-pptx-line>올바른 조상 계층 위에서 보여야 한다</span>
+    </h1>
+    <p class="subtitle" data-deck-id="s1-subtitle" data-deck-native="text" data-deck-editability="required">3단계 중첩 shape와 서로 충돌하는 CSS z-index를 사용한다. 연결선은 카드 뒤에, 모든 자식 텍스트는 각 부모 shape 위에 남아야 한다.</p>
+
+    <div class="outer-layer" data-deck-id="s1-layer-1-outer" data-deck-native="shape" data-deck-editability="preferred">
+      <h2 class="outer-label" data-deck-id="s1-layer-1-label" data-deck-native="text" data-deck-editability="required">LEVEL 1 · 바깥 컨테이너 · CSS z-index 40</h2>
+      <p class="outer-note" data-deck-id="s1-layer-1-note" data-deck-native="text" data-deck-editability="required">자식 geometry는 조상 뒤로 내려가면 안 된다</p>
+
+      <div class="inner-layer" data-deck-id="s1-layer-2-inner" data-deck-native="shape" data-deck-editability="preferred">
+        <h3 class="inner-label" data-deck-id="s1-layer-2-label" data-deck-native="text" data-deck-editability="required">LEVEL 2 · 안쪽 작업 영역 · CSS z-index 2</h3>
+
+        <div class="connector" data-deck-id="s1-connector" data-deck-native="shape" data-deck-editability="preferred" data-pptx-shape="line"></div>
+        <p class="connector-caption" data-deck-id="s1-connector-label" data-deck-native="text" data-deck-editability="required">CONNECTOR · z-index 1</p>
+
+        <div class="node node-a" data-deck-id="s1-layer-3-node-a" data-deck-native="shape" data-deck-editability="preferred">
+          <span class="node-chip" data-deck-id="s1-node-a-chip" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="0">NODE A</span>
+          <h3 class="node-title" data-deck-id="s1-node-a-title" data-deck-native="text" data-deck-editability="required">입력 객체</h3>
+          <p class="node-copy" data-deck-id="s1-node-a-copy" data-deck-native="text" data-deck-editability="required">LEVEL 3 shape<br>CSS z-index 90</p>
+        </div>
+
+        <div class="waypoint" data-deck-id="s1-layer-3-waypoint" data-deck-native="shape" data-deck-editability="preferred">
+          <p class="waypoint-text" data-deck-id="s1-waypoint-text" data-deck-native="text" data-deck-editability="required">검증 지점</p>
+        </div>
+
+        <div class="node node-b" data-deck-id="s1-layer-3-node-b" data-deck-native="shape" data-deck-editability="preferred">
+          <span class="node-chip" data-deck-id="s1-node-b-chip" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="0">NODE B</span>
+          <h3 class="node-title" data-deck-id="s1-node-b-title" data-deck-native="text" data-deck-editability="required">출력 객체</h3>
+          <p class="node-copy" data-deck-id="s1-node-b-copy" data-deck-native="text" data-deck-editability="required">LEVEL 3 shape<br>CSS z-index 7</p>
+        </div>
+
+        <p class="order-note" data-deck-id="s1-order-note" data-deck-native="text" data-deck-editability="required">의도된 순서: 바깥 shape → 안쪽 shape → 연결선 → 노드 shape → 노드 텍스트</p>
+      </div>
+    </div>
+
+    <div class="footer-line" data-deck-id="s1-footer-line" data-deck-native="shape" data-deck-editability="preferred"></div>
+    <p class="source" data-deck-id="s1-source" data-deck-native="text" data-deck-editability="required">Source: synthetic test fixture — no business claims.</p>
+    <p class="page" data-deck-id="s1-page" data-deck-native="text" data-deck-editability="preferred">03</p>
+  </section>
+</body>
+</html>

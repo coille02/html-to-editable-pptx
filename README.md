@@ -1,10 +1,10 @@
-# HTML to Editable PPTX
+# Editable Presentation Studio
 
-End-to-end source-to-editable-deck skill: analyze source material, design a storyline, author PPTX-ready HTML/CSS slides, QA them, then export PDF and hybrid editable PowerPoint.
+End-to-end presentation skill: analyze source material or an idea, design a storyline, author polished fixed-size HTML/CSS slides, QA them, then deliver a visually faithful editable PowerPoint or create a native Google Slides deck directly.
 
-`html-to-editable-pptx` can start from documents, URLs, reports, pasted notes, meeting transcripts, CSV/JSON/table data, vague deck requests, or an existing HTML deck.
+`create-editable-presentations` can start from documents, URLs, reports, pasted notes, meeting transcripts, CSV/JSON/table data, or a vague deck request. Existing HTML conversion is supported as a secondary compatibility workflow.
 
-Hybrid editable PPTX means CSS visuals are preserved as raster backgrounds, while selected text, shapes, tables, charts, and images are recreated as editable PowerPoint objects.
+The HTML/CSS deck and its Chromium render are the canonical visual design. Fidelity to that reference is a hard gate for both targets; within it, supported business objects are recreated natively by default and complex decoration is rasterized only by exception.
 
 This package is standalone. It does not require the Visualize skill.
 
@@ -13,9 +13,10 @@ This package is standalone. It does not require the Visualize skill.
 1. Provide source material or a deck request.
 2. The skill analyzes the source and extracts the message, claims, evidence, metrics, risks, and open questions.
 3. The skill designs a storyline and slide plan.
-4. The skill authors fixed `1280x720` HTML/CSS slides.
-5. The skill runs content, visual, editability, and export QA gates.
-6. The skill exports PDF and hybrid editable PPTX.
+4. The skill authors presentation-quality fixed `1280x720` HTML/CSS slides.
+5. It classifies objects as editability `required`, `preferred`, or `visual` and assigns stable IDs.
+6. It runs content, visual, fidelity, editability, and export QA gates.
+7. It delivers the requested target: editable PowerPoint, direct native Google Slides, or both as separate outputs.
 
 ## Outputs
 
@@ -24,13 +25,20 @@ This package is standalone. It does not require the Visualize skill.
 - Hybrid editable PPTX
 - Image-only PPTX for visual QA
 - Native-only PPTX for editability-first experiments
-- Manifest JSON with Chromium DOMRect coordinates and export decisions
+- Manifest JSON reconciling authored intent, resolved decisions, and emitted PPTX objects
+- Direct Google Slides build-plan JSON with ordered `batchUpdate` requests
+- Transparent Slides visual-underlay PNGs and native-image assets
+- A remotely created native Google Slides deck after connector readback and thumbnail QA
 
-## Why hybrid
+## Fidelity first, then editability
 
-PowerPoint cannot reproduce every modern CSS effect exactly. Hybrid export keeps CSS design fidelity by rendering each slide in Chromium, then overlays business-critical editable objects in PPTX.
+PowerPoint and Google Slides cannot reproduce every modern CSS effect exactly. Each target resolver therefore keeps complex gradients, glows, blur, masks, exact crops, and dense visual art rasterized while recreating text, metrics, solid cards, simple shapes, dividers, connectors, process blocks, tables, and images natively when fidelity holds.
 
-The exporter does not manually calculate CSS layout. It opens the HTML in Chromium, reads `getBoundingClientRect()` for each `[data-pptx-native]` element, subtracts the slide rect, and normalizes the result to the PPTX slide size.
+For the primary editable PowerPoint, readable text is never an allowed raster exception: all visible DOM/SVG text must be covered by a native text, table, or chart object, and manifest QA defaults to 100% native text-character coverage. Every semantic chart must also emit as a native PowerPoint chart with embedded editable data; unsupported or incomplete chart specs fail QA instead of silently becoming chart images.
+
+Do not simplify or flatten the presentation merely to raise the raw native count. Raster fallback should cover the smallest practical visual region, and every required or preferred fallback should be visible in the manifest.
+
+The exporters do not manually calculate CSS layout. They open the HTML in Chromium, read `getBoundingClientRect()` for each `[data-deck-native]` or legacy `[data-pptx-native]` element, subtract the slide rect, and normalize the result to the selected presentation page.
 
 ## Install
 
@@ -57,8 +65,41 @@ npm run qa:demo
 Export:
 
 ```bash
-node scripts/export-html-editable-deck.mjs examples/source-to-board-brief.html dist-source-board --mode=hybrid --fallback=balanced --preview-safe=true --theme=light
+node scripts/export-html-editable-deck.mjs examples/source-to-board-brief.html dist-source-board --profile=powerpoint-editable --theme=light
+node scripts/qa-export-manifest.mjs dist-source-board/source-to-board-brief.hybrid.manifest.json
+node scripts/qa-pptx-package.mjs dist-source-board/source-to-board-brief.hybrid.pptx
 ```
+
+## Direct native Google Slides
+
+Direct Slides creation does not use a PPTX intermediate. Generate and validate a connector-ready plan from the canonical HTML:
+
+```bash
+node scripts/qa-html-deck.mjs examples/korean-ai-work-transformation-90d.html --screenshots=dist-google-slides-native/full-render
+node scripts/export-html-google-slides-plan.mjs examples/korean-ai-work-transformation-90d.html dist-google-slides-native --profile=google-slides-native --theme=light
+node scripts/qa-google-slides-plan.mjs dist-google-slides-native/korean-ai-work-transformation-90d.google-slides.plan.json
+```
+
+When executed through the connected Drive/Slides tools, the plan creates a blank native Slides file, reads its live page size, creates stable slide/object IDs, and applies ordered Slides `batchUpdate` requests. Native text, shapes, lines, tables/cells, and images sit above a mostly transparent visual underlay containing only CSS-only decoration and recorded fidelity fallbacks.
+
+Plans default to the standard widescreen `720x405pt` page. If the live page differs, regenerate with both `--page-width-pt=<width>` and `--page-height-pt=<height>` before content writes. The options are required together and must preserve the canonical HTML aspect ratio; omitting both keeps the `720x405pt` default.
+
+The local plan's `qa.remoteStatus` remains `unverified` until connector execution, presentation and slide readback, and fresh LARGE thumbnail comparison for every slide all succeed. If external writes are unavailable, return the plan and assets without claiming that a remote deck exists.
+
+A preferred chart can use a recorded isolated-raster fallback. A required data-editable chart fails closed unless the user explicitly authorizes a linked Google Sheets chart workflow. Linked charts require source attributes plus `--allow-linked-sheets-charts=true`, and their data remains editable in Google Sheets; the tool never imports a PPTX chart just to raise native coverage.
+
+## Extended generation matrix
+
+This package is fundamentally a source/idea-to-presentation authoring and export workflow, not a generic HTML conversion utility. The extended matrix exercises presentation structure, editability intent, fidelity policy, and export behavior across ten authored fixture decks and eleven PPTX outputs.
+
+The integrated run checks HTML contracts, manifest reconciliation, PPTX package integrity, and targeted OOXML structure. Rendered-slide visual QA remains a separate required review for text overlap, clipping, and final composition.
+
+```bash
+npm run qa:matrix-extended
+npm run qa:google-slides-matrix
+```
+
+The direct-Slides matrix covers twelve cases across eleven authored fixtures: Korean line breaks, mixed scripts, z-order, native and boxy merged tables, required-chart blocking, preferred-chart/table splitting, data-URI images, SVG fallback, automatic text discovery, and both authorized and denied linked-Sheets chart paths.
 
 ## Existing HTML conversion
 
@@ -93,7 +134,7 @@ Existing HTML slide decks are still supported. Every slide should be a fixed `12
 }
 ```
 
-## Export commands
+## PowerPoint export commands
 
 Run the Korean demo:
 
@@ -101,7 +142,7 @@ Run the Korean demo:
 npm run export:hybrid
 ```
 
-`export:hybrid` uses the default deliverable policy: `--mode=hybrid --fallback=balanced --preview-safe=true --theme=light`.
+For new deliverables, the primary policy is `--profile=powerpoint-editable`, which uses hybrid output with `preview-safe=false` so eligible native charts and tables are retained.
 
 Expected outputs:
 
@@ -115,12 +156,16 @@ dist/korean-hybrid-demo-hybrid-slides-png/
 Export your own deck:
 
 ```bash
-node scripts/export-html-editable-deck.mjs path/to/deck.html dist --mode=hybrid --fallback=balanced --preview-safe=true --theme=light
+node scripts/export-html-editable-deck.mjs path/to/deck.html dist --profile=powerpoint-editable --theme=light
+node scripts/qa-export-manifest.mjs dist/deck.hybrid.manifest.json
 ```
 
 Useful variants:
 
 ```bash
+# Separate browser/web-viewer compatibility copy; not the primary editable deck
+node scripts/export-html-editable-deck.mjs deck.html dist-preview --profile=preview-fidelity --theme=light
+
 # Static image-only PPTX, highest visual fidelity
 node scripts/export-html-editable-deck.mjs deck.html dist --mode=image --theme=light
 
@@ -128,13 +173,10 @@ node scripts/export-html-editable-deck.mjs deck.html dist --mode=image --theme=l
 node scripts/export-html-editable-deck.mjs deck.html dist --mode=native --theme=light
 
 # Table geometry priority
-node scripts/export-html-editable-deck.mjs deck.html dist --mode=hybrid --fallback=balanced --preview-safe=true --table-mode=boxy --theme=light
-
-# Native chart/table editability priority in a compatible desktop viewer
-node scripts/export-html-editable-deck.mjs deck.html dist --mode=hybrid --fallback=balanced --theme=light
+node scripts/export-html-editable-deck.mjs deck.html dist --profile=powerpoint-editable --table-mode=boxy --theme=light
 
 # Keep native objects visible in the raster background, useful only for broken previewers
-node scripts/export-html-editable-deck.mjs deck.html dist --mode=hybrid --fallback=balanced --preview-safe=true --bg-native=keep --theme=light
+node scripts/export-html-editable-deck.mjs deck.html dist-preview --profile=preview-fidelity --bg-native=keep --theme=light
 ```
 
 ## QA before export
@@ -151,34 +193,50 @@ Generate full-render screenshots for visual review:
 node scripts/qa-html-deck.mjs path/to/deck.html --screenshots=dist/full-render
 ```
 
-Tune repeated-card spacing sensitivity with `--min-container-inset=16`. Mark intentional dense layouts with `data-qa-spacing-ok="true"` and intentional visible text escape with `data-qa-visible-overflow-ok="true"`. Fix `pptx.native-visual-loss` by using `data-pptx-native="shape text"` for small chips, badges, number pills, and heatmap cells, or by splitting the box and native text into separate elements.
+Tune repeated-card spacing sensitivity with `--min-container-inset=16`. Mark intentional dense layouts with `data-qa-spacing-ok="true"` and intentional visible text escape with `data-qa-visible-overflow-ok="true"`. Fix `pptx.native-visual-loss` by using `data-deck-native="shape text"` for small chips, badges, number pills, and heatmap cells, or by splitting the box and native text into separate elements.
 
 Fix `layout.child-overflow` by resizing the parent panel, reducing local card dimensions, or moving the child group back inside the panel. Fix `layout.svg-overflow` by keeping SVG coordinates inside the viewBox. Fix `layout.chart-label` by clamping labels and markers to the visible chart panel.
 
-Fix `table.header-alignment` or `pptx.table-text-margin` by matching `th`/`td` alignment and padding, adding stable `<colgroup>` widths, or setting `data-pptx-cell-margin-pt` on `boxy` tables. Fix `pptx.table-rasterized` with `data-pptx-native="table"`; add `data-pptx-preview-native="true"` when a simple native table must stay editable under `--preview-safe=true`.
+Fix `table.header-alignment` or `pptx.table-text-margin` by matching `th`/`td` alignment and padding, adding stable `<colgroup>` widths, or setting `data-pptx-cell-margin-pt` on `boxy` tables. Fix `pptx.table-rasterized` with `data-deck-native="table"`; add `data-pptx-preview-native="true"` when a simple native table must stay editable under `--preview-safe=true`.
 
-After export, inspect:
+After a PowerPoint export, inspect:
 
 - generated PDF
 - generated PPTX
-- `*.hybrid.manifest.json`
+- `*.hybrid.manifest.json`, including `authored`, `resolved`, and `emitted` states
 - full-render HTML screenshots or browser-rendered HTML for text overlap and composition
+
+Run manifest and PPTX package QA after every primary editable export:
+
+```bash
+node scripts/qa-export-manifest.mjs path/to/deck.hybrid.manifest.json
+node scripts/qa-pptx-package.mjs path/to/deck.hybrid.pptx
+```
+
+Package QA follows every native chart through its slide relationship and `externalData` link, then opens the embedded XLSX to require a real workbook and worksheet. A chart-looking object without that editable data chain fails.
+
+Missing emitted output for a `required` ID is a blocker. A `preferred` fallback must have a fidelity or capability reason. Manifest QA also defaults to `--min-native-text=1` and `--require-native-charts=true`; use weaker values only for an explicitly labeled diagnostic or preview copy, never for the primary editable PPTX.
 
 The `*-hybrid-slides-png/` images are background debug layers with native objects hidden. They can look sparse by design and should not be the only visual QA surface.
 
-## What to make native
+After a direct Google Slides plan, validate `*.google-slides.plan.json`, inspect every RGB/RGBA underlay and isolated raster asset, and keep remote status unverified. A low-transparency underlay must name its authored visual-region or explicit auto-text compatibility exception. After connector execution, re-read the presentation and slides and compare fresh LARGE thumbnails against the canonical HTML screenshots before claiming completion.
 
-Make editable what users will change:
+## Native authoring policy
+
+For new decks, use `data-deck-id`, `data-deck-native`, and `data-deck-editability="required|preferred|visual"`. Existing `data-pptx-*` attributes remain supported as legacy aliases or target-specific tuning hints.
+
+Make required native what users must change:
 
 - titles
 - metric values
 - labels
 - callouts
-- simple shapes
-- simple tables
-- explicit chart JSON
+- important tables users must edit
+- chart objects with explicit data users must edit in PowerPoint, or explicitly authorized linked-Google-Sheets charts for direct Slides; an arbitrary required direct-Slides chart otherwise blocks
 
-Keep visual style in the raster background:
+Prefer native output, when fidelity holds, for solid cards, simple shapes, dividers, connectors, process blocks, images, and secondary labels.
+
+Keep complex or fidelity-locked visual style in the smallest practical raster region:
 
 - gradients
 - glows
@@ -191,11 +249,13 @@ Keep visual style in the raster background:
 
 ## Skill references
 
-The Codex skill lives at:
+The canonical skill implementation lives at:
 
 ```text
-skills/html-to-editable-pptx/SKILL.md
+skills/create-editable-presentations/SKILL.md
 ```
+
+Codex discovers the lightweight repository entrypoint at `.agents/skills/create-editable-presentations/SKILL.md`; that wrapper loads the canonical skill above and the repository instructions rather than duplicating the full workflow.
 
 The source-to-deck workflow is split into references:
 
@@ -205,8 +265,9 @@ The source-to-deck workflow is split into references:
 - `slide-patterns.md`
 - `qa-gates.md`
 - `source-notes.md`
+- `google-slides-native.md`
 
-Style profiles remain available under `skills/html-to-editable-pptx/references/style-*.md`.
+Style profiles remain available under `skills/create-editable-presentations/references/style-*.md`.
 
 ## Agent compatibility
 
@@ -214,16 +275,22 @@ This repository includes instruction files for multiple coding agents:
 
 ```text
 AGENTS.md
+.agents/skills/create-editable-presentations/SKILL.md
 .github/copilot-instructions.md
-.github/instructions/html-to-editable-pptx.instructions.md
+.github/instructions/create-editable-presentations.instructions.md
 CLAUDE.md
-.claude/skills/html-to-editable-pptx/SKILL.md
+.claude/skills/create-editable-presentations/SKILL.md
 docs/agent-compatibility.md
 ```
 
-- Codex: use `skills/html-to-editable-pptx/SKILL.md`
-- GitHub Copilot: use `.github` instructions plus `AGENTS.md`
-- Claude Code: use `CLAUDE.md` and `.claude/skills/html-to-editable-pptx/SKILL.md`
+- Codex: invoke `$create-editable-presentations`; `.agents/skills/create-editable-presentations/SKILL.md` loads the canonical skill.
+- GitHub Copilot: use `.github` instructions plus `AGENTS.md` and the same package-root scripts.
+- Claude Code: invoke `/create-editable-presentations`; `CLAUDE.md` and `.claude/skills/create-editable-presentations/SKILL.md` load the canonical skill.
+- Other coding agents: read `AGENTS.md` and `skills/create-editable-presentations/SKILL.md` directly.
+
+Opening this repository or packaged archive as the workspace root enables automatic project-level discovery. Installing it only under another project's `node_modules` does not automatically register the skill with every agent; copy/install the relevant agent entrypoint or plugin in that environment. Remote Google Slides execution also requires an authenticated Drive/Slides connector, while local PPTX and Slides-plan generation need only Node.js, dependencies, and Playwright Chromium.
+
+After upgrading from the retired skill name, start a new agent task or reload the workspace so any cached skill inventory uses `$create-editable-presentations` or `/create-editable-presentations`.
 
 Check that the compatibility files still exist:
 
@@ -238,25 +305,43 @@ Deck-only creation or edits:
 ```bash
 node scripts/qa-html-deck.mjs path/to/deck.html
 node scripts/qa-html-deck.mjs path/to/deck.html --screenshots=dist/full-render
-node scripts/export-html-editable-deck.mjs path/to/deck.html dist --mode=hybrid --fallback=balanced --preview-safe=true --theme=light
+node scripts/export-html-editable-deck.mjs path/to/deck.html dist --profile=powerpoint-editable --theme=light
+node scripts/qa-export-manifest.mjs dist/deck.hybrid.manifest.json
+node scripts/qa-pptx-package.mjs dist/deck.hybrid.pptx
+```
+
+Direct Google Slides creation:
+
+```bash
+node scripts/qa-html-deck.mjs path/to/deck.html --screenshots=dist-slides/full-render
+node scripts/export-html-google-slides-plan.mjs path/to/deck.html dist-slides --profile=google-slides-native --theme=light
+node scripts/qa-google-slides-plan.mjs dist-slides/deck.google-slides.plan.json
 ```
 
 Skill, reference, README, or example changes:
 
 ```bash
-node --check skills/html-to-editable-pptx/scripts/export-html-editable-deck.mjs
-node --check skills/html-to-editable-pptx/scripts/qa-html-deck.mjs
+node --check skills/create-editable-presentations/scripts/export-html-editable-deck.mjs
+node --check skills/create-editable-presentations/scripts/qa-html-deck.mjs
+node --check skills/create-editable-presentations/scripts/qa-pptx-package.mjs
+node --check skills/create-editable-presentations/scripts/export-html-google-slides-plan.mjs
+node --check skills/create-editable-presentations/scripts/qa-google-slides-plan.mjs
 npm run qa:demo
 ```
 
 Exporter, QA script, table/chart conversion, or package script changes:
 
 ```bash
-node --check skills/html-to-editable-pptx/scripts/export-html-editable-deck.mjs
-node --check skills/html-to-editable-pptx/scripts/qa-html-deck.mjs
+node --check skills/create-editable-presentations/scripts/export-html-editable-deck.mjs
+node --check skills/create-editable-presentations/scripts/qa-html-deck.mjs
+node --check skills/create-editable-presentations/scripts/export-html-google-slides-plan.mjs
+node --check skills/create-editable-presentations/scripts/qa-google-slides-plan.mjs
 npm run qa:demo
+npm run qa:matrix-extended
+npm run qa:google-slides-matrix
 node scripts/qa-html-deck.mjs examples/source-to-board-brief.html --screenshots=dist/full-render
 npm run export:hybrid
+node scripts/qa-pptx-package.mjs dist/korean-hybrid-demo.hybrid.pptx
 npm run export:image
 npm run export:native
 ```

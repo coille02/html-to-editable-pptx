@@ -1,2 +1,7 @@
 #!/usr/bin/env node
-import '../skills/html-to-editable-pptx/scripts/export-html-editable-deck.mjs';
+import { runCli } from '../skills/create-editable-presentations/scripts/export-html-editable-deck.mjs';
+
+runCli().catch((error) => {
+  console.error(error instanceof Error ? error.stack : error);
+  process.exit(1);
+});

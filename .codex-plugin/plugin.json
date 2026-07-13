@@ -1,6 +1,6 @@
 {
-  "name": "html-to-editable-pptx",
-  "description": "Create source-grounded, PPTX-ready HTML/CSS slide decks from documents, URLs, notes, data, or ideas; analyze source material, design a storyline, generate fixed-size slides, QA them, and export PDF plus hybrid editable PowerPoint with Chromium rendering and PptxGenJS native overlays.",
+  "name": "create-editable-presentations",
+  "description": "Analyze sources or ideas, design storylines, author canonical fixed-size HTML/CSS presentations, and deliver faithful editable PowerPoint or directly created native Google Slides with target-specific QA.",
   "version": "0.2.0",
   "author": {
     "name": "coille02"

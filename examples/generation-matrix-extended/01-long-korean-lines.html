@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>긴 한국어 줄바꿈 안정성 테스트</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --ink: #17233a;
+      --muted: #5e6b82;
+      --line: #d8e0eb;
+      --blue: #2864dc;
+      --blue-soft: #edf3ff;
+      --mint: #1e8a78;
+      --surface: #ffffff;
+      --font-ko: Pretendard, "Noto Sans KR", "Malgun Gothic", Arial, sans-serif;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #dfe6ef;
+      color: var(--ink);
+      font-family: var(--font-ko);
+    }
+    body { display: grid; place-items: center; min-height: 100vh; }
+    h1, h2, h3, p { margin: 0; }
+    [data-pptx-line] { display: block; }
+    .slide {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      background: #f7f9fc;
+    }
+    .accent-band {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 16px;
+      height: 720px;
+      background: var(--blue);
+    }
+    .halo {
+      position: absolute;
+      right: -110px;
+      top: -140px;
+      width: 380px;
+      height: 380px;
+      border-radius: 50%;
+      background: rgba(40, 100, 220, 0.08);
+    }
+    .kicker {
+      position: absolute;
+      left: 76px;
+      top: 42px;
+      width: 360px;
+      height: 24px;
+      color: var(--blue);
+      font-size: 14px;
+      line-height: 24px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+    }
+    .title {
+      position: absolute;
+      left: 76px;
+      top: 78px;
+      width: 1120px;
+      height: 104px;
+      font-size: 42px;
+      line-height: 1.18;
+      font-weight: 850;
+      letter-spacing: -1.4px;
+    }
+    .takeaway {
+      position: absolute;
+      left: 78px;
+      top: 190px;
+      width: 1090px;
+      height: 54px;
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1.48;
+      font-weight: 500;
+    }
+    .main-card {
+      position: absolute;
+      left: 76px;
+      top: 266px;
+      width: 790px;
+      height: 350px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--surface);
+    }
+    .main-card-title {
+      position: absolute;
+      left: 34px;
+      top: 30px;
+      width: 700px;
+      height: 64px;
+      font-size: 25px;
+      line-height: 1.3;
+      font-weight: 800;
+      letter-spacing: -0.45px;
+    }
+    .main-copy {
+      position: absolute;
+      left: 34px;
+      top: 111px;
+      width: 710px;
+      height: 150px;
+      color: #405069;
+      font-size: 17px;
+      line-height: 1.58;
+      font-weight: 500;
+      letter-spacing: -0.15px;
+    }
+    .callout {
+      position: absolute;
+      left: 34px;
+      top: 282px;
+      width: 710px;
+      height: 42px;
+      border-left: 4px solid var(--mint);
+      border-radius: 5px;
+      background: #edf8f5;
+    }
+    .callout-text {
+      position: absolute;
+      left: 18px;
+      top: 10px;
+      width: 670px;
+      height: 24px;
+      color: #176f61;
+      font-size: 15px;
+      line-height: 22px;
+      font-weight: 750;
+    }
+    .check-panel {
+      position: absolute;
+      left: 892px;
+      top: 266px;
+      width: 312px;
+      height: 350px;
+      border: 1px solid #cad8f4;
+      border-radius: 18px;
+      background: var(--blue-soft);
+    }
+    .check-title {
+      position: absolute;
+      left: 24px;
+      top: 27px;
+      width: 260px;
+      height: 30px;
+      color: #214d9e;
+      font-size: 20px;
+      line-height: 28px;
+      font-weight: 800;
+    }
+    .check-row {
+      position: absolute;
+      left: 22px;
+      width: 268px;
+      height: 72px;
+      border: 1px solid #d4def1;
+      border-radius: 12px;
+      background: #ffffff;
+    }
+    .row-1 { top: 77px; }
+    .row-2 { top: 163px; }
+    .row-3 { top: 249px; }
+    .check-index {
+      position: absolute;
+      left: 16px;
+      top: 14px;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: #dfe9ff;
+      color: #2459bd;
+      text-align: center;
+      font-size: 14px;
+      line-height: 34px;
+      font-weight: 850;
+    }
+    .check-copy {
+      position: absolute;
+      left: 62px;
+      top: 13px;
+      width: 184px;
+      height: 45px;
+      color: #34435a;
+      font-size: 14px;
+      line-height: 1.48;
+      font-weight: 700;
+    }
+    .footer-line {
+      position: absolute;
+      left: 76px;
+      right: 76px;
+      bottom: 54px;
+      height: 1px;
+      background: var(--line);
+    }
+    .source, .page {
+      position: absolute;
+      bottom: 27px;
+      height: 18px;
+      color: #718096;
+      font-size: 11px;
+      line-height: 18px;
+    }
+    .source { left: 76px; width: 900px; }
+    .page { right: 76px; width: 36px; text-align: right; }
+    @page { size: 13.333333in 7.5in; margin: 0; }
+    @media print {
+      body { display: block; min-height: 0; background: #ffffff; }
+      .slide { width: 13.333333in; height: 7.5in; break-after: page; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    }
+  </style>
+</head>
+<body>
+  <section class="slide" data-pptx-slide aria-label="긴 한국어 줄바꿈 안정성 테스트">
+    <div class="accent-band" data-deck-id="s1-accent-band" data-deck-native="shape" data-deck-editability="preferred"></div>
+    <div class="halo" data-deck-id="s1-halo" data-deck-native="raster" data-deck-editability="visual"></div>
+
+    <p class="kicker" data-deck-id="s1-kicker" data-deck-native="text" data-deck-editability="required">TEXT WRAP STRESS · KO</p>
+    <h1 class="title" data-deck-id="s1-title" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
+      <span data-pptx-line>한국어 장문도 의도한 줄에서 멈추고,</span>
+      <span data-pptx-line>PowerPoint에서는 한 줄씩 안정적으로 편집되어야 한다</span>
+    </h1>
+    <p class="takeaway" data-deck-id="s1-takeaway" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
+      <span data-pptx-line>조사와 어미가 이어지는 긴 문장, 한글과 영문이 만나는 경계, 명시적 줄바꿈을 함께 검증한다.</span>
+      <span data-pptx-line>브라우저 배치를 기준으로 편집 텍스트의 행 구성도 유지한다.</span>
+    </p>
+
+    <div class="main-card" data-deck-id="s1-main-card" data-deck-native="shape" data-deck-editability="preferred">
+      <h2 class="main-card-title" data-deck-id="s1-body-title" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
+        <span data-pptx-line>장문에서도 의미 단위를 지키도록</span>
+        <span data-pptx-line>행 경계와 텍스트 상자 높이를 고정한다</span>
+      </h2>
+      <p class="main-copy" data-deck-id="s1-body-copy" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
+        <span data-pptx-line>첫째, 제목은 명시적 행으로 나누어 예상하지 못한 자동 줄바꿈을 막는다.</span>
+        <span data-pptx-line>둘째, 본문은 긴 낱말과 조사가 이어져도 일정한 행간으로 배치한다.</span>
+        <span data-pptx-line>셋째, 한글·영문 혼합 문장의 기준선과 글꼴 대체를 확인한다.</span>
+        <span data-pptx-line>마지막으로, 텍스트 상자는 카드와 바닥글을 침범하지 않는 고정 영역을 사용한다.</span>
+      </p>
+      <div class="callout" data-deck-id="s1-callout-shape" data-deck-native="shape" data-deck-editability="preferred">
+        <p class="callout-text" data-deck-id="s1-callout-text" data-deck-native="text" data-deck-editability="required">검증 기준 · 줄 위치, 행간, 카드 안쪽 여백, 바닥글과의 분리</p>
+      </div>
+    </div>
+
+    <div class="check-panel" data-deck-id="s1-check-panel" data-deck-native="shape" data-deck-editability="preferred">
+      <h2 class="check-title" data-deck-id="s1-check-title" data-deck-native="text" data-deck-editability="required">관찰할 세 가지</h2>
+      <div class="check-row row-1" data-deck-id="s1-check-row-1" data-deck-native="shape" data-deck-editability="preferred">
+        <span class="check-index" data-deck-id="s1-check-index-1" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="0">01</span>
+        <p class="check-copy" data-deck-id="s1-check-copy-1" data-deck-native="text" data-deck-editability="required">제목의 명시적<br>두 줄 고정</p>
+      </div>
+      <div class="check-row row-2" data-deck-id="s1-check-row-2" data-deck-native="shape" data-deck-editability="preferred">
+        <span class="check-index" data-deck-id="s1-check-index-2" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="0">02</span>
+        <p class="check-copy" data-deck-id="s1-check-copy-2" data-deck-native="text" data-deck-editability="required">장문 본문의<br>행간과 기준선</p>
+      </div>
+      <div class="check-row row-3" data-deck-id="s1-check-row-3" data-deck-native="shape" data-deck-editability="preferred">
+        <span class="check-index" data-deck-id="s1-check-index-3" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="0">03</span>
+        <p class="check-copy" data-deck-id="s1-check-copy-3" data-deck-native="text" data-deck-editability="required">한글·영문 혼합 시<br>글꼴 대체 안정성</p>
+      </div>
+    </div>
+
+    <div class="footer-line" data-deck-id="s1-footer-line" data-deck-native="shape" data-deck-editability="preferred"></div>
+    <p class="source" data-deck-id="s1-source" data-deck-native="text" data-deck-editability="required">Source: synthetic test fixture — no business claims.</p>
+    <p class="page" data-deck-id="s1-page" data-deck-native="text" data-deck-editability="preferred">01</p>
+  </section>
+</body>
+</html>
