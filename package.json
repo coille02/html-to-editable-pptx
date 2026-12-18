@@ -19,7 +19,7 @@
     "skills/"
   ],
   "scripts": {
-    "test": "npm run check:agents && npm run test:quality && node --test scripts/export-regression.test.mjs scripts/qa-google-slides-png.test.mjs scripts/pptx-text-audit.test.mjs && npm run qa:demo && npm run qa:matrix-extended && npm run qa:google-slides-matrix",
+    "test": "npm run check:agents && npm run test:quality && node --test scripts/export-regression.test.mjs scripts/qa-google-slides-png.test.mjs scripts/pptx-text-audit.test.mjs scripts/generated-text.test.mjs && npm run qa:demo && npm run qa:matrix-extended && npm run qa:google-slides-matrix",
     "test:quality": "node --test scripts/brief-validation.test.mjs scripts/brief-render.test.mjs scripts/strict-quality.test.mjs",
     "export": "node scripts/export-html-editable-deck.mjs",
     "qa:html": "node scripts/qa-html-deck.mjs",

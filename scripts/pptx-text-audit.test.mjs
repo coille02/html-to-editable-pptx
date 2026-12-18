@@ -21,9 +21,13 @@ const html = `<!doctype html><meta charset="utf-8"><style>
   <p data-deck-native="text" data-deck-id="a&amp;b">Test <em style="text-transform:uppercase;user-select:none">only</em></p>
   <p data-deck-native="text" data-deck-id="inline">Paid <span style="content-visibility:hidden">transactions</span></p>
   <table data-deck-native="table" data-deck-id="figures" data-pptx-table-mode="native">
+    <tr><th colspan="2">기간</th></tr>
     <tr><th>시범 전</th><th>시범 후</th></tr>
     <tr><td>42초</td><td>17초</td></tr>
     <tr><td>42</td><td>17</td></tr>
+    <tr><td rowspan="2">Plan B2 5%</td><td></td></tr>
+    <tr><td>60%</td></tr>
+    <tr><td></td><td>45%</td></tr>
   </table>
 </section>`;
 
@@ -60,6 +64,20 @@ test('package QA rejects omitted, duplicated and substituted slide text despite 
     await assert.rejects(audit('--require-text-audit'), /text\.mismatch.*figures/);
   }
   await checkCellBoundaries(zip, original);
+  async function checkMutation(label, xml, id) {
+    await t.test(label, async () => {
+      assert.notEqual(xml, original);
+      zip.file(slide, xml);
+      await writeFile(path.join(cwd, file), await zip.generateAsync({ type: 'nodebuffer' }));
+      await assert.rejects(audit('--require-text-audit'), new RegExp('text\\.mismatch.*' + id));
+    });
+  }
+  for (const hidden of ['1', 'true']) {
+    await checkMutation('hidden title ' + hidden, original.replace('name="title"', `name="title" hidden="${hidden}"`), 'title');
+  }
+  await checkMutation('shifted numeric boundary', original.replace('Plan B2 5%', 'Plan B 25%'), 'figures');
+  const [blank, value] = original.match(/<a:tc\b[\s\S]*?<\/a:tc>/g).slice(-2);
+  await checkMutation('native value moved into blank cell', original.replace(blank + value, value + blank), 'figures');
   zip.file(slide, original);
   await writeFile(path.join(cwd, file), await zip.generateAsync({ type: 'nodebuffer' }));
   await rm(path.join(cwd, 'view.hybrid.manifest.json'));
@@ -73,6 +91,14 @@ test('package QA rejects omitted, duplicated and substituted slide text despite 
   const boxySlide = await boxy.file(slide).async('string');
   assert.doesNotMatch(boxySlide, /<a:tbl>/);
   await checkCellBoundaries(boxy, boxySlide);
+  await t.test('boxy value moved into blank cell', async () => {
+    const moved = html.replace('table-mode="native"', 'table-mode="boxy"')
+      .replace('<td></td><td>45%</td>', '<td>45%</td><td></td>');
+    await writeFile(path.join(cwd, 'moved.html'), moved);
+    await run('export-html-editable-deck', 'moved.html', '.', '--format=pptx', '--profile=powerpoint-editable');
+    await writeFile(path.join(cwd, file), await readFile(path.join(cwd, 'moved.hybrid.pptx')));
+    await assert.rejects(audit('--require-text-audit'), /text\.mismatch.*figures/);
+  });
 
   // Check the rendered source independently of the exporter's chosen text.
   await writeFile(path.join(cwd, 'view.html'), html.replace('id="detail"', 'id="detail" data-pptx-text="계획"'));

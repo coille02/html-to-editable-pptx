@@ -145,6 +145,58 @@ test('partial and nested line markers preserve all visible text once in PPTX and
   assert.deepEqual(cells.sort(), ['Price', 'Table']);
 });
 
+test('editable exports use painted text and the displayed values of table cells', async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'painted-text-'));
+  t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 3 }));
+  const input = path.join(dir, 'paint.html');
+  const opts = { cwd: dir, timeout: 30_000, windowsHide: true };
+  await writeFile(input, `<!doctype html>
+    <style>@page { size:1280px 720px; margin:0 } * { margin:0 }
+      section { width:1280px; height:720px; font:24px/1.5 Arial }
+      [data-pptx-line] { display:block } th, td { width:180px }
+    </style>
+    <section data-pptx-slide>
+      <h1 data-deck-native="text" data-deck-id="title">Sales $17M<span style="color:transparent"> Draft $40M</span></h1>
+      <p data-deck-native="text" data-deck-id="lines" data-pptx-text-mode="lines">
+        <span data-pptx-line>Costs $3M<span style="display:inline-block;clip-path:inset(100%)"><b> Draft $1M</b></span></span>
+        <span data-pptx-line style="-webkit-text-fill-color:transparent">Draft</span>
+        <span style="clip-path:inset(100%);display:block"><span data-pptx-line>Draft</span></span>
+        <span data-pptx-line>Paid <span style="color:transparent">Draft <b style="color:green">today</b></span></span>
+        <span data-pptx-line style="background:black;color:transparent">Draft <b style="color:white">Approved</b></span>
+      </p>
+    </section>
+    ${['native', 'boxy'].map(mode => `<section data-pptx-slide>
+      <table data-deck-native="table" data-deck-id="rates" data-pptx-table-mode="${mode}">
+        <tr><th data-pptx-text="Draft">Actual</th><th>Goal</th></tr>
+        <tr><td data-pptx-text="45%"></td><td data-pptx-text="99%">45%<i style="color:transparent">Draft</i></td></tr>
+      </table>
+    </section>`).join('')}`);
+  for (const script of ['export-html-editable-deck.mjs', 'export-html-google-slides-plan.mjs']) {
+    const cli = fileURLToPath(new URL(script, import.meta.url));
+    await run(process.execPath, [cli, input, dir, ...(script.includes('editable') ? ['--format=pptx'] : [])], opts);
+  }
+  const zip = await JSZip.loadAsync(await readFile(path.join(dir, 'paint.hybrid.pptx')));
+  const plan = JSON.parse(await readFile(path.join(dir, 'paint.google-slides.plan.json'), 'utf8'));
+  const manifest = JSON.parse(await readFile(path.join(dir, 'paint.hybrid.manifest.json'), 'utf8'));
+  for (const [i, name] of ['transparent and clipped text', 'native table', 'boxy table'].entries()) {
+    await t.test(name, async () => {
+      const expected = i ? ['Actual', 'Goal', '45%'] : ['Sales $17M', 'Costs $3M', 'Paid today', 'Approved'];
+      const xml = await zip.file(`ppt/slides/slide${i + 1}.xml`).async('string');
+      const pptx = Array.from(xml.matchAll(/<a:t>(.*?)<\/a:t>/g), (match) => match[1]).filter(Boolean);
+      const slides = plan.slides[i].batches.flatMap((batch) => batch.requests.map((r) => r.insertText?.text)).filter(Boolean);
+      if (i === 0) {
+        const requests = plan.slides[i].batches.flatMap((batch) => batch.requests);
+        const id = requests.find((r) => r.insertText?.text.endsWith('Approved')).insertText.objectId;
+        const style = requests.find((r) => r.updateTextStyle?.objectId === id).updateTextStyle.style;
+        assert.deepEqual(style.foregroundColor.opaqueColor.rgbColor, { red: 1, green: 1, blue: 1 });
+        assert.match(xml, /<a:srgbClr val="FFFFFF"[^>]*>.*?<a:t>Approved<\/a:t>/);
+      }
+      assert.deepEqual({ pptx, slides }, { pptx: expected, slides: expected });
+      assert.doesNotMatch(JSON.stringify(manifest.slides[i].browserText), /Draft|99%/);
+    });
+  }
+});
+
 test('HTML QA checks table alignment with canonical and legacy native attributes', async (t) => {
   const dir = await mkdtemp(path.join(tmpdir(), 'table-qa-'));
   t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 3 }));

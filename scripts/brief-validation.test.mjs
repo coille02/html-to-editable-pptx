@@ -5,7 +5,8 @@ import { compareRows, reviewBrief, validateBrief } from '../skills/create-editab
 
 test('target and forecast columns stay visible without being presented as observed changes', () => {
   for (const header of ['다음 분기 목표', '전망치', 'Q3 target', 'Forecast',
-    '목표(안)', '목표(3분기)', '예상 실적', '예상 결과', '3분기(전망)', 'Forecast (Q4)', 'Target Q3', 'Target (proposed)', 'Q3 (forecast)']) {
+    '목표(안)', '목표(3분기)', '예상 실적', '예상 결과', '3분기(전망)', 'Forecast (Q4)', 'Target Q3', 'Target (proposed)', 'Q3 (forecast)',
+    '목표 인원', '3분기 목표 인원', '예상 매출', 'Target headcount', 'Projected revenue']) {
     const rows = [['Metric', 'Current', header], ['Rate', '10%', '15%'], ['Count', '200', '300']];
     const table = { kind: 'table', label: 'Status', title: 'Next quarter', rows, note: 'Review the goal' };
     const check = (compare) => validateBrief({ lang: 'en', source: 'Notes', slides: [{ ...table, compare }] });
@@ -16,6 +17,61 @@ test('target and forecast columns stay visible without being presented as observ
   assert.doesNotThrow(() => compareRows(actuals, 'ko'));
   actuals[0] = ['지표', '이전 실적', '목표 대비 실적'];
   assert.doesNotThrow(() => compareRows(actuals, 'ko'));
+  actuals[0] = ['Metric', 'Target attainment', 'Forecast accuracy'];
+  assert.doesNotThrow(() => compareRows(actuals, 'en'));
+});
+
+test('pilot comparisons keep the original order even when the table rephrases the time labels', async () => {
+  const fixture = (file) => readFile(new URL('../docs/quality/' + file, import.meta.url), 'utf8');
+  const brief = JSON.parse(await fixture('pilot.reviewed.json'));
+  const sourceText = await fixture('meeting.txt');
+  assert.doesNotThrow(() => validateBrief(brief, { sourceText }));
+  const row = brief.slides[1].rows[1];
+  [row[1], row[2]] = [row[2], row[1]];
+  assert.throws(() => validateBrief(brief, { sourceText }), /slide 2\.rows\[1\].*reversed/);
+});
+
+const comparison = {
+  kind: 'table', label: 'Pilot', title: 'Request volume', compare: true, note: 'Observed results',
+  rows: [['Metric', 'Before', 'After'], ['Requests', '100', '120'], ['Errors', '5%', '3%']],
+};
+const englishNotes = 'Requests rose from 100 to 120. Errors fell from 5% to 3%.';
+const checkComparison = (slide, sourceText = englishNotes) =>
+  validateBrief({ lang: 'en', source: 'Notes', slides: [{ ...comparison, ...slide }] }, { sourceText });
+
+test('explicit transitions establish source order while mere mentions and repeated values do not', () => {
+  assert.doesNotThrow(() => checkComparison({}));
+  const rows = structuredClone(comparison.rows);
+  rows[1] = ['Requests', '120', '100'];
+  for (const source of [englishNotes, '변경 전 100, 변경 후 120. 오류 5%, 3%.']) {
+    assert.throws(() => checkComparison({ rows }, source), /slide 1\.rows\[1\].*reversed/);
+  }
+  for (const source of ['Requests: 100, 120. Errors: 5%, 3%.', englishNotes + ' Peak: 120.',
+    'Requests range from 100 to 120. Errors: 5%, 3%.']) {
+    assert.doesNotThrow(() => checkComparison({ rows }, source));
+  }
+});
+
+test('signed observations cannot be paired with the opposite direction', () => {
+  const check = note => checkComparison({ note }, englishNotes + ' 매출 변동률은 -4.2%, 비용 변동률은 +7%다.');
+  for (const note of ['매출은 -4.2% 하락했다', '비용은 +7% 상승했다', 'Revenue rose to -4.2%']) {
+    assert.doesNotThrow(() => check(note));
+  }
+  for (const note of ['매출은 -4.2% 상승했다', '비용은 +7% 감소했다', 'Revenue grew by -4.2%']) {
+    assert.throws(() => check(note), /slide 1\.note.*direction/, note);
+  }
+});
+
+test('English wording must agree with observed and calculated changes', () => {
+  for (const title of ['Request volume fell by 20%', 'Requests dropped 20%', 'A 20% decrease in requests']) {
+    assert.throws(() => checkComparison({ title }), /slide 1\.title.*20%/, title);
+  }
+  for (const title of ['Request volume rose by 20%', 'Requests grew 20%', 'Errors fell by 2 pp']) {
+    assert.doesNotThrow(() => checkComparison({ title }));
+  }
+  const source = englishNotes + ' Costs declined by 8%.';
+  assert.throws(() => checkComparison({ note: 'Costs increased 8%' }, source), /slide 1\.note.*direction/);
+  assert.doesNotThrow(() => checkComparison({ note: 'An 8% decrease in costs' }, source));
 });
 
 test('source checks reject explicitly reversed changes and unambiguous before/after pairs', () => {
@@ -250,3 +306,31 @@ test('brief schema points to the field to repair and rejects count and repeated 
   assert.throws(() => check({ ...table, rows: [['a', 'b'], ['a', 'b'], ['c']] }), /rows\[2\]/);
   assert.throws(() => check({ ...table, rows: [['a'], ['b'], ['c']] }), /rows\[0\]/);
 });
+
+test('Korean percentage points stay distinct from percentage changes and bare numbers', () => {
+  const check = (original, body) => validateBrief({ ...ko, slides: [{ ...lead, body }] },
+    { sourceText: '2026 Q2, 90일. 영업이익률이 ' + original + ' 하락했다.' });
+  for (const points of ['3%포인트', '3퍼센트포인트', '3 퍼센트 포인트', '3%p', '3%P']) {
+    for (const wrong of ['3%', '3퍼센트', '3']) {
+      assert.throws(() => check(points, wrong + ' 하락'), /slide 1\.body.*absent/, points + ' / ' + wrong);
+    }
+    assert.doesNotThrow(() => check(points, points + '가 하락했다.'));
+    assert.doesNotThrow(() => check(points, '3%p가 하락했다.'));
+    assert.throws(() => check('3%', points + ' 하락'), /slide 1\.body.*absent/);
+  }
+});
+
+for (const [format, original, valid, wrong] of [
+  ['Korean months', '2025년 1월과 2026년 2월', '2025년1월', ['2025년 2월', '2026년 1월', '2025년', '2월']],
+  ['ISO dates', '2026-01-01과 2026-02-28', '2026-02-28', ['2026-01-28', '2026-02-01', '2026-01', '28']],
+  ['month ranges', '2026년 1월부터 2월까지', '2026년 1월~2월', ['2026년 1월', '2월']],
+  ['ISO date ranges', '2026-01-01 ~ 2026-02-28', '2026-01-01–2026-02-28', ['2026-01-01', '2026-02-28']],
+]) {
+  test(format + ' cannot be split or recombined', () => {
+    const check = value => validateBrief({ ...ko, slides: [{ ...lead, value }] },
+      { sourceText: '2026 Q2, 3%p. 집계 기간은 ' + original + '입니다.' });
+    assert.doesNotThrow(() => check(original));
+    for (const value of wrong) assert.throws(() => check(value), /slide 1\.value.*absent/, value);
+    assert.doesNotThrow(() => check(valid));
+  });
+}
