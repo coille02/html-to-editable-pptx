@@ -61,6 +61,23 @@ test('strict catches wrapped authored lines, empty and tiny text and missing IDs
   assert.match(errors, /deck\.id-missing: slide 1 .*Small copy/);
 });
 
+test('strict detects tightly spaced rows without counting inline formatting or hidden text', async (t) => {
+  const run = await fixture(t, `${title}
+    <p data-deck-id="korean" data-deck-native="text" data-pptx-text-mode="lines" style="width:260px;font:26px/.9 'Noto Sans KR',sans-serif">
+      <span data-pptx-line>매출은 시험군에 한해 12% 상승했습니다.</span>
+    </p>
+    <p data-deck-id="english" data-deck-native="text" data-pptx-text-mode="lines" style="margin:30px 0;width:260px;font:26px/.7 Arial">
+      <span data-pptx-line>Revenue rose <strong>12%</strong> in the test group</span>
+    </p>
+    <p data-deck-id="single" data-deck-native="text" data-pptx-text-mode="lines" style="font:26px/.9 'Noto Sans KR',sans-serif">
+      <span data-pptx-line>매출 <strong>12%</strong> 증가<sup>1</sup><span style="display:block;opacity:0">Draft</span></span>
+    </p>`);
+  const errors = run(1, '--strict').split('Warnings')[0];
+  assert.match(errors, /layout\.line-wrap: slide 1 .*korean/);
+  assert.match(errors, /layout\.line-wrap: slide 1 .*english/);
+  assert.doesNotMatch(errors, /layout\.line-wrap: slide 1 .*single/);
+});
+
 test('strict catches text beyond the slide, parent clipping and overlapping rows', async (t) => {
   const run = await fixture(t, `${title}
     <div style="width:280px;height:30px;overflow:hidden">

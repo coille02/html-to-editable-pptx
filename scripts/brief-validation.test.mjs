@@ -4,13 +4,18 @@ import test from 'node:test';
 import { compareRows, reviewBrief, validateBrief } from '../skills/create-editable-presentations/scripts/brief-validation.mjs';
 
 test('target and forecast columns stay visible without being presented as observed changes', () => {
-  for (const header of ['다음 분기 목표', '전망치', 'Q3 target', 'Forecast']) {
+  for (const header of ['다음 분기 목표', '전망치', 'Q3 target', 'Forecast',
+    '목표(안)', '목표(3분기)', '예상 실적', 'Forecast (Q4)', 'Target Q3']) {
     const rows = [['Metric', 'Current', header], ['Rate', '10%', '15%'], ['Count', '200', '300']];
     const table = { kind: 'table', label: 'Status', title: 'Next quarter', rows, note: 'Review the goal' };
     const check = (compare) => validateBrief({ lang: 'en', source: 'Notes', slides: [{ ...table, compare }] });
     assert.throws(() => check(true), /slide 1\.rows\[0\].*observed results/);
     assert.doesNotThrow(() => check(false));
   }
+  const actuals = [['지표', '2분기 목표 달성률', '3분기 목표 달성률'], ['신청', '80%', '90%'], ['참석', '75%', '70%']];
+  assert.doesNotThrow(() => compareRows(actuals, 'ko'));
+  actuals[0] = ['지표', '이전 실적', '목표 대비 실적'];
+  assert.doesNotThrow(() => compareRows(actuals, 'ko'));
 });
 
 test('editorial review points back to the smaller-model drafts without rewriting them', async () => {
@@ -55,6 +60,23 @@ test('only the headline of the matched comparison may cite its verified growth r
   assert.throws(() => check({ title: '신청이 21% 증가했습니다' }), /21%.*absent/);
   assert.throws(() => check({ title: '신청은 -20%였습니다' }), /-20%.*absent/);
   assert.throws(() => check({ note: '목표는 20%입니다.' }), /20%.*absent/);
+});
+
+test('a calculated decline needs a matching sign or nearby Korean wording in the comparison title', () => {
+  const rows = [['지표', '이전', '이후'], ['누락률', '0.8%', '0.3%'], ['지연', '42초', '17초']];
+  const slide = { kind: 'table', label: '실적', title: '누락률은 0.5%p 하락하고 지연은 25초 단축됐습니다',
+    rows, compare: true, note: '측정 결과입니다.' };
+  const check = (override) => validateBrief({ lang: 'ko', source: '메모', slides: [{ ...slide, ...override }] },
+    { sourceText: '누락률 0.8%, 0.3%. 지연 42초, 17초.' });
+  assert.doesNotThrow(() => check({}));
+  assert.doesNotThrow(() => check({ title: '누락률 −0.5%p, 지연 59.5% 감소' }));
+  for (const title of ['누락률 0.5%p', '누락률 +0.5%p 하락', '누락률은 0.5%p 상승하고 지연은 25초 단축됐습니다',
+    '누락률 0.5%p 하락, 지연 25초 증가', '누락률 0.5% 하락', '지연은 25초입니다']) {
+    assert.throws(() => check({ title }), /slide 1\.title.*absent/, title);
+  }
+  assert.throws(() => check({ compare: false }), /0\.5%p.*absent/);
+  assert.throws(() => check({ note: '지연은 25초 단축됐습니다.' }), /slide 1\.note.*absent/);
+  assert.throws(() => check({ rows: rows.map(([label, a, b]) => [label, b, a]) }), /0\.5%p.*absent/);
 });
 
 test('opt-in comparisons reject unmatched units, mismatched column counts and ungrounded inputs', () => {
@@ -128,6 +150,34 @@ test('source checks reject changed units, sign, decimal, period, bound, range an
     '4.2%', '100명', '1,000건', '0명', 'Q1 2026', '30일', '91일']) {
     assert.throws(() => check(wrong), /slide 1\.value.*source/, wrong);
   }
+});
+
+test('compound amounts keep the scale and currency together', () => {
+  for (const [original, equivalent, wrong] of [
+    ['5천만 원', '5천만원', ['5천억 원', '5', '5천만', '5천만 달러']],
+    ['2억 5백만 원', '2억5백만원', ['2억', '5백만 원', '2억 5천만 원', '2억 5백만 엔']],
+    ['5천만 USD', '5천만 USD', ['5천만 KRW', '5천만 원']],
+    ['5 million USD', '5 million USD', ['5 million KRW', '5 million', '5 billion USD']],
+  ]) {
+    const sourceText = '2026 Q2, 90일, 3%p. 예산은 ' + original + '입니다.';
+    const check = value => validateBrief({ ...ko, slides: [{ ...lead, value }] }, { sourceText });
+    assert.doesNotThrow(() => check(equivalent));
+    for (const value of wrong) assert.throws(() => check(value), /slide 1\.value.*absent/, value);
+  }
+});
+
+test('year and quarter cannot be recombined or split into standalone numbers', () => {
+  const check = (sourceText, value) => validateBrief({ ...ko, slides: [{ ...lead, label: '기간', value }] },
+    { sourceText: '90일, 3%p. ' + sourceText });
+  for (const [periods, valid, wrong] of [
+    ['2025년 1분기, 2026년 2분기', '2025년1분기', ['2025년 2분기', '2026년 1분기', '2분기', '2025년']],
+    ['2025Q1, 2026Q2', '2025 Q1', ['2025Q2', '2026Q1', 'Q1', '1', '2025Q']],
+    ['Q1 2025, Q2 2026', 'Q1 2025', ['Q2 2025', 'Q1 2026', 'Q1']],
+  ]) {
+    assert.doesNotThrow(() => check(periods, valid));
+    for (const value of wrong) assert.throws(() => check(periods, value), /slide 1\.value.*absent/, value);
+  }
+  assert.doesNotThrow(() => check('2026년 3분기 운영 현황. 3분기 신청자', '3분기'));
 });
 
 test('Korean dates keep both endpoints together and separate from day counts', () => {

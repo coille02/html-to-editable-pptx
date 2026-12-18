@@ -90,12 +90,23 @@ test('partial and nested line markers preserve all visible text once in PPTX and
         <span style="visibility:hidden">Invisible</span><span class="pptx-line">Second line</span>
       </p>
       <p data-deck-id="partial" data-deck-native="text" data-pptx-text-mode="lines">
-        <span data-pptx-line>Improved by 20%</span><span style="display:contents">Only on test data</span>
+        <span data-pptx-line>Improved by 20%</span><span style="display:contents;opacity:0"><b>Only on test data</b></span>
         <span style="opacity:0">Hidden alternative</span>
       </p>
       <p data-deck-id="nested" data-deck-native="text" data-pptx-text-mode="lines">
         <span data-pptx-line>Before <span class="pptx-line">nested</span> after</span>
       </p>
+      <p data-deck-id="scope" data-deck-native="text" data-pptx-text-mode="lines">
+        <span data-pptx-line>Revenue rose 12% <span style="display:contents;opacity:0">in the test group only</span></span>
+        <span style="display:contents;opacity:0"><span data-pptx-line style="text-transform:uppercase">results by
+          <strong>region</strong><i style="opacity:0">Secret</i></span></span>
+        <span data-pptx-line><i style="opacity:0">Secret</i></span>
+        <span data-pptx-line>Price $30<span style="display:inline-block;content-visibility:hidden"><b>Draft cost $3</b></span><i style="opacity:0"></i></span>
+      </p>
+      <p data-deck-id="ordinary" data-deck-native="text">
+        Public <span style="opacity:0"><b style="visibility:visible">Secret</b></span><span style="visibility:hidden">Hidden<b style="visibility:visible">price</b></span>
+      </p>
+      <div style="opacity:0"><p data-deck-id="transparent" data-deck-native="text">Secret</p></div>
     </section>`;
   await writeFile(input, contents);
   await run(process.execPath, [htmlQa, input], opts);
@@ -111,9 +122,10 @@ test('partial and nested line markers preserve all visible text once in PPTX and
     await run(process.execPath, [cli, input, dir, ...(script.includes('editable') ? ['--format=pptx'] : [])], opts);
   }
   const manifest = JSON.parse(await readFile(path.join(dir, 'lines.hybrid.manifest.json'), 'utf8'));
-  const expected = ['First line', 'Second line', 'Improved by 20%\nOnly on test data', 'Before nested after'];
+  const expected = ['First line', 'Second line', 'Improved by 20%\nOnly on test data', 'Before nested after',
+    'Revenue rose 12% in the test group only', 'RESULTS BY REGION', 'Price $30', 'Public price'];
   assert.deepEqual(manifest.slides[0].entries.map((e) => e.text), expected);
-  assert.doesNotMatch(manifest.slides[0].objects.map((o) => o.text).join(' '), /Hidden|Secret|Transparent|Invisible/);
+  assert.doesNotMatch(manifest.slides[0].objects.map((o) => o.text).join(' '), /Hidden|Secret|Transparent|Invisible|Draft/);
   const zip = await JSZip.loadAsync(await readFile(path.join(dir, 'lines.hybrid.pptx')));
   const xml = await zip.file('ppt/slides/slide1.xml').async('string');
   assert.deepEqual(Array.from(xml.matchAll(/<a:t>(.*?)<\/a:t>/g), (match) => match[1]), expected.flatMap((s) => s.split('\n')));

@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import JSZip from 'jszip';
+
+const exec = promisify(execFile);
+const html = `<!doctype html><meta charset="utf-8"><style>
+  section { width:1280px; height:720px; font:24px Arial }
+  [data-pptx-line] {display:block}
+</style><section data-pptx-slide>
+  <h1 data-deck-native="text" data-deck-id="title" data-pptx-text-mode="lines">
+    <span data-pptx-line><span style="display:contents;opacity:0">비결제 서비스에서만 </span>지연 감소</span>
+    <span data-pptx-line>운영 &amp; 개발</span>
+  </h1>
+  <p data-deck-native="text" data-deck-id="detail">실적<span style="opacity:0">초안</span></p>
+  <table data-deck-native="table" data-deck-id="figures">
+    <tr><th>시범 전</th><th>시범 후</th></tr>
+    <tr><td>42초</td><td>17초</td></tr>
+  </table>
+</section>`;
+
+test('package QA rejects omitted, duplicated and substituted slide text despite an intact manifest', async (t) => {
+  const cwd = await mkdtemp(path.join(tmpdir(), 'pptx-content-'));
+  t.after(() => rm(cwd, { recursive: true, force: true, maxRetries: 3 }));
+  const run = (script, ...args) => exec(process.execPath,
+    [fileURLToPath(new URL(script + '.mjs', import.meta.url)), ...args], { cwd, windowsHide: true, timeout: 30000 });
+  const file = 'view.hybrid.pptx';
+  const audit = () => run('qa-pptx-package', file);
+  await writeFile(path.join(cwd, 'view.html'), html);
+  await run('export-html-editable-deck', 'view.html', '.', '--format=pptx', '--profile=powerpoint-editable');
+  await run('qa-export-manifest', 'view.hybrid.manifest.json');
+  await audit();
+  const zip = await JSZip.loadAsync(await readFile(path.join(cwd, file)));
+  const slide = 'ppt/slides/slide1.xml';
+  const original = await zip.file(slide).async('string');
+  for (const [before, after] of [['비결제 서비스에서만', ''], ['실적', '실적실적'], ['17초', '71초']]) {
+    assert.ok(original.includes(before), before);
+    zip.file(slide, original.replace(before, after));
+    await writeFile(path.join(cwd, file), await zip.generateAsync({ type: 'nodebuffer' }));
+    await assert.rejects(audit(), error => {
+      assert.match(error.stderr, /text\.mismatch.*slide1\.xml/);
+      return true;
+    });
+  }
+});
