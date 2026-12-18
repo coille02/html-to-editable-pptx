@@ -1,0 +1,77 @@
+# Guided authoring for short business presentations
+
+Use this path when a small model can express the story as a brief. It works offline, with the project's existing Node and Playwright dependencies. It produces one editable-export-ready HTML deck. Choose custom HTML for charts, illustrations, complex systems, special branding or other unsupported requests.
+
+## Write one JSON object
+
+Read the original. Lock the requested count. Write the titles as conclusions in the user's language. Keep the source units.
+
+**For an approval or decision meeting, write the first and last slides before the middle.**
+
+1. The opening title states both the action and its boundary. If one scope should proceed while another waits, name both. Use the focal value for a different fact that helps the decision. Do not repeat that value in the title. Give the strongest supporting evidence and the main downside in the body.
+2. End with an explicit request in the final title. Say what to approve, defer or choose. Use the rows for scope, success criterion and open dependencies. A target already proposed is a success criterion, never a new decision to set the number. Distinguish proposals from approved action.
+3. In the middle, prefer a three-column table for paired measurements (metric / before / after), with units in every numeric cell. Use metrics for separate tradeoffs, including a short qualitative status for untested areas. The note explains a consequence or limitation. Do not restate the rows.
+4. Read only the opening and closing titles. Could a chair call the right vote? If not, rewrite them. Read each title, focal value, row and note in turn. Replace repetitions with missing evidence or a useful implication. Never add material just to fill a layout.
+
+Name the project in the opening label or headline. Keep the closing note for a useful distinction, such as the current value against the proposed target. A resource increase alone does not establish a financial cost. For a performance update, distinguish changes in counts from changes in rates. Keep the survey population and the comparison period alongside each finding. Label options under consideration as proposals.
+
+```json
+{
+  "lang": "ko",
+  "source": "운영 검토 메모",
+  "slides": [
+    {
+      "kind": "lead", "label": "승인 요청",
+      "title": "인프라 최적화 계획의 승인을 요청합니다",
+      "value": "90일", "caption": "제안한 실행 기간",
+      "body": "클라우드 비용이 올라 매출총이익률이 3%p 하락했습니다. 예산과 절감 목표액은 아직 정해지지 않았습니다."
+    }
+  ]
+}
+```
+
+This is a format example. Replace **all** example facts. `lang` is `ko` or `en`. Use a real, concise source locator. A slide may override `source`. Every slide needs **kind, label, title**. The label names the section. The title advances the argument. Add exactly the fields for its kind.
+
+| kind | Additional fields | Layout |
+|---|---|---|
+| `lead` | `value` short focal number or term, `caption` describing it, `body` giving context | Opening proposal with a focal value |
+| `metrics` | `items` of 2–3 triples `[label, value, detail]` and `note` | Independent values, each with context |
+| `table` | `rows` with one header row and 2–5 data rows, 2–5 equal-length columns, plus `note` | Compare on matched criteria with explicit units |
+| `steps` | `items` of exactly 3 triples `[period, action, detail]` and `note` | Only for a real sequence |
+| `actions` | `items` of 2–4 pairs `[topic, detail]` and `note` | Risks and tradeoffs, or decision and next actions |
+
+**For two observed periods or a before/after comparison**, use a table with `"compare": true` when the same population and units are comparable. Supply the earlier observation first, then the later one. Never use it for targets, different groups, unverified figures or unrelated columns. Example fragment
+
+```json
+{ "kind": "table", "compare": true,
+  "rows": [["Metric", "Before", "After"], ["Requests", "400", "500"], ["Error rate", "2%", "1.5%"]] }
+```
+
+Include the usual label, title and note. Use 2–3 data rows with nonnegative numbers. Supported suffixes include %, 명, 개, 건, 회, 초, 분, 시간, 원, ms, s, h, MB, GB and TB. The builder adds a labeled calculation column with signed differences and relative changes rounded to one decimal where meaningful. Percentages use percentage points. Only this table's headline may cite its computed changes. Use original observations in the cells. For other comparisons leave out `compare`.
+
+Use strings for all text and table cells, including numbers. `items` and `rows` are arrays of arrays. One example of a pair is `["예산", "승인 한도는 아직 정해지지 않았습니다."]`. For a comparison use a header such as `["지표", "기존", "변경 후"]`. Use a short sentence for `note` explaining why the evidence matters. Keep all fields concise. Avoid repeating the title as a note. Never fill a required slot with a made-up fact. Choose another layout if the source is sparse.
+
+## Edit the content first
+
+- Aim for a headline of one or two lines. Keep values short, usually under 8 characters. Use one thought per cell. Use a sentence or two for body text. Do not insert HTML.
+- Preserve the requested count including sources. Verify each value's subject, unit, period and comparator. For example, a lower rate after a pilot is an observation. Expansion to untested services is a proposal. Keep them distinct.
+- For any action you add, mark it explicitly as a new suggestion. Avoid writing “조사합니다” when no investigation is planned. Say “조사 여부를 논의해 주세요” or omit it. Distinguish “not stated in the source” from “undecided.” Make the comparison period visible outside the footer.
+- Keep signs and units exactly as supplied. If the source says `3%p 하락`, preserve the unit and the direction. At the start of a source line, `- 10%` is a Markdown bullet and `-10%` or `- -10%` indicates a negative value. Cite the calculation and independently confirm derived figures before adding them to a separate verified evidence file. Never edit the original to pass validation.
+- Do not force a cover, a timeline or a final slide full of filler. Use different compositions where the argument changes. Preserve facts that would change a decision.
+
+## Build and check
+
+Save the draft as `brief.json`. Pass the original plain text or Markdown separately. Replace 4 with the actual requested total.
+
+```bash
+node scripts/build-brief.mjs brief.json deck.html --source=notes.txt --expected-slides=4
+node scripts/qa-html-deck.mjs deck.html --strict --expected-slides=4 --screenshots=dist/full-render
+```
+
+For PDF, CSV or a transcript, supply a faithful text extract with the original units. For idea-only work omit `--source` and avoid unsourced figures. A token check can reject unsupported numbers but cannot prove the narrative or the meaning of a citation.
+
+Read every `[review]` message even when the build succeeds. Each points to a field that may repeat a headline number, imply a monetary cost or present a proposed action as settled. Check the source, revise only if warranted, and rebuild. These messages are suggestions. Silence does not validate the story.
+
+On failure fix the field named in the error. If a column is a target or forecast, keep its label and omit `compare`. Shorten prose, simplify a header or change the layout while retaining essential evidence. Do not shrink the type, hide overflow, invent an input, or skip a failing check. Inspect all screenshots. Use the main skill's requested export and verification branch.
+
+Worked pairs from the package root are `examples/source-to-board-brief.md` with `examples/source-to-board-brief.brief.json` and `examples/generation-matrix/source-executive-ko.txt` with `examples/generation-matrix/source-executive-ko.brief.json`.

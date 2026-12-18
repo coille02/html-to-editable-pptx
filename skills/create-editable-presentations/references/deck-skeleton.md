@@ -51,22 +51,22 @@ Use this skeleton when creating a new PPTX-ready HTML deck. Keep it fixed at `12
       background: linear-gradient(135deg, #ffffff 0%, #f7fafc 60%, #eef4f8 100%);
       border: 1px solid var(--line);
     }
-    .slide-title {
+    :lang(ko) { font-family: var(--font-ko); word-break: keep-all; }
+    .heading {
       position: absolute;
       left: 72px;
       top: 58px;
-      width: 860px;
+      right: 72px;
+    }
+    .slide-title {
       font-size: 42px;
-      line-height: 1.08;
+      line-height: 1.22;
       font-weight: 800;
       letter-spacing: 0;
     }
     .takeaway {
-      position: absolute;
-      left: 74px;
-      top: 116px;
-      width: 820px;
-      font-size: 20px;
+      margin-top: 16px;
+      font-size: 23px;
       line-height: 1.45;
       color: var(--muted);
     }
@@ -79,7 +79,7 @@ Use this skeleton when creating a new PPTX-ready HTML deck. Keep it fixed at `12
       justify-content: space-between;
       align-items: center;
       gap: 24px;
-      font-size: 11px;
+      font-size: 15px;
       line-height: 1.35;
       color: var(--muted);
       border-top: 1px solid var(--line);
@@ -87,9 +87,6 @@ Use this skeleton when creating a new PPTX-ready HTML deck. Keep it fixed at `12
     }
     .source-note {
       max-width: 860px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
     .page-num { font-variant-numeric: tabular-nums; }
     @page {
@@ -124,16 +121,18 @@ Use this skeleton when creating a new PPTX-ready HTML deck. Keep it fixed at `12
 </head>
 <body>
   <section class="slide" data-pptx-slide aria-label="Executive Summary">
-    <h1 class="slide-title" data-deck-id="s1-title" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
-      <span data-pptx-line>Recommendation headline goes here</span>
-    </h1>
-    <p class="takeaway" data-deck-id="s1-takeaway" data-deck-native="text" data-deck-editability="required">
-      One sentence takeaway supported by the source material.
-    </p>
+    <header class="heading">
+      <h1 class="slide-title" data-deck-id="s1-title" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines">
+        <span data-pptx-line>Recommendation headline goes here</span>
+      </h1>
+      <p class="takeaway" data-deck-id="s1-takeaway" data-deck-native="text" data-deck-editability="required">
+        One sentence takeaway supported by the source material.
+      </p>
+    </header>
 
     <div class="footer">
       <span class="source-note" data-deck-id="s1-source" data-deck-native="text" data-deck-editability="required">Source: Source name, section/page/date</span>
-      <span class="page-num" data-deck-id="s1-page" data-deck-native="text" data-deck-editability="preferred">1</span>
+      <span class="page-num" data-deck-id="s1-page" data-deck-native="text" data-deck-editability="required">1</span>
     </div>
   </section>
 </body>

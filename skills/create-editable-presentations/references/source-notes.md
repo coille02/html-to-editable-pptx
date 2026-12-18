@@ -8,15 +8,15 @@ Use a short footer on content slides:
 
 ```html
 <div class="footer">
-  <span class="source-note">Source: Q4 operating review, p. 4; CRM export, Jan-Mar 2026</span>
-  <span class="page-num" data-pptx-native="text">3</span>
+  <span class="source-note" data-deck-id="s3-source" data-deck-native="text" data-deck-editability="required">Q4 operating review, p. 4 · CRM export, Jan–Mar 2026</span>
+  <span class="page-num" data-deck-id="s3-page" data-deck-native="text" data-deck-editability="required">3</span>
 </div>
 ```
 
 Rules:
 
 - Keep slide footers short enough to avoid overflow.
-- Put long source details on an appendix/source slide.
+- Put long citations in a companion source note or an appendix within the requested slide count.
 - Use section names, page numbers, table names, date ranges, or file names when available.
 - Mark internal or user-provided sources plainly, for example `Source: user-provided notes`.
 

@@ -4,6 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { harvestHtmlDeckForTarget } from './export-html-editable-deck.mjs';
+import { splitOption } from './deck-page.mjs';
 
 const DEFAULT_SELECTOR = 'section.slide, [data-pptx-slide], body > .reveal > .slides > section';
 const DEFAULT_VIEWPORT = { width: 1280, height: 720 };
@@ -65,7 +66,7 @@ function parseArgs(argv) {
       positional.push(arg);
       continue;
     }
-    const [key, rawValue = 'true'] = arg.slice(2).split('=');
+    const [key, rawValue] = splitOption(arg);
     if (key === 'profile') opts.profile = rawValue;
     else if (key === 'theme') opts.theme = rawValue;
     else if (key === 'native') opts.native = rawValue;
@@ -92,10 +93,8 @@ function parseArgs(argv) {
   if (!['auto', 'native', 'boxy', 'raster'].includes(opts.tableMode)) usage('--table-mode must be auto, native, boxy, or raster.');
   if (!['box', 'lines'].includes(opts.textMode)) usage('--text-mode must be box or lines.');
   if (!['google-safe', 'source'].includes(opts.fontPolicy)) usage('--font-policy must be google-safe or source.');
-  if (!Number.isInteger(opts.maxRequests) || opts.maxRequests < 5 || opts.maxRequests > 200) {
-    usage('--max-requests must be an integer from 5 to 200.');
-  }
   try {
+    validateMaxRequests(opts.maxRequests);
     resolveSlidesPage(opts);
   } catch (error) {
     usage(error instanceof Error ? error.message : String(error));
@@ -874,6 +873,12 @@ function isSemanticConnector(entry) {
   return /connector|(?:^|[\s_-])rail(?:$|[\s_-])|flow[\s_-]?line|timeline[\s_-]?line|link[\s_-]?line/.test(hint);
 }
 
+function validateMaxRequests(value) {
+  if (!Number.isInteger(value) || value < 5 || value > 200) {
+    throw new Error('--max-requests must be an integer from 5 to 200.');
+  }
+}
+
 function makeBatches(units, maxRequests, slideIndex) {
   const batches = [];
   let pending = [];
@@ -1243,7 +1248,9 @@ function buildSlidePlan(slide, harvest, opts, usedIds, assets, globalWarnings, g
   };
 }
 
-export async function buildGoogleSlidesPlan(opts) {
+export async function buildGoogleSlidesPlan(opts, { browser } = {}) {
+  const { maxRequests = 40 } = opts;
+  validateMaxRequests(maxRequests);
   const page = resolveSlidesPage(opts);
   await mkdir(opts.outDir, { recursive: true });
   const baseName = safeBaseName(opts.inputHtml);
@@ -1264,6 +1271,7 @@ export async function buildGoogleSlidesPlan(opts) {
     mode: 'hybrid',
     previewSafe: false,
   }, {
+    browser,
     imageDir: assetDir,
     keepTypesInBackground: [],
     captureNativeImages: true,
@@ -1276,7 +1284,7 @@ export async function buildGoogleSlidesPlan(opts) {
   const assets = [];
   const warnings = [];
   const errors = [];
-  const slideOpts = { ...opts, page };
+  const slideOpts = { ...opts, maxRequests, page };
   const slides = harvest.slides.map((slide) => buildSlidePlan(slide, harvest, slideOpts, usedIds, assets, warnings, errors));
   const allObjectPlans = slides.flatMap((slide) => slide.objects);
   const setupRequests = slides.map((slide, index) => ({
@@ -1286,6 +1294,14 @@ export async function buildGoogleSlidesPlan(opts) {
       slideLayoutReference: { predefinedLayout: 'BLANK' },
     },
   }));
+  const setupBatches = [];
+  for (let index = 0; index < setupRequests.length; index += maxRequests) {
+    setupBatches.push({
+      id: index === 0 ? 'deck-create-slides' : `deck-create-slides-${setupBatches.length + 1}`,
+      phase: 'create-slides',
+      requests: setupRequests.slice(index, index + maxRequests),
+    });
+  }
   const title = opts.title || baseName;
   const plan = {
     schemaVersion: '1.0',
@@ -1327,7 +1343,7 @@ export async function buildGoogleSlidesPlan(opts) {
       requiredScopes: ['spreadsheets.readonly or another Google-documented Sheets/Drive scope'],
     },
     execution: {
-      setupBatches: [{ id: 'deck-create-slides', phase: 'create-slides', requests: setupRequests }],
+      setupBatches,
       bootstrapSlideCleanup: {
         status: 'runtime-bound',
         timing: 'after create-slides and before content batches',

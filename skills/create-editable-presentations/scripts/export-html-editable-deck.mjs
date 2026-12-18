@@ -2,9 +2,10 @@
 import { chromium } from 'playwright';
 import pptxgen from 'pptxgenjs';
 import JSZip from 'jszip';
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createLineInspector, prepareDeckPage, splitOption, waitForDeckRender } from './deck-page.mjs';
 
 const DEFAULT_VIEWPORT = { width: 1280, height: 720 };
 const DEFAULT_PPTX_SIZE = { width: 13.333333, height: 7.5 }; // 1280/96 × 720/96
@@ -27,13 +28,13 @@ function duplicateValues(values) {
   return Array.from(counts.entries()).filter(([, count]) => count > 1).map(([value]) => value);
 }
 
-async function sanitizePptxPackage(pptxPath) {
+async function writeCheckedPptx(pptx, pptxPath) {
   // PptxGenJS 4.0.1 numbers table graphic frames independently from other
   // slide objects, which can duplicate p:cNvPr ids and trigger PowerPoint's
   // repair dialog. Move only colliding table ids above the slide's current
   // maximum, preserving every other id (including media ids with special
   // relationship semantics), then enforce uniqueness as an export invariant.
-  const source = await readFile(pptxPath);
+  const source = await pptx.write({ outputType: 'nodebuffer' });
   const zip = await JSZip.loadAsync(source);
   const slidePaths = Object.keys(zip.files).filter((name) => SLIDE_XML_PATH.test(name));
   let repairedTableIds = 0;
@@ -92,15 +93,14 @@ async function sanitizePptxPackage(pptxPath) {
   }
   if (repairedContentTypes !== originalContentTypes) zip.file('[Content_Types].xml', repairedContentTypes);
 
-  if (repairedTableIds > 0 || removedMissingMasterOverrides > 0) {
-    const repairedPackage = await zip.generateAsync({
-      type: 'nodebuffer',
-      compression: 'DEFLATE',
-      compressionOptions: { level: 6 },
-    });
-    await writeFile(pptxPath, repairedPackage);
-    console.warn(`Sanitized ${path.basename(pptxPath)}: repaired ${repairedTableIds} duplicate native-table object id(s); removed ${removedMissingMasterOverrides} phantom slide-master override(s).`);
-  }
+  if (!repairedTableIds && !removedMissingMasterOverrides) return writeFile(pptxPath, source);
+  const repairedPackage = await zip.generateAsync({
+    type: 'nodebuffer',
+    compression: 'DEFLATE',
+    compressionOptions: { level: 6 },
+  });
+  await writeFile(pptxPath, repairedPackage);
+  console.warn(`Sanitized ${path.basename(pptxPath)}: repaired ${repairedTableIds} duplicate native-table object id(s); removed ${removedMissingMasterOverrides} phantom slide-master override(s).`);
 }
 
 function usage(message = '') {
@@ -192,7 +192,7 @@ function parseArgs(argv) {
       positional.push(arg);
       continue;
     }
-    const [key, rawValue = 'true'] = arg.slice(2).split('=');
+    const [key, rawValue] = splitOption(arg);
     if (key === 'format') opts.format = rawValue;
     else if (key === 'mode') { opts.mode = rawValue; opts.modeExplicit = true; }
     else if (key === 'native') opts.native = rawValue;
@@ -266,43 +266,14 @@ async function assertReadable(filePath) {
   }
 }
 
-async function loadPage(browser, opts) {
-  const page = await browser.newPage({
-    viewport: { width: opts.width, height: opts.height },
-    deviceScaleFactor: 1,
-  });
-
+async function loadPage(page, opts) {
   page.on('console', (msg) => {
     if (msg.type() === 'error') console.warn(`[browser] ${msg.text()}`);
   });
 
   await page.goto(pathToFileURL(opts.inputHtml).href, { waitUntil: 'load' });
 
-  await page.evaluate(async ({ theme }) => {
-    if (theme !== 'keep') {
-      document.documentElement.classList.remove('theme-light', 'theme-dark');
-      document.documentElement.classList.add(`theme-${theme}`);
-      try { localStorage.setItem('viz-theme', theme); } catch {}
-      if (typeof window.applyTheme === 'function') {
-        try { window.applyTheme(theme); } catch {}
-      }
-      if (typeof window.onThemeChange === 'function') {
-        try { window.onThemeChange(); } catch {}
-      }
-    }
-
-    if (document.fonts && document.fonts.ready) {
-      try { await document.fonts.ready; } catch {}
-    }
-
-    await Promise.all(Array.from(document.images).map((img) => {
-      if (img.complete) return true;
-      return new Promise((resolve) => {
-        img.onload = resolve;
-        img.onerror = resolve;
-      });
-    }));
-  }, { theme: opts.theme });
+  await prepareDeckPage(page, opts.theme);
 
   await page.addStyleTag({ content: `
     html.pptx-export,
@@ -381,8 +352,7 @@ async function loadPage(browser, opts) {
   ` });
 
   await page.evaluate(() => document.documentElement.classList.add('pptx-export'));
-  await page.waitForTimeout(150);
-  return page;
+  await waitForDeckRender(page, 150);
 }
 
 async function countSlides(page, selector) {
@@ -408,29 +378,14 @@ async function setCurrentSlide(page, selector, index) {
     }
     window.dispatchEvent(new Event('resize'));
   }, { selector, index });
-  await page.waitForTimeout(100);
+  await waitForDeckRender(page, 100);
 }
 
 async function exportPdf(browser, opts, outPdf) {
   const page = await browser.newPage({ viewport: { width: opts.width, height: opts.height }, deviceScaleFactor: 1 });
   await page.goto(pathToFileURL(opts.inputHtml).href, { waitUntil: 'load' });
 
-  await page.evaluate(async ({ theme }) => {
-    if (theme !== 'keep') {
-      document.documentElement.classList.remove('theme-light', 'theme-dark');
-      document.documentElement.classList.add(`theme-${theme}`);
-      try { localStorage.setItem('viz-theme', theme); } catch {}
-      if (typeof window.applyTheme === 'function') {
-        try { window.applyTheme(theme); } catch {}
-      }
-      if (typeof window.onThemeChange === 'function') {
-        try { window.onThemeChange(); } catch {}
-      }
-    }
-    if (document.fonts && document.fonts.ready) {
-      try { await document.fonts.ready; } catch {}
-    }
-  }, { theme: opts.theme });
+  await prepareDeckPage(page, opts.theme);
 
   const slideCount = await countSlides(page, opts.selector);
   const scoped = scopeSelector(opts.selector, 'html.pdf-export');
@@ -504,8 +459,8 @@ async function exportPdf(browser, opts, outPdf) {
   return slideCount;
 }
 
-async function harvestManifest(page, opts, index) {
-  return page.evaluate(({ selector, nativeSelector, index, nativeStrategy, defaultTextMode, fallbackStrategy, exportMode, previewSafe, tableMode: defaultTableMode, pptxW, pptxH, captureRasterTypes = [], failClosedTransforms = false }) => {
+async function harvestManifest(page, opts, index, inspectLines) {
+  return page.evaluate(({ selector, nativeSelector, index, nativeStrategy, defaultTextMode, inspectLines, fallbackStrategy, exportMode, previewSafe, tableMode: defaultTableMode, pptxW, pptxH, captureRasterTypes = [], failClosedTransforms = false }) => {
     const warnings = [];
     const rasterCaptureTypeSet = new Set(captureRasterTypes.map((value) => String(value).trim().toLowerCase()).filter(Boolean));
     const slides = Array.from(document.querySelectorAll(selector));
@@ -1188,6 +1143,26 @@ async function harvestManifest(page, opts, index) {
       return el.getAttribute('data-pptx-text') || (el.innerText || el.textContent || '').trim().replace(/\n{3,}/g, '\n\n');
     }
 
+    // innerText includes opacity-zero descendants. A partial line fallback
+    // must not introduce a hidden alternative when it reads the whole owner.
+    function lineTextOf(el) {
+      const explicit = el.getAttribute('data-pptx-text');
+      if (explicit) return explicit;
+      if (!Array.from(el.querySelectorAll('*')).some((child) => getStyle(child).opacity === '0')) {
+        return (el.innerText ?? el.textContent).trim().replace(/\n{3,}/g, '\n\n');
+      }
+      const visibleText = (parent) => Array.from(parent.childNodes, (node) => {
+        if (node.nodeType === Node.TEXT_NODE) return getStyle(parent).visibility === 'visible' ? node.data : '';
+        if (node.nodeType !== Node.ELEMENT_NODE) return '';
+        const style = getStyle(node);
+        if (style.display === 'none' || style.opacity === '0') return '';
+        if (node.localName === 'br') return '\n';
+        const value = visibleText(node);
+        return style.display === 'block' ? `\n${value}\n` : value;
+      }).join('');
+      return visibleText(el).trim().replace(/[^\S\n]+/g, ' ').replace(/ *\n\s*/g, '\n');
+    }
+
     function readSlidesLinkedChart(el) {
       const spreadsheetId = String(
         el.getAttribute('data-deck-slides-spreadsheet-id')
@@ -1237,7 +1212,7 @@ async function harvestManifest(page, opts, index) {
         role: el.getAttribute('data-pptx-role') || el.getAttribute('role') || '',
         box: relBox(el),
         style,
-        text: type === 'text' ? textOf(el) : '',
+        text: type === 'text' ? (metadata.text ?? textOf(el)) : '',
         href: el.getAttribute('href') || '',
         src: image?.src || '',
         imageSize: image ? {
@@ -1264,13 +1239,13 @@ async function harvestManifest(page, opts, index) {
     }
 
     function lineEntries(el, order, inheritedType, objectId, ancestorObjectIds = []) {
-      const lineNodes = Array.from(el.querySelectorAll('[data-pptx-line], .pptx-line'))
-        .filter((line) => isActuallyVisible(line) && textOf(line).trim());
+      const { lines: lineNodes, issue } = inspectLines(el);
       if (lineNodes.length > 0) {
         return lineNodes.map((line, i) => {
           const entry = baseEntry(line, inheritedType, order + (i / 1000), el, null, {
             objectId,
             ancestorObjectIds,
+            text: lineTextOf(line),
             partId: `${inheritedType}-line-${i + 1}`,
             partIndex: i,
             partCount: lineNodes.length,
@@ -1279,8 +1254,8 @@ async function harvestManifest(page, opts, index) {
           return entry;
         });
       }
-      warnings.push(`data-pptx-text-mode="lines" requested but no [data-pptx-line] children found; falling back to one text box for "${textOf(el).slice(0, 40)}".`);
-      return [baseEntry(el, inheritedType, order, el, null, { objectId, ancestorObjectIds })];
+      warnings.push(`data-pptx-text-mode="lines" requested but ${issue || 'no [data-pptx-line] children found'}; falling back to one text box for "${objectId}".`);
+      return [baseEntry(el, inheritedType, order, el, null, { objectId, ancestorObjectIds, text: lineTextOf(el) })];
     }
 
     const candidates = Array.from(slide.querySelectorAll(nativeSelector))
@@ -1340,6 +1315,7 @@ async function harvestManifest(page, opts, index) {
       const priority = editPriority(el);
       const objectId = identity.id;
       const ancestorObjectIds = ancestorObjectIdsFor(el);
+      const textMode = el.getAttribute('data-pptx-text-mode') || defaultTextMode;
       const object = {
         id: objectId,
         authoredId: identity.authoredId,
@@ -1351,7 +1327,7 @@ async function harvestManifest(page, opts, index) {
         decision: 'native-candidate',
         reasons: [],
         emittedTypes: [],
-        text: textOf(el),
+        text: textMode === 'lines' && types.includes('text') ? lineTextOf(el) : textOf(el),
         box: relBox(el),
         fallback: false,
         previewSkipped: false,
@@ -1418,6 +1394,7 @@ async function harvestManifest(page, opts, index) {
       }
       if (chartReasons.length) fallbackObject(object, el, chartReasons);
       if (imageReasons.length) fallbackObject(object, el, imageReasons);
+      const entryStart = entries.length;
       if (object.fallback) {
         types.forEach((type, typeIdx) => {
           if (!rasterCaptureTypeSet.has(type)) return;
@@ -1442,7 +1419,6 @@ async function harvestManifest(page, opts, index) {
           warnings.push(`Skipped same-element native text for fallback shape "${textOf(el).slice(0, 40)}"; use a child with data-pptx-native="text" to keep text editable over a raster panel.`);
           return;
         }
-        const textMode = el.getAttribute('data-pptx-text-mode') || defaultTextMode;
         if (type === 'text' && textMode === 'lines') {
           entries.push(...lineEntries(el, order + (typeIdx / 100), type, objectId, ancestorObjectIds));
         } else {
@@ -1456,7 +1432,7 @@ async function harvestManifest(page, opts, index) {
           }));
         }
       });
-      if (!entries.some((entry) => entry.objectId === objectId) && object.decision === 'native-candidate') {
+      if (entries.length === entryStart && object.decision === 'native-candidate') {
         object.decision = 'background-only';
         object.backgroundPreserved = true;
         addObjectReasons(object, ['no emit-capable native entry']);
@@ -1478,6 +1454,9 @@ async function harvestManifest(page, opts, index) {
       const baseOrder = items
         .map((entry, index) => ({ entry, index }))
         .sort((a, b) => compareEntries(a.entry, b.entry) || (a.index - b.index));
+      if (!items.some((entry) => entry.ancestorObjectIds?.length)) {
+        return baseOrder.map(({ entry }) => entry);
+      }
       const basePosition = new Map(baseOrder.map(({ index }, position) => [index, position]));
       const entriesByObjectId = new Map();
       items.forEach((entry, index) => {
@@ -1488,16 +1467,21 @@ async function harvestManifest(page, opts, index) {
 
       const outgoing = Array.from({ length: items.length }, () => new Set());
       const indegree = Array(items.length).fill(0);
+      let needsReorder = false;
       items.forEach((entry, descendantIndex) => {
         for (const ancestorObjectId of entry.ancestorObjectIds || []) {
           for (const ancestorIndex of entriesByObjectId.get(ancestorObjectId) || []) {
             if (!geometryTypes.has(items[ancestorIndex].type) || outgoing[ancestorIndex].has(descendantIndex)) continue;
+            if (basePosition.get(ancestorIndex) >= basePosition.get(descendantIndex)) needsReorder = true;
             outgoing[ancestorIndex].add(descendantIndex);
             indegree[descendantIndex] += 1;
           }
         }
       });
 
+      // If the base order is already topological, the priority queue below
+      // would emit exactly that order. Avoid repeatedly sorting it.
+      if (!needsReorder) return baseOrder.map(({ entry }) => entry);
       const ready = [];
       const enqueue = (index) => {
         ready.push(index);
@@ -1550,6 +1534,7 @@ async function harvestManifest(page, opts, index) {
     index,
     nativeStrategy: opts.native,
     defaultTextMode: opts.textMode,
+    inspectLines,
     fallbackStrategy: opts.fallback,
     exportMode: opts.mode,
     previewSafe: opts.previewSafe,
@@ -1562,6 +1547,7 @@ async function harvestManifest(page, opts, index) {
 }
 
 export async function harvestHtmlDeckForTarget(rawOpts, {
+  browser: sharedBrowser,
   imageDir,
   keepTypesInBackground = [],
   captureNativeImages = false,
@@ -1595,10 +1581,13 @@ export async function harvestHtmlDeckForTarget(rawOpts, {
   const rasterTypes = new Set(captureRasterTypes.map((value) => String(value).trim().toLowerCase()).filter(Boolean));
   opts.captureRasterTypes = Array.from(rasterTypes);
   opts.failClosedTransforms = failClosedTransforms === true;
-  const browser = await chromium.launch({ headless: true });
+  // Matrix and batch callers may reuse Chromium, but each deck owns an
+  // isolated page/context, including on navigation or preparation failure.
+  const browser = sharedBrowser ?? await chromium.launch({ headless: true });
   try {
-    const page = await loadPage(browser, opts);
+    const page = await browser.newPage({ viewport: { width: opts.width, height: opts.height }, deviceScaleFactor: 1 });
     try {
+      await loadPage(page, opts);
       if (transparentBackground) {
         await page.addStyleTag({ content: `
           html.google-slides-overlay,
@@ -1631,10 +1620,11 @@ export async function harvestHtmlDeckForTarget(rawOpts, {
         ` });
       }
       const slideCount = await countSlides(page, opts.selector);
+      const inspectLines = await createLineInspector(page);
       const slides = [];
       for (let index = 0; index < slideCount; index += 1) {
         await setCurrentSlide(page, opts.selector, index);
-        const manifest = await harvestManifest(page, opts, index);
+        const manifest = await harvestManifest(page, opts, index, inspectLines);
 
         await page.evaluate(({ selector, nativeSelector, index }) => {
           const slide = Array.from(document.querySelectorAll(selector))[index];
@@ -1728,7 +1718,7 @@ export async function harvestHtmlDeckForTarget(rawOpts, {
           document.documentElement.classList.add('pptx-bg-capture');
           document.documentElement.classList.toggle('google-slides-overlay', transparentBackground);
         }, { transparentBackground });
-        await page.waitForTimeout(40);
+        await waitForDeckRender(page, 40);
         const backgroundCaptureAudit = await page.evaluate(({ selector, index, nativeSelector }) => {
           const slide = Array.from(document.querySelectorAll(selector))[index];
           if (!slide) return { checked: 0, hidden: 0, paintHidden: 0, kept: 0, violations: ['slide missing during background capture'] };
@@ -1792,7 +1782,7 @@ export async function harvestHtmlDeckForTarget(rawOpts, {
       await page.close();
     }
   } finally {
-    await browser.close();
+    if (!sharedBrowser) await browser.close();
   }
 }
 
@@ -1876,7 +1866,13 @@ function textMargin(style) {
 function addNativeText(slide, entry) {
   const s = entry.style || {};
   const align = pptxTextAlign(s);
-  const valign = pptxTextValign(s);
+  // An explicit CSS line is already positioned by its own measured box.
+  // Reapplying its entire height as fixed paragraph spacing can trigger
+  // aggressive shrink-to-fit in PPTX viewers, even with ample horizontal room.
+  const measuredLine = entry.partId?.startsWith('text-line-') &&
+    !String(entry.text || '').includes('\n') &&
+    Math.abs(entry.box.h * 72 - s.lineHeightPt) < 0.2;
+  const valign = measuredLine && !s.pptxValign ? 'mid' : pptxTextValign(s);
   const opts = {
     ...entry.box,
     fontFace: s.fontFace || 'Aptos',
@@ -2328,8 +2324,13 @@ function summarizeObjects(objects = []) {
 }
 
 function finalizeManifestObjects(manifest, opts) {
+  const entriesById = new Map();
+  for (const entry of manifest.entries) {
+    if (!entriesById.has(entry.objectId)) entriesById.set(entry.objectId, []);
+    entriesById.get(entry.objectId).push(entry);
+  }
   for (const object of manifest.objects || []) {
-    const objectEntries = manifest.entries.filter((entry) => entry.objectId === object.id);
+    const objectEntries = entriesById.get(object.id) || [];
     const reconciliation = reconcileObjectEntries(object, objectEntries);
     object.emittedTypes = reconciliation.emittedTypes;
     const previewSkipped = object.previewSkipped || objectEntries.some((entry) => entry.emissionReason === 'preview-safe');
@@ -2394,7 +2395,8 @@ function finalizeManifestObjects(manifest, opts) {
 }
 
 async function exportPptx(browser, opts, baseName, outPptx, imageDir, manifestPath) {
-  const page = await loadPage(browser, opts);
+  const page = await browser.newPage({ viewport: { width: opts.width, height: opts.height }, deviceScaleFactor: 1 });
+  await loadPage(page, opts);
   const slideCount = await countSlides(page, opts.selector);
   await mkdir(imageDir, { recursive: true });
 
@@ -2409,10 +2411,11 @@ async function exportPptx(browser, opts, baseName, outPptx, imageDir, manifestPa
   pptx.theme = { headFontFace: 'Noto Sans KR', bodyFontFace: 'Noto Sans KR', lang: 'ko-KR' };
 
   const manifests = [];
+  const inspectLines = await createLineInspector(page);
 
   for (let i = 0; i < slideCount; i += 1) {
     await setCurrentSlide(page, opts.selector, i);
-    const manifest = await harvestManifest(page, opts, i);
+    const manifest = await harvestManifest(page, opts, i, inspectLines);
     manifests.push(manifest);
 
     const slide = pptx.addSlide();
@@ -2428,7 +2431,7 @@ async function exportPptx(browser, opts, baseName, outPptx, imageDir, manifestPa
     } else if (opts.mode === 'hybrid') {
       if (opts.bgNative === 'hide') {
         await page.evaluate(() => document.documentElement.classList.add('pptx-bg-capture'));
-        await page.waitForTimeout(40);
+        await waitForDeckRender(page, 40);
       }
       await page.screenshot({ path: pngPath, fullPage: false, animations: 'disabled' });
       if (opts.bgNative === 'hide') {
@@ -2458,8 +2461,7 @@ async function exportPptx(browser, opts, baseName, outPptx, imageDir, manifestPa
     slide.addNotes(`Source HTML: ${path.basename(opts.inputHtml)}\nSlide: ${i + 1}\nMode: ${opts.mode}\nCoordinates: Chromium getBoundingClientRect() normalized from CSS px to PPTX inches.`);
   }
 
-  await pptx.writeFile({ fileName: outPptx });
-  await sanitizePptxPackage(outPptx);
+  await writeCheckedPptx(pptx, outPptx);
   if (opts.manifest) {
     await writeFile(manifestPath, JSON.stringify({
       input: opts.inputHtml,

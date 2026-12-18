@@ -171,6 +171,38 @@ function paethPredictor(left, up, upLeft) {
   return upLeft;
 }
 
+export function countPngAlpha(raw, width, height, encodedWithAlpha) {
+  const rowSize = 1 + width * (encodedWithAlpha ? 4 : 3);
+  if (raw.length !== height * rowSize) throw new Error('unexpected PNG scanline length');
+  // PNG predictors only use neighbors in the same channel. Keep one alpha
+  // row in place, saving the old upper-left value before overwriting it.
+  const previous = encodedWithAlpha ? Buffer.alloc(width) : null;
+  let transparent = 0;
+  let partial = 0;
+  for (let row = 0; row < raw.length; row += rowSize) {
+    const filter = raw[row];
+    if (filter > 4) throw new Error(`unsupported PNG filter ${filter}`);
+    if (!encodedWithAlpha) continue;
+    let left = 0;
+    let upLeft = 0;
+    for (let x = 0, offset = row + 4; x < width; x += 1, offset += 4) {
+      const up = previous[x];
+      let alpha = raw[offset];
+      if (filter === 1) alpha += left;
+      else if (filter === 2) alpha += up;
+      else if (filter === 3) alpha += Math.floor((left + up) / 2);
+      else if (filter === 4) alpha += paethPredictor(left, up, upLeft);
+      alpha &= 0xff;
+      if (alpha === 0) transparent += 1;
+      else if (alpha !== 255) partial += 1;
+      upLeft = up;
+      previous[x] = alpha;
+      left = alpha;
+    }
+  }
+  return { transparent, partial, opaque: width * height - transparent - partial };
+}
+
 async function inspectRgbaPng(filePath) {
   const buffer = await readFile(filePath);
   const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -201,49 +233,11 @@ async function inspectRgbaPng(filePath) {
     return { width, height, bitDepth, colorType, interlace, alphaSupported: false };
   }
   // Chromium may encode a visually valid fully opaque screenshot as RGB
-  // (color type 2) even when omitBackground=true. Decode both RGB and RGBA;
-  // RGB simply has a measured transparent ratio of zero.
+  // (color type 2) even when omitBackground=true. Validate RGB scanlines
+  // too, but they are fully opaque without any channel reconstruction.
   const encodedWithAlpha = colorType === 6;
-  const bytesPerPixel = encodedWithAlpha ? 4 : 3;
-  const stride = width * bytesPerPixel;
   const raw = inflateSync(Buffer.concat(compressed));
-  if (raw.length !== height * (stride + 1)) throw new Error('unexpected PNG scanline length');
-  let position = 0;
-  let previous = Buffer.alloc(stride);
-  let transparent = 0;
-  let partial = 0;
-  let opaque = 0;
-  for (let rowIndex = 0; rowIndex < height; rowIndex += 1) {
-    const filter = raw[position];
-    position += 1;
-    const current = Buffer.allocUnsafe(stride);
-    for (let byteIndex = 0; byteIndex < stride; byteIndex += 1) {
-      const source = raw[position + byteIndex];
-      const left = byteIndex >= bytesPerPixel ? current[byteIndex - bytesPerPixel] : 0;
-      const up = previous[byteIndex] || 0;
-      const upLeft = byteIndex >= bytesPerPixel ? previous[byteIndex - bytesPerPixel] : 0;
-      let value;
-      if (filter === 0) value = source;
-      else if (filter === 1) value = source + left;
-      else if (filter === 2) value = source + up;
-      else if (filter === 3) value = source + Math.floor((left + up) / 2);
-      else if (filter === 4) value = source + paethPredictor(left, up, upLeft);
-      else throw new Error(`unsupported PNG filter ${filter}`);
-      current[byteIndex] = value & 0xff;
-    }
-    position += stride;
-    if (encodedWithAlpha) {
-      for (let alphaIndex = 3; alphaIndex < stride; alphaIndex += 4) {
-        const alpha = current[alphaIndex];
-        if (alpha === 0) transparent += 1;
-        else if (alpha === 255) opaque += 1;
-        else partial += 1;
-      }
-    } else {
-      opaque += width;
-    }
-    previous = current;
-  }
+  const { transparent, partial, opaque } = countPngAlpha(raw, width, height, encodedWithAlpha);
   const pixels = width * height;
   return {
     width,
@@ -332,7 +326,8 @@ export async function inspectGoogleSlidesPlan(planPath) {
   }
   for (const slide of plan.slides || []) {
     const slidePage = slide.page?.expectedSizePt || {};
-    if (Math.abs(Number(slidePage.widthPt) - page.width) > 0.001 || Math.abs(Number(slidePage.heightPt) - page.height) > 0.001) {
+    if (!Number.isFinite(slidePage.widthPt) || !Number.isFinite(slidePage.heightPt) ||
+        Math.abs(slidePage.widthPt - page.width) > 0.001 || Math.abs(slidePage.heightPt - page.height) > 0.001) {
       errors.push(`Slide ${slide.index + 1} expected page size does not match the plan page-size binding.`);
     }
   }

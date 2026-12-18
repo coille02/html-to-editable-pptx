@@ -29,14 +29,13 @@ Read only the relevant canonical references when needed:
 Run commands from the repository root.
 
 1. Analyze the source or idea and build an evidence map.
-2. Design the storyline and a one-takeaway-per-slide plan.
+2. Design the storyline and a one-takeaway-per-slide plan. For ordinary Korean or English business briefs, follow `skills/create-editable-presentations/references/guided-authoring.md`. Write the conclusions and evidence in JSON, then run `node scripts/build-brief.mjs brief.json path/to/deck.html --source=notes.txt --expected-slides=4`. Keep the original notes separate. Use custom HTML for required charts, diagrams, branding or other complex visuals.
 3. Author one canonical fixed `1280x720` HTML/CSS deck.
 4. Give meaningful objects stable `data-deck-id` values and declare `data-deck-native` plus `data-deck-editability="required|preferred|visual"`.
-5. Run HTML QA and inspect full-render screenshots:
+5. Verify claims and units against the source, run HTML QA and inspect full-render screenshots. Use the requested slide count in both commands. Omit `--expected-slides` if unspecified and `--source` for an idea without notes. Conversion-only QA can omit `--strict`.
 
    ```bash
-   node scripts/qa-html-deck.mjs path/to/deck.html
-   node scripts/qa-html-deck.mjs path/to/deck.html --screenshots=dist/full-render
+   node scripts/qa-html-deck.mjs path/to/deck.html --strict --expected-slides=4 --screenshots=dist/full-render
    ```
 
 6. Export only the requested target.

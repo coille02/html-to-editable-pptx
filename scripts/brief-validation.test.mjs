@@ -1,0 +1,187 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import { compareRows, reviewBrief, validateBrief } from '../skills/create-editable-presentations/scripts/brief-validation.mjs';
+
+test('target and forecast columns stay visible without being presented as observed changes', () => {
+  for (const header of ['다음 분기 목표', '전망치', 'Q3 target', 'Forecast']) {
+    const rows = [['Metric', 'Current', header], ['Rate', '10%', '15%'], ['Count', '200', '300']];
+    const table = { kind: 'table', label: 'Status', title: 'Next quarter', rows, note: 'Review the goal' };
+    const check = (compare) => validateBrief({ lang: 'en', source: 'Notes', slides: [{ ...table, compare }] });
+    assert.throws(() => check(true), /slide 1\.rows\[0\].*observed results/);
+    assert.doesNotThrow(() => check(false));
+  }
+});
+
+test('editorial review points back to the smaller-model drafts without rewriting them', async () => {
+  const fixture = (file) => readFile(new URL('../docs/quality/' + file, import.meta.url), 'utf8');
+  for (const [name, original, paths] of [
+    ['pilot.initial', 'meeting', ['slide 1.title', 'slide 3.label/title']],
+    ['pilot.brief', 'meeting', ['slide 3.label/title']],
+    ['library.brief', 'library', ['slide 3.items[1]', 'slide 3.items[2]']],
+  ]) {
+    const brief = JSON.parse(await fixture(name + '.json'));
+    const copy = structuredClone(brief);
+    const issues = reviewBrief(brief, { sourceText: await fixture(original + '.txt') });
+    assert.deepEqual(issues.map(issue => issue.split(':')[0]), paths);
+    assert.deepEqual(brief, copy);
+  }
+});
+
+test('review distinguishes a proposed action from a commitment and allows documented costs', () => {
+  const slide = { kind: 'actions', label: 'Costs', title: 'Consider the pilot',
+    items: [['Survey', 'We will survey the users.'], ['Proposal', 'Consider extending the pilot.']], note: 'Review the plan.' };
+  const check = sourceText => reviewBrief({ lang: 'en', slides: [slide] }, { sourceText });
+  assert.deepEqual(check('The costs are recorded. The team approved the plan.'), []);
+  assert.deepEqual(check('The proposed cost is $15.').map(m => m.split(':')[0]), ['slide 1.items[0]']);
+  assert.deepEqual(check(''), []);
+});
+
+test('paired observations use exact differences, prior denominators and percentage points', () => {
+  const rows = [['지표', '이전', '이후'], ['신청', '800명', '960명'], ['참석', '640명', '720명'], ['참석률', '80%', '75%']];
+  assert.deepEqual(compareRows(rows, 'ko').map(r => r[3]), ['변화 (계산)', '+160명 (+20%)', '+80명 (+12.5%)', '−5%p']);
+  assert.equal(rows[0].length, 3);
+  const more = [['Metric', 'Before', 'After'], ['Errors', '0.81%', '0.3%'], ['Delay', '42ms', '17ms'], ['Count', '0', '120']];
+  assert.deepEqual(compareRows(more, 'en').map(r => r[3]), ['Change (calculated)', '−0.51 pp', '−25ms (−59.5%)', '+120']);
+});
+
+test('only the headline of the matched comparison may cite its verified growth rates', () => {
+  const rows = [['지표', '이전', '이후'], ['신청', '800명', '960명'], ['참석', '640명', '720명']];
+  const slide = { kind: 'table', label: '실적', title: '신청은 20% 늘고 참석은 12.5% 늘었습니다', rows, compare: true, note: '참석 증가 폭이 작습니다.' };
+  const check = (override) => validateBrief({ lang: 'ko', source: '메모', slides: [{ ...slide, ...override }] },
+    { sourceText: '신청 800명, 960명. 참석 640명, 720명.' });
+  assert.doesNotThrow(() => check({}));
+  assert.throws(() => check({ compare: false }), /20%.*absent/);
+  assert.throws(() => check({ title: '신청이 21% 증가했습니다' }), /21%.*absent/);
+  assert.throws(() => check({ title: '신청은 -20%였습니다' }), /-20%.*absent/);
+  assert.throws(() => check({ note: '목표는 20%입니다.' }), /20%.*absent/);
+});
+
+test('opt-in comparisons reject unmatched units, mismatched column counts and ungrounded inputs', () => {
+  const rows = [['Group', 'Before', 'After'], ['Time', '300ms', '20s'], ['Share', '10%', '12%']];
+  const slide = { kind: 'table', title: 'Pilot outcome', label: 'Pilot', rows, note: 'Measured results', compare: true };
+  const check = (options) => validateBrief({ lang: 'en', source: 'Notes', slides: [{ ...slide, ...options }] });
+  assert.throws(() => check({}), /slide 1\.rows\[1\]/);
+  assert.throws(() => check({ compare: 'yes' }), /slide 1\.compare/);
+  assert.throws(() => check({ rows: rows.map(row => row.slice(0, 2)) }), /earlier/);
+  assert.doesNotThrow(() => check({ compare: false }));
+  rows[1][2] = '20ms';
+  assert.throws(() => validateBrief({ lang: 'en', source: 'Notes', slides: [slide] },
+    { sourceText: '300ms, 10%, 12%' }), /20ms.*absent/);
+});
+
+const readExample = (file) => readFile(new URL('../examples/' + file, import.meta.url), 'utf8');
+const lead = {
+  kind: 'lead', label: '2026 Q2', title: '인프라 최적화 프로그램 승인을 요청합니다',
+  body: '클라우드 비용 상승으로 매출총이익률이 3%p 하락했습니다.',
+  value: '90일', caption: '프로그램 기간',
+};
+const ko = {
+  lang: 'ko', source: '경영진 메모 12쪽', slides: [
+    lead,
+    {
+      kind: 'metrics', label: '실적', title: '반복매출은 늘고 수익성은 하락했습니다',
+      items: [['반복매출', '18%', '전년 동기 대비 증가'], ['매출총이익률', '3%p', '하락']],
+      note: '기업 고객 이탈은 전분기 대비 개선됐습니다.',
+    },
+    {
+      kind: 'steps', label: '계획', title: '비용 기준선을 정한 뒤 절감 효과를 검증합니다',
+      items: [['1~30일', '비용 기준선', '빠른 절감'], ['31–60일', '워크로드', '최적화'], ['61~90일', '효과 검증', '운영 표준화']],
+      note: '절감 목표액과 예산은 미제공입니다.',
+    },
+  ],
+};
+
+test('Korean brief preserves units and ranges, with footer page numbers outside numeric checks', async () => {
+  const sourceText = await readExample('generation-matrix/source-executive-ko.txt');
+  assert.doesNotThrow(() => validateBrief(ko, { sourceText, expectedSlides: 3 }));
+});
+
+test('English brief uses quantities from the original markdown, including table and action cells', async () => {
+  const sourceText = await readExample('source-to-board-brief.md');
+  const en = {
+    lang: 'en', source: 'Fictional board brief', slides: [
+      {
+        kind: 'table', label: 'Q1 2026', title: 'Revenue grew as support responded faster',
+        rows: [['Metric', 'Q1 2025', 'Q1 2026'], ['ARR', '$18.4M', '$26.1M'], ['First response', '5.8h', '3.6h']],
+        note: 'ARR grew 42% year over year.', source: 'Operating notes, p. 19',
+      },
+      {
+        kind: 'actions', label: '90-day plan', title: 'Shift $420K to onboarding and integration capacity',
+        items: [['Automate setup', 'Focus on the first 14 days.'], ['Protect delivery', 'Reserve capacity for both pilots.']],
+        note: 'The goal is to lift conversion from 21% to 25%.',
+      },
+    ],
+  };
+  assert.doesNotThrow(() => validateBrief(en, { sourceText }));
+  en.slides[0].rows[2][2] = '3.6%';
+  assert.throws(() => validateBrief(en, { sourceText }), /slide 1\.rows\[2\]\[2\].*3\.6%/);
+});
+
+test('source checks reject changed units, sign, decimal, period, bound, range and invented numbers', () => {
+  const sourceText = '2026 Q2, 90일, 3%p, 0.2% 이하, $26.1M, 1~30일, 31~60일, −4.2%, 1,000명, Q1 2025';
+  const check = (value) => validateBrief({ ...ko, slides: [{ ...lead, value }] }, { sourceText });
+  for (const valid of ['0.2% 이하', '$26.1M', '1~30일', '-4.2%', '1,000명', 'Q1 2025']) {
+    assert.doesNotThrow(() => check(valid));
+  }
+  for (const wrong of ['3%', '0.2% 이상', '€26.1M', '$26.1K', '26.1M', '$26M', '1~60일', '+4.2%',
+    '4.2%', '100명', '1,000건', '0명', 'Q1 2026', '30일', '91일']) {
+    assert.throws(() => check(wrong), /slide 1\.value.*source/, wrong);
+  }
+});
+
+test('Korean dates keep both endpoints together and separate from day counts', () => {
+  const sourceText = '2026 Q2, 90일, 3%p, 9월 1일부터 9월 14일까지, 10월 1일부터 10월 20일까지, 1~30일';
+  const check = (value) => validateBrief({ ...ko, slides: [{ ...lead, value }] }, { sourceText });
+  for (const date of ['9월 1일~14일', '9월 1일~9월 14일', '09월 01일 – 14일', '9월 1일부터 9월 14일까지', '1~30일']) {
+    assert.doesNotThrow(() => check(date));
+  }
+  for (const date of ['9월 1일~15일', '9월 2일~14일', '10월 1일~14일', '9월 1일~10월 20일',
+    '9월 1일~30일', '9월 1일', '14일', '1~14일', '2026년 9월 1일~14일']) {
+    assert.throws(() => check(date), /slide 1\.value.*source/, date);
+  }
+});
+
+test('Korean particles preserve percentage points, threshold direction and p95', () => {
+  const sourceText = '2026 Q2, 90일, 3%p가 하락했다. p95 응답시간 180ms, 오류율 0.2% 이하, 표본 99개';
+  const check = (body) => validateBrief({ ...ko, slides: [{ ...lead, body }] }, { sourceText });
+  assert.doesNotThrow(() => check('P95는 180ms, 오류율은 0.2% 이하로 유지됐고 3%p를 줄였습니다.'));
+  for (const wrong of ['p99', '95', '95%', '0.2% 이상', '0.2%', '0.2%p 이하', '3%를', '180s']) {
+    assert.throws(() => check(wrong), /slide 1\.body.*source/, wrong);
+  }
+});
+
+test('Markdown list markers are not signs and do not join quantities on separate lines', () => {
+  const sourceText = '2026 Q2, 90일, 3%p\r\n- 10% 증가\r\n  - 30일 시범\r\n+ 120명 신청\r\n- -12% 하락\r\n- +23건 증가\r\n− 4.2%';
+  const check = (value) => validateBrief({ ...ko, slides: [{ ...lead, value }] }, { sourceText });
+  for (const value of ['10%', '30일', '120명', '-12%', '+23건', '-4.2%']) assert.doesNotThrow(() => check(value));
+  for (const value of ['-10%', '-30일', '+120명', '12%', '23건', '4.2%']) {
+    assert.throws(() => check(value), /slide 1\.value.*absent/, value);
+  }
+});
+
+test('English scale words, percentage points and percentages cannot substitute for one another', () => {
+  const sourceText = '2026 Q2, 90일, 3%p. Revenue was $5 million. Margin changed by 2 pp. Sales rose 7 percent.';
+  const check = (value) => validateBrief({ ...ko, slides: [{ ...lead, value }] }, { sourceText });
+  for (const value of ['$5 million', '2 pp', '7 percent']) assert.doesNotThrow(() => check(value));
+  for (const value of ['$5 billion', '$5', '2', '2%', '7 percentage points', '7']) {
+    assert.throws(() => check(value), /slide 1\.value.*absent/, value);
+  }
+});
+
+test('brief schema points to the field to repair and rejects count and repeated titles', () => {
+  const check = (slide) => validateBrief({ ...ko, slides: [slide] });
+  assert.throws(() => validateBrief(ko, { expectedSlides: 4 }), /exactly 4/);
+  assert.throws(() => validateBrief({ ...ko, extra: true }), /brief\.extra/);
+  assert.throws(() => validateBrief({ ...ko, slides: [lead, { ...lead, title: ' ' + lead.title }] }), /slide 2\.title/);
+  assert.throws(() => check({ ...lead, kind: 'other' }), /slide 1\.kind/);
+  assert.throws(() => check({ ...lead, note: 'extra' }), /slide 1\.note/);
+  assert.throws(() => check({ ...lead, body: 'TODO' }), /slide 1\.body/);
+  assert.throws(() => check({ ...lead, label: '  ' }), /slide 1\.label/);
+  assert.throws(() => check({ kind: 'lead', label: '제안', title: '승인 요청' }), /slide 1\.body/);
+  assert.throws(() => check({ ...ko.slides[2], items: [] }), /slide 1\.items/);
+  assert.throws(() => check({ ...ko.slides[1], items: [['a', 'b', 'c'], ['d', 'e']] }), /items\[1\]/);
+  const table = { kind: 'table', label: '실적', title: '비교', note: '출처 참고' };
+  assert.throws(() => check({ ...table, rows: [['a', 'b'], ['a', 'b'], ['c']] }), /rows\[2\]/);
+  assert.throws(() => check({ ...table, rows: [['a'], ['b'], ['c']] }), /rows\[0\]/);
+});

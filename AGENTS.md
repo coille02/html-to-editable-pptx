@@ -5,7 +5,7 @@ This repository contains a standalone source/idea-to-presentation workflow and H
 ## Core workflow
 
 1. Analyze source material before authoring slides.
-2. Design a storyline and slide plan with one takeaway per slide.
+2. Design a storyline and slide plan with one takeaway per slide. For ordinary Korean or English business briefs, follow `skills/create-editable-presentations/references/guided-authoring.md`. Write the conclusions and evidence in JSON, then run `node scripts/build-brief.mjs brief.json path/to/deck.html --source=notes.txt --expected-slides=4`. Keep the original notes separate. Use custom HTML for required charts, diagrams, branding or other complex visuals.
 3. Author one self-contained HTML deck with fixed `1280x720` slides:
 
    ```html
@@ -15,16 +15,11 @@ This repository contains a standalone source/idea-to-presentation workflow and H
 4. Treat the HTML/CSS deck and Chromium render as the canonical visual design.
 5. Give meaningful objects stable `data-deck-id` values; classify them with `data-deck-editability="required|preferred|visual"` and request native types with `data-deck-native`. Legacy `data-pptx-*` aliases remain supported.
 6. Make supported business objects native by default, but rasterize the smallest practical region when native output would fail the fidelity gate. Never simplify the design solely to raise native count.
-7. Run HTML QA:
+7. Check each claim, unit, comparison and decision against the source. Keep observations, targets and proposals distinct.
+8. For new decks, use strict QA even if a launcher shows the shorter compatibility command. Inspect each full-render screenshot. Use the requested slide count in both commands. Omit `--expected-slides` if unspecified and `--source` for an idea without notes. Conversion-only QA can omit `--strict`.
 
    ```bash
-   node scripts/qa-html-deck.mjs path/to/deck.html
-   ```
-
-8. Generate and inspect full-render screenshots for real deliverables:
-
-   ```bash
-   node scripts/qa-html-deck.mjs path/to/deck.html --screenshots=dist/full-render
+   node scripts/qa-html-deck.mjs path/to/deck.html --strict --expected-slides=4 --screenshots=dist/full-render
    ```
 
 9. Export the requested primary editable deliverable with the package-root wrapper.
@@ -52,6 +47,7 @@ This repository contains a standalone source/idea-to-presentation workflow and H
 
 Use these references as needed:
 
+- `skills/create-editable-presentations/references/guided-authoring.md`
 - `skills/create-editable-presentations/references/source-analysis.md`
 - `skills/create-editable-presentations/references/storyline-design.md`
 - `skills/create-editable-presentations/references/deck-skeleton.md`
@@ -111,8 +107,7 @@ Use one HTML deck with multiple `<section data-pptx-slide>` slides for real deli
 Deck-only creation or edits:
 
 ```bash
-node scripts/qa-html-deck.mjs path/to/deck.html
-node scripts/qa-html-deck.mjs path/to/deck.html --screenshots=dist/full-render
+node scripts/qa-html-deck.mjs path/to/deck.html --strict --screenshots=dist/full-render
 node scripts/export-html-editable-deck.mjs path/to/deck.html dist --profile=powerpoint-editable --theme=light
 node scripts/qa-export-manifest.mjs dist/deck.hybrid.manifest.json
 node scripts/qa-pptx-package.mjs dist/deck.hybrid.pptx
@@ -121,7 +116,7 @@ node scripts/qa-pptx-package.mjs dist/deck.hybrid.pptx
 Direct Google Slides deck creation:
 
 ```bash
-node scripts/qa-html-deck.mjs path/to/deck.html --screenshots=dist-slides/full-render
+node scripts/qa-html-deck.mjs path/to/deck.html --strict --screenshots=dist-slides/full-render
 node scripts/export-html-google-slides-plan.mjs path/to/deck.html dist-slides --profile=google-slides-native --theme=light
 node scripts/qa-google-slides-plan.mjs dist-slides/deck.google-slides.plan.json
 ```

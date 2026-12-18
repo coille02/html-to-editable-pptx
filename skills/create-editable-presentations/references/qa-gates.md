@@ -9,8 +9,12 @@ The HTML/CSS deck and its Chromium render are the canonical visual reference. Ex
 Run:
 
 ```bash
-node scripts/qa-html-deck.mjs path/to/deck.html
+node scripts/qa-html-deck.mjs path/to/deck.html --strict --expected-slides=6 --screenshots=dist/full-render
 ```
+
+Use the requested count, including cover and appendices. Omit the count flag for an open brief. Strict mode checks for empty main text, missing stable IDs, clipped or overlapping text, explicit lines that wrap again and main text below 18px. Fix each named object and rerun. Legacy conversion can use compatibility mode by omitting `--strict`.
+
+For guided decks, first run `build-brief.mjs` with the original text as `--source`. Check each `[review]` suggestion against the original. A numeric match does not establish the correct subject or meaning. Cross-check actuals, targets, assumptions, missing data and the exact decision by reading the original alongside the slides.
 
 The script checks:
 
@@ -20,6 +24,7 @@ The script checks:
 - `@page` exists.
 - No lorem ipsum or TODO text appears.
 - Every visible DOM/SVG text node on a non-decorative slide is covered by a native text, table, or chart object; readable raster text is a blocker.
+- In line mode, wrap each visible phrase in exactly one line marker. Strict QA flags mixed marked and unmarked text and nested markers as `pptx.line-coverage`. Compatibility exports preserve the text in a single editable box and warn about the layout change.
 - Possible text-box collisions between visible rendered text elements.
 - Text that extends outside a visible chip, card, badge, button, or panel even when CSS `overflow` is `visible`.
 - Visible child elements that overflow a parent panel, card, or bounded container.
@@ -69,6 +74,9 @@ Inspect these screenshots for right-edge clipping, missing panels, and column ov
 ## Content QA
 
 - The deck answers the user's actual request.
+- The opening names the subject. Each headline adds evidence or a conclusion. Read them aloud in order.
+- The closing request distinguishes what is already known from what still needs approval. Compare current and target values side by side where relevant.
+- Evidence retains the correct population and denominator. A change in storage use alone cannot establish money spent.
 - Audience and decision context are clear.
 - Every slide has one main takeaway.
 - Claims are supported by source material or marked as assumptions.

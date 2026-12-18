@@ -1,0 +1,217 @@
+const fields = {
+  lead: ['body', 'value', 'caption'],
+  metrics: ['note', 'items'],
+  steps: ['note', 'items'],
+  actions: ['note', 'items'],
+  table: ['note', 'rows'],
+};
+const limits = {
+  metrics: [2, 3, 3], // min rows, max rows, columns
+  steps: [3, 3, 3],
+  actions: [2, 4, 2],
+  table: [3, 6], // first row determines the column count
+};
+const placeholder = /\b(?:TODO|TBD|TBC|XXX|placeholder|lorem ipsum)\b|\{\{.+?\}\}|\[(?:insert|enter)\b.*?\]|(?:제목|내용|텍스트|수치)(?:을|를)?\s*입력(?:하세요)?$|^(?:\.{3,}|…+)$/i;
+
+// Compare whole quantities, so 3% cannot be grounded by 13% or 3%p.
+// A range is a single claim. A year paired with a quarter is a single period.
+const quarter = String.raw`(?:Q\d+\s+\d{4}|\d{4}\s+Q\d+|Q\d+)`;
+const percentile = String.raw`[pP]\d+(?:\.\d+)?(?![\d%])`;
+// Anchor both endpoints together. Korean may omit the repeated month
+// (9월 1일~14일), but the days must still belong to the reported month.
+const startDate = String.raw`(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일`;
+const endDate = String.raw`(?:(\d{4})\s*년\s*)?(?:(\d{1,2})\s*월\s*)?(\d{1,2})\s*일(?:까지)?`;
+const datePeriod = String.raw`${startDate}(?:\s*(?:부터|[~–—-])\s*${endDate})?`;
+const amount = String.raw`(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?`;
+const currency = String.raw`(?:\p{Sc}|USD|KRW|EUR|GBP|JPY)`;
+const koreanUnit = String.raw`개월|분기|시간|(?:[조억만천]\s*)?(?:원|달러|유로|엔|건|명|대|개)|년|월|일|주|분|초|회|배|곳|조|억|만`;
+const englishUnit = String.raw`(?:percentage\s+points?|percent|pp|thousand|million|billion|trillion|days?|weeks?|months?|years?|hours?|minutes?|seconds?|slides?|[KMGT]i?B(?:/s)?|[KMGT]?bps|ms|s|h|USD|KRW|EUR|GBP|JPY)(?![a-zA-Z])`;
+const unit = String.raw`(?:\s*(?:%[pP]?|${koreanUnit}|${englishUnit})|-${englishUnit}|[a-zA-Z]+)?`;
+const quantity = String.raw`(?:[+\-]\s*)?(?:${currency}\s*[+\-]?\s*)?${amount}${unit}`;
+const boundedQuantity = String.raw`(?:(?:[<>]=?|[≤≥])\s*)?${quantity}(?:\s*[~–—-]\s*${quantity})?(?:\s*(?:이하|이상|초과|미만))?`;
+const numericToken = new RegExp([datePeriod, quarter, percentile, boundedQuantity].join('|'), 'gu');
+
+function numbers(text) {
+  return Array.from(text.normalize('NFKC').replaceAll('−', '-').matchAll(numericToken), (match) => {
+    const [raw, year, month, day, endYear, endMonth, endDay] = match;
+    if (month) {
+      const start = [year, Number(month), Number(day)].join('/');
+      const end = endDay ? [endYear ?? year, Number(endMonth ?? month), Number(endDay)].join('/') : '';
+      return { raw, key: 'date:' + start + '~' + end };
+    }
+    const key = raw.replace(/[\s,]/g, '').replace(/[–—]|(?<=\d)-(?=\d)/g, '~').replace(/^P/, 'p');
+    return { raw, key };
+  });
+}
+
+function fail(path, message) {
+  throw new Error(`${path}: ${message}`);
+}
+
+function checkKeys(value, path, required, optional = []) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) fail(path, 'provide a JSON object.');
+  for (const key of Object.keys(value)) {
+    if (!required.includes(key) && !optional.includes(key)) fail(`${path}.${key}`, 'remove this unknown field.');
+  }
+  for (const key of required) {
+    if (!Object.hasOwn(value, key)) fail(`${path}.${key}`, 'add this required field.');
+  }
+}
+
+function checkText(value, path, allowed) {
+  if (typeof value !== 'string' || !value.trim()) fail(path, 'supply non-empty text.');
+  if (placeholder.test(value.trim())) fail(path, 'replace placeholder text with supported content.');
+  if (allowed) {
+    for (const { raw, key } of numbers(value)) {
+      if (!allowed.has(key)) fail(path, `"${raw}" is absent from the source. Copy the original number, sign and unit or remove it.`);
+    }
+  }
+}
+
+function checkRows(rows, kind, path, allowed) {
+  const [min, max, fixedColumns] = limits[kind];
+  if (!Array.isArray(rows) || rows.length < min || rows.length > max) {
+    fail(path, `supply ${min === max ? min : `${min}–${max}`} rows${kind === 'table' ? ' including the header' : ''}.`);
+  }
+  const columns = fixedColumns ?? rows[0]?.length;
+  if (!fixedColumns && (!Array.isArray(rows[0]) || columns < 2 || columns > 5)) {
+    fail(path + '[0]', 'supply a header with 2–5 columns.');
+  }
+  for (const [i, row] of rows.entries()) {
+    if (!Array.isArray(row) || row.length !== columns) fail(`${path}[${i}]`, `supply exactly ${columns} cells.`);
+    for (const [j, cell] of row.entries()) checkText(cell, `${path}[${i}][${j}]`, allowed);
+  }
+}
+
+// Only compute a change when the author explicitly identifies matched,
+// chronological observations. Never infer comparability from digits alone.
+const observation = /^((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,6}))?)\s*(%|명|개|건|회|초|분|시간|원|ms|s|h|MB|GB|TB)?$/;
+const nonActual = /(?:목표(?:치)?|예상(?:치)?|전망(?:치)?|계획(?:안)?|추정(?:치)?|\b(?:target|goal|forecast|projected|plan|planned|estimate|estimated))\s*$/i;
+
+export function compareRows(rows, lang, path = 'table') {
+  if (rows[0].length !== 3 || rows.length > 4) {
+    fail(path, 'use metric, earlier, later and 2–3 data rows for compare, or omit compare.');
+  }
+  if (rows[0].slice(1).some(header => nonActual.test(header))) {
+    fail(path + '[0]', 'compare needs observed results. Keep the target or estimate visible and omit compare.');
+  }
+  const out = [[...rows[0], lang === 'ko' ? '변화 (계산)' : 'Change (calculated)']];
+  for (const [index, row] of rows.entries()) {
+    if (!index) continue;
+    const a = observation.exec(row[1].trim());
+    const b = observation.exec(row[2].trim());
+    if (!a || !b || a[3] !== b[3]) {
+      fail(path + '[' + index + ']', 'compare needs two nonnegative numeric observations in the same supported unit. Otherwise omit compare.');
+    }
+    // Scale decimals to integers for exact percentage-point differences.
+    const digits = Math.max(a[2]?.length ?? 0, b[2]?.length ?? 0);
+    const integer = (m) => BigInt(m[1].replace(/[,.]/g, '')) * 10n ** BigInt(digits - (m[2]?.length ?? 0));
+    const start = integer(a);
+    const delta = integer(b) - start;
+    const sign = delta > 0n ? '+' : delta < 0n ? '−' : '';
+    const magnitude = delta < 0n ? -delta : delta;
+    const raw = String(magnitude).padStart(digits + 1, '0');
+    const numeral = digits ? (raw.slice(0, -digits) + '.' + raw.slice(-digits)).replace(/\.?0+$/, '') : raw;
+    const unit = a[3] ?? '';
+    let change = sign + numeral + (unit === '%' ? (lang === 'ko' ? '%p' : ' pp') : unit);
+    if (unit !== '%' && start && delta) {
+      // Round half up to one decimal. Never show a real change as zero.
+      const tenths = (magnitude * 2000n + start) / (2n * start);
+      if (tenths) change += ' (' + sign + String(tenths / 10n) + (tenths % 10n ? '.' + String(tenths % 10n) : '') + '%)';
+    }
+    out.push([...row, change]);
+  }
+  return out;
+}
+
+// Review prompts are deliberately advisory. A proposal can coexist with
+// an approved action and a repeated number can be essential to the headline.
+export function reviewBrief(brief, { sourceText = '' } = {}) {
+  const messages = [];
+  const ko = brief.lang === 'ko';
+  const pending = /검토 중|제안|미정|미확정|확정되지|정하지 않았|\b(?:proposed|pending|under review|undecided|not approved)\b/i;
+  const qualified = /제안|요청|검토|논의|여부|보류|미정|미확정|확정되지|정하지 않았|승인|\b(?:consider|propose[ds]?|recommend|pending|review|approved|approval|could|should|may)\b/i;
+  const commitment = /(?:합니다|하겠습니다|진행됩니다|예정입니다)$|\b(?:will|going to)\b/i;
+  const cost = /비용|지출|요금|\b(?:costs?|expenses?|spending|charges?)\b/i;
+  const hasCostBasis = cost.test(sourceText) || /\p{Sc}|\d\s*(?:[조억만천]?\s*원|달러|USD|KRW|EUR)/u.test(sourceText);
+  for (const [i, slide] of brief.slides.entries()) {
+    const warn = (field, message) => messages.push(`slide ${i + 1}.${field}: ${message}`);
+    if (slide.kind === 'lead') {
+      const focal = numbers(slide.value);
+      if (focal.length === 1 && numbers(slide.title).some(n => n.key === focal[0].key)) {
+        warn('title', ko ? '제목과 강조 수치가 겹칩니다. 제목에 결정할 내용이나 적용 범위를 담아 보세요.'
+          : 'The title repeats the focal number. Consider using the title for the decision or scope.');
+      }
+    }
+    if (sourceText && !hasCostBasis && cost.test(slide.label + ' ' + slide.title)) {
+      warn('label/title', ko ? '원문에 금전 비용의 근거가 있는지 확인하세요. 자원 사용량과 비용을 구분하세요.'
+        : 'Check the source for monetary costs. Resource use alone does not establish spending.');
+    }
+    if (slide.kind === 'actions' && pending.test(sourceText)) {
+      for (const [j, [topic, detail]] of slide.items.entries()) {
+        const statements = detail.trim().split(/[.!?]+(?:\s+|$)/);
+        if (statements.some(s => commitment.test(s) && !qualified.test(topic + ' ' + s))) {
+          warn(`items[${j}]`, ko ? '이 조치는 확정됐나요? 새 제안이면 항목에 ‘제안’을 표시하고 실행 여부를 묻는 문장으로 바꾸세요.'
+            : 'Is this action confirmed? Label new proposals explicitly and ask for a decision.');
+        }
+      }
+    }
+  }
+  return messages;
+}
+
+export function validateBrief(brief, { sourceText, expectedSlides } = {}) {
+  checkKeys(brief, 'brief', ['lang', 'source', 'slides']);
+  if (!['ko', 'en'].includes(brief.lang)) fail('brief.lang', 'use "ko" or "en".');
+  checkText(brief.source, 'brief.source');
+  if (!Array.isArray(brief.slides) || !brief.slides.length) fail('brief.slides', 'supply at least one slide.');
+  if (expectedSlides !== undefined) {
+    if (!Number.isInteger(expectedSlides) || expectedSlides < 1) fail('expectedSlides', 'use a positive integer.');
+    if (brief.slides.length !== expectedSlides) fail('brief.slides', `received ${brief.slides.length}. Supply exactly ${expectedSlides} slides.`);
+  }
+  if (sourceText !== undefined && (typeof sourceText !== 'string' || !sourceText.trim())) {
+    fail('sourceText', 'provide the original source text.');
+  }
+  // In Markdown "- 10%" is a bullet, whereas "-10%" and "- -10%" are
+  // signed observations. A range or unit cannot span separate list items.
+  const allowed = sourceText === undefined ? null : new Set(
+    sourceText.split(/\r\n?|\n/).flatMap(line => numbers(line.replace(/^\s*[-+]\s+/, '')).map(({ key }) => key))
+  );
+  const titles = new Set();
+  for (const [i, slide] of brief.slides.entries()) {
+    const path = `slide ${i + 1}`;
+    if (typeof slide?.kind !== 'string' || !Object.hasOwn(fields, slide.kind)) {
+      fail(path + '.kind', 'choose lead, metrics, steps, actions or table.');
+    }
+    const keys = ['label', 'title', ...fields[slide.kind]];
+    checkKeys(slide, path, ['kind', ...keys], slide.kind === 'table' ? ['source', 'compare'] : ['source']);
+    if (Object.hasOwn(slide, 'source')) checkText(slide.source, path + '.source');
+    for (const key of keys) {
+      if (key === 'items' || key === 'rows') checkRows(slide[key], slide.kind, path + '.' + key, allowed);
+      else if (key !== 'title') checkText(slide[key], path + '.' + key, allowed);
+    }
+    if (Object.hasOwn(slide, 'compare') && typeof slide.compare !== 'boolean') {
+      fail(path + '.compare', 'supply true or false.');
+    }
+    // Only a comparison's headline may cite its computed values. Input
+    // cells and all other claims must still match the original source.
+    let titleValues = allowed;
+    if (slide.compare) {
+      const calculated = compareRows(slide.rows, brief.lang, path + '.rows');
+      if (allowed) {
+        titleValues = new Set(allowed);
+        for (const row of calculated.slice(1)) {
+          for (const { key } of numbers(row.at(-1))) {
+            titleValues.add(key);
+            titleValues.add(key.replace(/^\+/, ''));
+          }
+        }
+      }
+    }
+    checkText(slide.title, path + '.title', titleValues);
+    const title = slide.title.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+    if (titles.has(title)) fail(path + '.title', 'replace this duplicate title with a distinct takeaway.');
+    titles.add(title);
+  }
+  return brief;
+}

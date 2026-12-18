@@ -4,6 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
 import { buildGoogleSlidesPlan } from '../skills/create-editable-presentations/scripts/export-html-google-slides-plan.mjs';
 import { inspectGoogleSlidesPlan } from '../skills/create-editable-presentations/scripts/qa-google-slides-plan.mjs';
 
@@ -225,6 +226,15 @@ async function inspectPlanMutation(outputRoot, id, sourcePlan, mutate) {
 async function main() {
   const outputRoot = parseArgs(process.argv.slice(2));
   await mkdir(outputRoot, { recursive: true });
+  const browser = await chromium.launch({ headless: true });
+  try {
+    await runMatrix(outputRoot, browser);
+  } finally {
+    await browser.close();
+  }
+}
+
+async function runMatrix(outputRoot, browser) {
   const results = [];
   for (const spec of cases) {
     const outDir = path.join(outputRoot, spec.id);
@@ -248,7 +258,7 @@ async function main() {
       maxRequests: 40,
       inputHtml,
       outDir,
-    });
+    }, { browser });
     const report = await inspectGoogleSlidesPlan(planPath);
     assertCommon(plan, report, spec);
     assertCase(plan, report, spec);
@@ -276,7 +286,7 @@ async function main() {
     maxRequests: 40,
     inputHtml: path.join(fixtureDir, rematerializedSpec.file),
     outDir: rematerializedOutDir,
-  });
+  }, { browser });
   const rematerializedReport = await inspectGoogleSlidesPlan(rematerializedPlanPath);
   assert.deepEqual(rematerializedReport.errors, [], `custom page-size plan QA errors\n${rematerializedReport.errors.join('\n')}`);
   assert.equal(rematerializedPlan.pageSizeBinding.expected.width.magnitude, 960, 'custom page width was not materialized');
@@ -312,6 +322,11 @@ async function main() {
 
   const cleanPlan = results.find((result) => result.spec.id === '01-long-korean-lines')?.plan;
   assert.ok(cleanPlan, 'negative plan mutations need a clean source plan');
+  const pageMutation = await inspectPlanMutation(outputRoot, 'missing-slide-width', cleanPlan, (plan) => {
+    delete plan.slides[0].page.expectedSizePt.widthPt;
+  });
+  assert.ok(pageMutation.errors.some((error) => /expected page size/i.test(error)), 'page QA accepted a missing slide width');
+
   const summaryMutation = await inspectPlanMutation(outputRoot, 'missing-and-nonnumeric-summary', cleanPlan, (plan) => {
     delete plan.summary.semanticObjects.total;
     plan.summary.coverage.required = 'not-a-number';

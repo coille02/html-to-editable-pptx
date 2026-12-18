@@ -47,12 +47,41 @@ npm install
 npx playwright install chromium
 ```
 
+## Guided authoring for shorter prompts
+
+For ordinary Korean and English business decks, give the model the original material, audience, exact count if specified, and the [guided authoring reference](skills/create-editable-presentations/references/guided-authoring.md). The model writes a short JSON brief. The builder handles comparison tables, action lists, metrics, timelines, line breaks, editable object IDs and source footers. Use custom HTML for bespoke visuals, charts, diagrams or brand requirements.
+
+Example request for a smaller model
+
+> 첨부한 운영 메모를 바탕으로 기술 임원용 4장 발표를 만들어 줘. 첫 장과 마지막 장에서 무엇을 승인하고 어디까지 보류할지 분명히 해 줘. 현재 수치와 목표, 확인하지 못한 범위를 구분해 줘. JSON 초안으로 HTML을 만들고 원문 대조와 화면 검사를 거쳐 편집 가능한 PPTX로 내보내 줘.
+
+Run a complete source-to-HTML example from the project root.
+
+```bash
+node scripts/build-brief.mjs examples/source-to-board-brief.brief.json dist/board.html --source=examples/source-to-board-brief.md --expected-slides=6
+node scripts/qa-html-deck.mjs dist/board.html --strict --expected-slides=6 --screenshots=dist/full-render
+npm run test:quality
+```
+
+The builder checks for unsupported numeric tokens, including changed signs, units and ranges. With `compare: true` it calculates changes for matched observations. For a target or forecast, keep the label and omit `compare`. Review the field-specific `[review]` suggestions for repeated numbers, costs and proposed actions. These checks cannot verify that a number belongs to the right group or that a recommendation follows from the source. Compare important claims with the original and inspect the rendered result. [Review the before-and-after examples](docs/quality/README.md).
+
+## Test the exporters
+
+Run `npm test` from the repository root to check agent compatibility, regression tests, HTML QA, the editable PPTX matrix and the local Google Slides plan matrix. The tests use temporary output directories and do not write to Google Drive.
+
+The focused tests cover image loading, CLI options, request batches, table alignment, Korean text layout and PNG transparency.
+
+```bash
+node --test scripts/export-regression.test.mjs scripts/qa-google-slides-png.test.mjs
+```
+
 ## Source-first example
 
 The example below starts from source material, not from an already-authored HTML deck:
 
 ```text
 examples/source-to-board-brief.md
+examples/source-to-board-brief.brief.json
 examples/source-to-board-brief.html
 ```
 
