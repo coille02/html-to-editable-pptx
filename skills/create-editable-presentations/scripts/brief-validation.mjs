@@ -21,7 +21,11 @@ const percentile = String.raw`[pP]\d+(?:\.\d+)?(?![\d%])`;
 // (9월 1일~14일), but the days must still belong to the reported month.
 const startDate = String.raw`(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일`;
 const endDate = String.raw`(?:(\d{4})\s*년\s*)?(?:(\d{1,2})\s*월\s*)?(\d{1,2})\s*일(?:까지)?`;
-const datePeriod = String.raw`${startDate}(?:\s*(?:부터|[~–—-])\s*${endDate})?`;
+const periodJoin = String.raw`\s*(?:부터|[~–—-])\s*`;
+const datePeriod = String.raw`${startDate}(?:${periodJoin}${endDate})?`;
+const monthPeriod = String.raw`(?<year>\d{4})\s*년\s*(?<month>\d{1,2})\s*월(?:${periodJoin}(?:(?<endYear>\d{4})\s*년\s*)?(?<endMonth>\d{1,2})\s*월(?:까지)?)?`;
+const isoDate = String.raw`\d{4}-\d{2}-\d{2}(?!\d)`;
+const isoPeriod = String.raw`(?<iso>${isoDate})(?:${periodJoin}(?<isoEnd>${isoDate})(?:까지)?)?`;
 const amount = String.raw`(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?`;
 const currencyCode = String.raw`(?:USD|KRW|EUR|GBP|JPY)`;
 const currency = String.raw`(?:\p{Sc}|${currencyCode})`;
@@ -32,10 +36,11 @@ const scale = String.raw`(?:[십백천](?:\s*[만억조])?|[만억조])`;
 const scaledUnit = String.raw`${scale}(?:\s*${amount}\s*${scale})*(?:\s*(?:${amount}\s*)?${countedUnit})?`;
 const koreanUnit = String.raw`개월|분기|시간|${scaledUnit}|${countedUnit}|년|월|일|주|분|초|회|배|곳`;
 const englishUnit = String.raw`(?:percentage\s+points?|percent|pp|(?:thousand|million|billion|trillion)(?:\s+${denomination})?|days?|weeks?|months?|years?|hours?|minutes?|seconds?|slides?|[KMGT]i?B(?:/s)?|[KMGT]?bps|ms|s|h|${currencyCode})(?![a-zA-Z])`;
-const unit = String.raw`(?:\s*(?:%[pP]?|${koreanUnit}|${englishUnit})|-${englishUnit}|[a-zA-Z]+)?`;
+const percentage = String.raw`(?:%[pP]|(?:%|퍼센트)(?:\s*포인트)?)`;
+const unit = String.raw`(?:\s*(?:${percentage}|${koreanUnit}|${englishUnit})|-${englishUnit}|[a-zA-Z]+)?`;
 const quantity = String.raw`(?:[+\-]\s*)?(?:${currency}\s*[+\-]?\s*)?${amount}${unit}`;
 const boundedQuantity = String.raw`(?:(?:[<>]=?|[≤≥])\s*)?${quantity}(?:\s*[~–—-]\s*${quantity})?(?:\s*(?:이하|이상|초과|미만))?`;
-const numericToken = new RegExp([datePeriod, quarter, percentile, boundedQuantity].join('|'), 'gu');
+const numericToken = new RegExp([datePeriod, monthPeriod, isoPeriod, quarter, percentile, boundedQuantity].join('|'), 'gu');
 
 function numbers(text) {
   return Array.from(text.normalize('NFKC').replaceAll('−', '-').matchAll(numericToken), (match) => {
@@ -45,7 +50,15 @@ function numbers(text) {
       const end = endDay ? [endYear ?? year, Number(endMonth ?? month), Number(endDay)].join('/') : '';
       return { raw, key: 'date:' + start + '~' + end };
     }
-    const key = raw.replace(/[\s,]/g, '').replace(/[–—]|(?<=\d)-(?=\d)/g, '~').replace(/^P/, 'p');
+    const period = match.groups;
+    if (period.month) {
+      const start = [period.year, Number(period.month)].join('/');
+      const end = period.endMonth ? [period.endYear ?? period.year, Number(period.endMonth)].join('/') : '';
+      return { raw, key: 'month:' + start + '~' + end };
+    }
+    if (period.iso) return { raw, key: 'iso:' + period.iso + '~' + (period.isoEnd ?? '') };
+    const key = raw.replace(/[\s,]/g, '').replace(/[–—]|(?<=\d)-(?=\d)/g, '~').replace(/^P/, 'p')
+      .replaceAll('퍼센트', '%').replace(/%(?:포인트|P)/g, '%p');
     const end = match.index + raw.length;
     return { raw, key, index: match.index, line: match.input, after: match.input.slice(end, end + 32) };
   });
@@ -65,9 +78,14 @@ function checkKeys(value, path, required, optional = []) {
   }
 }
 
-// A direction word applies only to the immediately preceding change.
-function changeKey(key, after) {
-  const direction = /^(?:이|가|을|를|만큼)?\s*(?:(?<decline>하락|감소|단축|줄었|줄어|줄고|줄였|낮아)|상승|증가|늘었|늘어|늘고|높아)/.exec(after);
+// Match the change itself ("fell by 20%"), not the endpoint ("fell to 20%").
+const koreanChange = /^(?:이|가|을|를|만큼)?\s*(?:(?<decline>하락|감소|단축|줄었|줄어|줄고|줄였|낮아)|상승|증가|늘었|늘어|늘고|높아)/;
+const changeBefore = /\b(?:(?<decline>falls?|fell|decrease[sd]?|decline[sd]?|drop(?:s|ped)?|reduce[sd]?|reduction|shrank|down)|rises?|rose|increase[sd]?|grows?|grew|growth|climbed|up)(?:\s+(?:by|of))?\s+$/i;
+const changeNoun = /^\s+(?:(?<decline>fall|decrease|decline|drop|reduction)|rise|increase|growth|gain)\b/i;
+
+function changeKey({ key, line, index, after }) {
+  const before = line?.slice(Math.max(0, index - 32), index);
+  const direction = koreanChange.exec(after) ?? changeBefore.exec(before) ?? changeNoun.exec(after);
   if (!direction) return key;
   const sign = direction.groups.decline ? '-' : '+';
   if (/^[+-]/.test(key)) return key[0] === sign ? key : null;
@@ -78,13 +96,15 @@ function checkText(value, path, allowed, changes) {
   if (typeof value !== 'string' || !value.trim()) fail(path, 'supply non-empty text.');
   if (placeholder.test(value.trim())) fail(path, 'replace placeholder text with supported content.');
   if (allowed) {
-    for (const { raw, key, after } of numbers(value)) {
-      const directed = changeKey(key, after);
+    for (const token of numbers(value)) {
+      const { raw, key } = token;
+      const directed = changeKey(token);
       if (changes?.has(directed)) continue;
       const observations = allowed.get(key);
       if (observations) {
+        if (directed === null) fail(path, `"${raw}" has a sign that contradicts the direction of change.`);
         if (directed === key || observations.some(o => {
-          const original = changeKey(key, o.after);
+          const original = changeKey(o);
           return original === key || original === directed;
         })) continue;
         fail(path, `"${raw}" contradicts the direction of change in the source.`);
@@ -112,13 +132,14 @@ function checkRows(rows, kind, path, allowed) {
 // Only compute a change when the author explicitly identifies matched,
 // chronological observations. Never infer comparability from digits alone.
 const observation = /^((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,6}))?)\s*(%|명|개|건|회|초|분|시간|원|ms|s|h|MB|GB|TB)?$/;
-const nonActual = /(?:목표(?:치)?|예상(?:치)?|전망(?:치)?|계획(?:안)?|추정(?:치)?|\b(?:target|goal|forecast|projected|plan|planned|estimate|estimated))\s*$/i;
-const headerQualifier = /(?:\([^()]*\)|[1-4]분기|Q[1-4]|실적|결과)\s*$/i;
+// A target may qualify a measure ("목표 인원"). Attainment and accuracy
+// measure observed performance against a target or forecast.
+const projectedKorean = /(?:목표|예상|전망|계획|추정)(?!(?:치|안)?\s*(?:대비|달성률|달성도|이행률|정확도))/;
+const projectedEnglish = /\b(?:target|goal|forecast|projected|plan|planned|estimate|estimated)\b(?!\s+(?:attainment|achievement|completion|accuracy|error)\b)/i;
 
 function projectedColumn(value) {
-  const header = value.normalize('NFKC').trim();
-  // Both "Forecast (Q4)" and "Q4 (forecast)" describe a projection.
-  return nonActual.test(header.replace(headerQualifier, '')) || nonActual.test(header.replace(/\)$/, ''));
+  const header = value.normalize('NFKC');
+  return projectedKorean.test(header) || projectedEnglish.test(header);
 }
 
 // Reject a reversal only where the source explicitly orders two unique
@@ -135,9 +156,13 @@ function checkSourceOrder(rows, allowed, path) {
     const between = a.line.slice(a.index + a.raw.length, b.index).trim();
     const before = a.line.slice(0, a.index).split(/[.!?。]/).at(-1);
     const paired = between === '에서' && /^(?:으)?로/.test(b.after.trim());
+    const fromTo = /^to$/i.test(between) && /\bfrom\s*$/i.test(before) &&
+      !/\b(?:rang(?:e[ds]?|ing)|var(?:y|ies|ied|ying))\s+from\s*$/i.test(before);
+    const beforeAfter = /(?:^|\s)(?:기존|이전|(?:변경|도입|전환|시범)\s*전)(?:은|는|에는?)?\s*:?\s*$/.test(before) &&
+      /^(?:[,·]|에서)?\s*(?:이후|(?:변경|도입|전환|시범)\s*후)(?:은|는|에는?)?\s*:?$/.test(between);
     const labelled = earlier !== later && before.includes(earlier) && between.includes(later) &&
       !/[.!?。]/.test(between) && !before.includes(later) && !between.includes(earlier);
-    if (paired || labelled) fail(`${path}[${index}]`, 'earlier and later values appear reversed in this row. Check the source.');
+    if (paired || fromTo || beforeAfter || labelled) fail(`${path}[${index}]`, 'earlier and later values appear reversed in this row. Check the source.');
   }
 }
 

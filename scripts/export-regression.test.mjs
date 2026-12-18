@@ -156,11 +156,15 @@ test('editable exports use painted text and the displayed values of table cells'
       [data-pptx-line] { display:block } th, td { width:180px }
     </style>
     <section data-pptx-slide>
-      <h1 data-deck-native="text" data-deck-id="title">Sales $17M<span style="color:transparent"> Draft $40M</span></h1>
+      <h1 data-deck-native="text" data-deck-id="title">Sales $17M<span style="color:transparent;text-shadow:0 1px"> Draft $40M</span></h1>
       <p data-deck-native="text" data-deck-id="lines" data-pptx-text-mode="lines">
         <span data-pptx-line>Costs $3M<span style="display:inline-block;clip-path:inset(100%)"><b> Draft $1M</b></span></span>
         <span data-pptx-line style="-webkit-text-fill-color:transparent">Draft</span>
         <span style="clip-path:inset(100%);display:block"><span data-pptx-line>Draft</span></span>
+        <span data-pptx-line style="clip-path:inset(50%)">Draft</span>
+        <span data-pptx-line style="clip-path:inset(0 100% 0 0)">Draft</span>
+        <span data-pptx-line style="clip-path:inset(35% 0 65%)">Draft</span>
+        <span data-pptx-line style="clip-path:inset(10%);text-align:center">Visible</span>
         <span data-pptx-line>Paid <span style="color:transparent">Draft <b style="color:green">today</b></span></span>
         <span data-pptx-line style="background:black;color:transparent">Draft <b style="color:white">Approved</b></span>
       </p>
@@ -168,7 +172,7 @@ test('editable exports use painted text and the displayed values of table cells'
     ${['native', 'boxy'].map(mode => `<section data-pptx-slide>
       <table data-deck-native="table" data-deck-id="rates" data-pptx-table-mode="${mode}">
         <tr><th data-pptx-text="Draft">Actual</th><th>Goal</th></tr>
-        <tr><td data-pptx-text="45%"></td><td data-pptx-text="99%">45%<i style="color:transparent">Draft</i></td></tr>
+        <tr><td data-pptx-text="45%"></td><td data-pptx-text="99%" style="color:transparent;background:black"><b style="color:white">45%</b>Draft</td></tr>
       </table>
     </section>`).join('')}`);
   for (const script of ['export-html-editable-deck.mjs', 'export-html-google-slides-plan.mjs']) {
@@ -180,19 +184,18 @@ test('editable exports use painted text and the displayed values of table cells'
   const manifest = JSON.parse(await readFile(path.join(dir, 'paint.hybrid.manifest.json'), 'utf8'));
   for (const [i, name] of ['transparent and clipped text', 'native table', 'boxy table'].entries()) {
     await t.test(name, async () => {
-      const expected = i ? ['Actual', 'Goal', '45%'] : ['Sales $17M', 'Costs $3M', 'Paid today', 'Approved'];
+      const expected = i ? ['Actual', 'Goal', '45%'] : ['Sales $17M', 'Costs $3M', 'Visible', 'Paid today', 'Approved'];
       const xml = await zip.file(`ppt/slides/slide${i + 1}.xml`).async('string');
       const pptx = Array.from(xml.matchAll(/<a:t>(.*?)<\/a:t>/g), (match) => match[1]).filter(Boolean);
       const slides = plan.slides[i].batches.flatMap((batch) => batch.requests.map((r) => r.insertText?.text)).filter(Boolean);
-      if (i === 0) {
-        const requests = plan.slides[i].batches.flatMap((batch) => batch.requests);
-        const id = requests.find((r) => r.insertText?.text.endsWith('Approved')).insertText.objectId;
-        const style = requests.find((r) => r.updateTextStyle?.objectId === id).updateTextStyle.style;
-        assert.deepEqual(style.foregroundColor.opaqueColor.rgbColor, { red: 1, green: 1, blue: 1 });
-        assert.match(xml, /<a:srgbClr val="FFFFFF"[^>]*>.*?<a:t>Approved<\/a:t>/);
-      }
       assert.deepEqual({ pptx, slides }, { pptx: expected, slides: expected });
-      assert.doesNotMatch(JSON.stringify(manifest.slides[i].browserText), /Draft|99%/);
+      const snapshot = JSON.stringify(manifest.slides[i].browserText);
+      assert.doesNotMatch(snapshot, /Draft|99%/);
+      assert.match(snapshot, i ? /45%/ : /Approved/);
+      const textRun = xml.match(/<a:r>.*?<\/a:r>/gs).find((r) => /<a:t>(?:Approved|45%)<\/a:t>/.test(r));
+      assert.match(textRun, /<a:srgbClr val="FFFFFF"/);
+      const styles = plan.slides[i].batches.flatMap((batch) => batch.requests.map((r) => r.updateTextStyle?.style)).filter(Boolean);
+      assert.deepEqual(styles.at(-1).foregroundColor.opaqueColor.rgbColor, { red: 1, green: 1, blue: 1 });
     });
   }
 });

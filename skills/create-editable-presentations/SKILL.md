@@ -68,7 +68,7 @@ node scripts/qa-pptx-package.mjs dist/deck.hybrid.pptx --require-text-audit
 
 Use `--format=pdf` for PDF only. Match the authored theme. The primary hybrid profile uses `preview-safe=false` and `--bg-native=hide`. Require 100% native text-character coverage, complete required objects, and native PowerPoint charts with editable workbooks. Missing chart data, raster text, unexplained fallbacks or package defects block delivery. Use native tables for row edits, boxy for precise cell geometry. Preserve unsupported text-free decoration only.
 
-Keep the matching manifest beside the PPTX. Package QA compares Chromium text against the saved PowerPoint shapes and table cells. It ignores whitespace, so inspect wrapping and spacing in the rendered PPTX on every slide. Inspect actual PDF pages separately. Background PNGs omit native layers. Use `preview-fidelity` only for a separate requested compatibility copy. Image and native-only modes and `--fallback=editable` are diagnostic. Never substitute them silently.
+Keep the matching manifest beside the PPTX. Package QA checks visible text and table cell positions against the Chromium snapshot. Inspect wrapping and spacing on every rendered PPTX slide and check actual PDF pages separately. Background PNGs omit native layers. Use `preview-fidelity` only for a separate requested compatibility copy. Image and native-only modes and `--fallback=editable` are diagnostic. Never substitute them silently.
 
 ### Direct Google Slides
 

@@ -129,7 +129,9 @@ node scripts/qa-export-manifest.mjs dist/deck.hybrid.manifest.json
 node scripts/qa-pptx-package.mjs dist/deck.hybrid.pptx --require-text-audit
 ```
 
-Keep the companion manifest next to the PPTX. The editable export records Chromium text independently of the native entries. Package QA compares each text object's content and each table's nonempty cells in order after Unicode normalization and whitespace removal. It reports the slide and object for missing, extra or altered text. Check word spacing, line breaks, blank cells, chart values and layout visually. For a standalone or legacy package, omit `--require-text-audit` to allow structural checks when no snapshot exists.
+Keep the companion manifest next to the PPTX. The editable export records Chromium text independently of the native entries. Package QA checks visible shape text and the row and column of each nonempty cell, preserving gaps in native and boxy tables. Old manifests without cell coordinates support only ordered content checks. Re-export to enable position checks. For a legacy package without a snapshot, omit `--require-text-audit` to allow structural checks.
+
+Write visible table values directly in the cells. The exporters ignore `data-pptx-text` overrides on `td` and `th`. In-flow CSS strings such as a minus sign in `::before` can become editable text. If `pptx.generated-text` flags a counter or separately positioned label, author it as an explicit text element and rerun QA. Keep private drafts out of the HTML. Hiding text with CSS does not guarantee redaction across formats. Check spacing, line breaks, chart values and layout in the rendered files.
 
 Create a separate compatibility copy only when needed:
 

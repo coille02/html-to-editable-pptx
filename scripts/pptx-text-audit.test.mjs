@@ -25,7 +25,7 @@ const html = `<!doctype html><meta charset="utf-8"><style>
     <tr><th>시범 전</th><th>시범 후</th></tr>
     <tr><td>42초</td><td>17초</td></tr>
     <tr><td>42</td><td>17</td></tr>
-    <tr><td rowspan="2">Plan B2 5%</td><td></td></tr>
+    <tr><td rowspan="2"><b>Plan B2</b> <span>5%</span></td><td></td></tr>
     <tr><td>60%</td></tr>
     <tr><td></td><td>45%</td></tr>
   </table>

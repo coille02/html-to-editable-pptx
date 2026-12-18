@@ -53,9 +53,28 @@ export async function waitForDeckRender(page, hookDelayMs) {
 // lines. A page-scoped handle shares this logic with candidate selection and capture.
 export function createLineInspector(page) {
   return page.evaluateHandle(() => {
-    function transparentBox(el) {
-      const style = getComputedStyle(el);
-      return style.opacity === '0' && style.display !== 'contents';
+    function transparent(color) {
+      return /^rgba\([^)]*, 0\)$|\/ 0\)$/.test(color);
+    }
+
+    function textPaint(style) {
+      // Chromium resolves the default -webkit-text-fill-color to currentColor.
+      if (!transparent(style.webkitTextFillColor)) return style.webkitTextFillColor;
+      if (parseFloat(style.webkitTextStrokeWidth) > 0 && !transparent(style.webkitTextStrokeColor)) return style.webkitTextStrokeColor;
+      if (style.backgroundClip === 'text' && (style.backgroundImage !== 'none' || !transparent(style.backgroundColor))) {
+        return style.backgroundColor;
+      }
+      return style.textShadow.match(/[a-z-]+\([^)]+\)/gi)?.find(color => !transparent(color));
+    }
+
+    function emptyInset(clipPath) {
+      const inset = clipPath.match(/^inset\(([^()]+)\)/);
+      if (!inset) return false;
+      // Chromium serializes zero as 0px. Other lengths need the reference box.
+      const sides = inset[1].split(' round ')[0].split(' ');
+      const [top, right = top, bottom = top, left = right] = sides.map(
+        value => value.endsWith('%') ? parseFloat(value) : value === '0px' ? 0 : NaN);
+      return top + bottom >= 100 || left + right >= 100;
     }
 
     function painted(el) {
@@ -63,7 +82,9 @@ export function createLineInspector(page) {
       // of transparent display:contents wrappers, even though they paint.
       if (!el.checkVisibility()) return false;
       for (let node = el; node; node = node.parentElement) {
-        if (transparentBox(node)) return false;
+        const style = getComputedStyle(node);
+        if (style.display === 'contents') continue;
+        if (style.opacity === '0' || emptyInset(style.clipPath)) return false;
       }
       return true;
     }
@@ -71,11 +92,22 @@ export function createLineInspector(page) {
     function rendered(el) {
       // A display:contents wrapper paints no box. Check the text's visibility
       // separately from opacity and content containment on its enclosing box.
-      if (getComputedStyle(el).visibility !== 'visible') return false;
+      const textStyle = getComputedStyle(el);
+      if (textStyle.visibility !== 'visible' || !textPaint(textStyle)) return false;
       while (el && getComputedStyle(el).display === 'contents') el = el.parentElement;
       if (!el || !painted(el)) return false;
       const style = getComputedStyle(el);
       return style.display === 'inline' || style.contentVisibility !== 'hidden';
+    }
+
+    function textColor(el) {
+      const fill = textPaint(getComputedStyle(el));
+      if (fill) return fill;
+      // A transparent owner can still contain a visible child on a dark background.
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.data.trim() && rendered(node.parentElement)) return textPaint(getComputedStyle(node.parentElement));
+      }
     }
 
     function visibleBox(el) {
@@ -87,22 +119,23 @@ export function createLineInspector(page) {
     function textOf(el) {
       if (!painted(el)) return '';
       const explicit = el.getAttribute('data-pptx-text');
-      if (explicit) return explicit;
+      if (explicit && !el.matches('td,th') && rendered(el)) return explicit;
       // innerText handles whitespace, text-transform and hidden content, but
-      // includes transparent boxes. Mask their subtrees without changing layout.
+      // includes transparent text. Compute overrides before changing inherited visibility.
       const masked = new Map();
-      for (const child of el.querySelectorAll('*')) {
-        if (masked.has(child.parentElement) || transparentBox(child)) {
-          masked.set(child, child.getAttribute('style'));
-        }
+      for (const child of [el, ...el.querySelectorAll('*')]) {
+        if (getComputedStyle(child).visibility !== 'visible') continue;
+        const visibility = rendered(child) ? 'visible' : 'hidden';
+        if (visibility === 'visible' && masked.get(child.parentElement)?.visibility !== 'hidden') continue;
+        masked.set(child, { style: child.getAttribute('style'), visibility });
       }
       try {
-        for (const [child, style] of masked) {
-          child.setAttribute('style', `${style ?? ''};visibility:hidden !important`);
+        for (const [child, { style, visibility }] of masked) {
+          child.setAttribute('style', `${style ?? ''};visibility:${visibility} !important`);
         }
         return (el.innerText ?? el.textContent).trim().replace(/\n{3,}/g, '\n\n');
       } finally {
-        for (const [child, style] of masked) {
+        for (const [child, { style }] of masked) {
           if (style === null) child.removeAttribute('style');
           else child.setAttribute('style', style);
         }
@@ -132,8 +165,68 @@ export function createLineInspector(page) {
       }
       return { lines };
     }
-    return Object.assign(inspectLines, { visibleBox, textOf, rendered });
+    function generatedVisible(style) {
+      return style.display !== 'none' && style.visibility === 'visible' && style.opacity !== '0' &&
+        !emptyInset(style.clipPath) && Boolean(textPaint(style));
+    }
+    return Object.assign(inspectLines, { visibleBox, textOf, rendered, textColor, generatedVisible });
   });
+}
+
+// innerText and Range omit generated text. During measurement only, replace
+// in-flow CSS strings with equivalent Text nodes so line QA, the independent
+// text snapshot and both exporters see the same signs, units and labels.
+export async function readDeckText(page, reader, options) {
+  if (!options.inspectLines || options.exportMode === 'image') return page.evaluate(reader, options);
+  const restore = await page.evaluateHandle(({ selector, index, inspectLines }) => {
+    const slides = document.querySelectorAll(selector);
+    const roots = index === undefined ? slides : [slides[index]];
+    const records = [];
+    for (const slide of roots) {
+      for (const el of [slide, ...slide.querySelectorAll('*')]) {
+        // Native chart labels come from the chart specification.
+        if (el.closest('[data-pptx-chart], [data-deck-native~="chart"], [data-pptx-native~="chart"]')) continue;
+        for (const side of ['before', 'after']) {
+          const css = getComputedStyle(el, '::' + side);
+          const value = css.content;
+          if (value === 'none' || value === 'normal' || value === '""' || value.startsWith('url(')) continue;
+          if (!inspectLines.generatedVisible(css) || !inspectLines.rendered(el)) continue;
+          let text;
+          try { text = JSON.parse(value); } catch { /* counters and other nonliteral CSS */ }
+          if (typeof text !== 'string' || css.position === 'absolute' || css.position === 'fixed') {
+            const owner = el.closest('[data-deck-id], [data-pptx-id]');
+            const id = owner?.dataset.deckId || owner?.dataset.pptxId || el.tagName;
+            throw new Error(`pptx.generated-text: ${id}::${side} needs an explicit editable text element.`);
+          }
+          const attr = 'data-deck-read-' + side;
+          records.push({ el, side, attr, original: el.getAttribute(attr), node: document.createTextNode(text) });
+        }
+      }
+    }
+    if (!records.length) return null;
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync('[data-deck-read-before]::before, [data-deck-read-after]::after { content:none !important }');
+    document.adoptedStyleSheets.push(sheet);
+    for (const { el, side, attr, node } of records) {
+      el.setAttribute(attr, '');
+      if (side === 'before') el.prepend(node);
+      else el.append(node);
+    }
+    return () => {
+      for (const { el, attr, original, node } of records) {
+        node.remove();
+        if (original === null) el.removeAttribute(attr);
+        else el.setAttribute(attr, original);
+      }
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter(s => s !== sheet);
+    };
+  }, { selector: options.selector, index: options.index, inspectLines: options.inspectLines });
+  try {
+    return await page.evaluate(reader, options);
+  } finally {
+    await restore.evaluate(undo => undo?.());
+    await restore.dispose();
+  }
 }
 
 // CSS attribute selectors, titles and paths can themselves contain '='.

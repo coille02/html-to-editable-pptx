@@ -100,31 +100,53 @@ async function readBrowserText(input) {
   return manifest.slides.map(slide => slide.browserText);
 }
 
+function slideText(xml) {
+  return Array.from(xml.matchAll(/<a:t\b[^>]*>([\s\S]*?)<\/a:t>/g), m => xmlDecode(m[1])).join('');
+}
+
 function checkBrowserText(xml, reference, slidePath, errors) {
   if (!Array.isArray(reference)) {
     addError(errors, 'text.snapshot', slidePath, 'Missing browser text for slide.');
     return;
   }
   const actual = new Map();
-  const normalize = text => text.normalize('NFC').replace(/\s+/gu, '');
+  const normalize = text => text.normalize('NFC').trim().replace(/\s+/gu, ' ');
   for (const match of xml.matchAll(/<p:(sp|graphicFrame)\b[^>]*>([\s\S]*?)<\/p:\1>/g)) {
     const shape = match[2];
-    const name = attribute(shape.match(/<p:cNvPr\b[^>]*>/)?.[0] ?? '', 'name');
-    const id = name?.replace(/%([0-9a-f]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
-    // Each non-empty cell is either one table cell or one boxy text shape.
-    const parts = shape.match(/<a:tc\b[^>]*>[\s\S]*?<\/a:tc>/g) ?? [shape];
-    for (const part of parts) {
-      const text = Array.from(part.matchAll(/<a:t\b[^>]*>([\s\S]*?)<\/a:t>/g), m => xmlDecode(m[1])).join('');
-      if (!text.trim()) continue;
-      if (!actual.has(id)) actual.set(id, []);
-      actual.get(id).push(text);
+    const props = shape.match(/<p:cNvPr\b[^>]*>/)?.[0] ?? '';
+    if (/^(1|true)$/i.test(attribute(props, 'hidden')?.trim())) continue;
+    const name = attribute(props, 'name');
+    const boxy = name?.match(/%r(\d+)c(\d+)$/);
+    const encodedId = boxy ? name.slice(0, boxy.index) : name;
+    const id = encodedId?.replace(/%([0-9a-f]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+    const parts = actual.get(id) ?? [];
+    if (/<a:tbl\b/.test(shape)) {
+      // OOXML includes a slot for every covered cell in a merge.
+      const rows = shape.match(/<a:tr\b[^>]*>[\s\S]*?<\/a:tr>/g) ?? [];
+      for (const [row, tr] of rows.entries()) {
+        const cells = tr.match(/<a:tc\b[^>]*?(?:\/>|>[\s\S]*?<\/a:tc>)/g) ?? [];
+        for (const [col, tc] of cells.entries()) {
+          const text = slideText(tc);
+          if (text.trim()) parts.push({ row, col, text });
+        }
+      }
+    } else {
+      const text = slideText(shape);
+      if (text.trim()) parts.push(boxy ? { row: Number(boxy[1]), col: Number(boxy[2]), text } : { text });
     }
+    if (parts.length) actual.set(id, parts);
   }
   for (const { id, text, cells } of reference) {
     const parts = actual.get(id) ?? [];
-    const matches = cells
-      ? cells.length === parts.length && cells.every((cell, i) => normalize(cell) === normalize(parts[i]))
-      : normalize(parts.join('')) === normalize(text);
+    // Earlier manifests stored only the nonempty cell strings.
+    const expected = cells?.filter(cell => typeof cell === 'string' || cell.text.trim());
+    const matches = expected
+      ? expected.length === parts.length && expected.every((cell, i) => {
+        const part = parts[i];
+        if (typeof cell === 'string') return normalize(cell) === normalize(part.text);
+        return cell.row === part.row && cell.col === part.col && normalize(cell.text) === normalize(part.text);
+      })
+      : normalize(parts.map(part => part.text).join('')) === normalize(text);
     if (!id || !matches) {
       addError(errors, 'text.mismatch', slidePath, 'Visible text differs for ' + (id || 'unannotated content') + '.');
     }

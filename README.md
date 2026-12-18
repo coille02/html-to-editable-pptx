@@ -242,7 +242,7 @@ node scripts/qa-export-manifest.mjs path/to/deck.hybrid.manifest.json
 node scripts/qa-pptx-package.mjs path/to/deck.hybrid.pptx --require-text-audit
 ```
 
-Keep the matching manifest beside the PowerPoint file. Package QA checks the editable text in the saved PPTX against the Chromium snapshot in that manifest, by object and by nonempty table cell. It ignores whitespace. Inspect spacing and layout on the rendered slides. With `--require-text-audit` a missing snapshot also fails. Omit this flag for structural checks on legacy files without a snapshot.
+Keep the matching manifest beside the PowerPoint file. Package QA compares the saved text with the Chromium snapshot by object and by table position, including gaps left by empty cells. A hidden title, a changed numeric boundary such as `B2 5%` becoming `B 25%`, or a value moving from goal to actual fails the check. Re-export older decks to capture cell positions. With `--require-text-audit` a missing snapshot also fails. Omit this flag for structural checks on legacy files without a snapshot.
 
 Package QA follows every native chart through its slide relationship and `externalData` link, then opens the embedded XLSX to require a real workbook and worksheet. A chart-looking object without that editable data chain fails.
 

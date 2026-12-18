@@ -4,7 +4,7 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
-import { createLineInspector, prepareDeckPage, splitOption } from './deck-page.mjs';
+import { createLineInspector, prepareDeckPage, readDeckText, splitOption } from './deck-page.mjs';
 
 const DEFAULTS = {
   selector: '[data-pptx-slide]',
@@ -180,7 +180,7 @@ async function inspectHtml(inputPath, opts) {
     await page.goto(pathToFileURL(inputPath).href, { waitUntil: 'load' });
     await prepareDeckPage(page);
 
-    const reportData = await page.evaluate(({ selector, expectedWidth, expectedHeight, maxWords, minContainerInset, strict, inspectLines }) => {
+    const reportData = await readDeckText(page, ({ selector, expectedWidth, expectedHeight, maxWords, minContainerInset, strict, inspectLines }) => {
       const elementClass = (el) => (typeof el.className === 'string' ? el.className : '');
       const elementLabel = (el) => {
         const className = elementClass(el).trim().split(/\s+/).filter(Boolean).slice(0, 2).join('.');
@@ -556,7 +556,8 @@ async function inspectHtml(inputPath, opts) {
           const bottom = (style.overflowY === 'visible' ? Math.max(box.bottom, paintedBounds.bottom) : box.bottom) - slideBox.top;
           const width = right - left;
           const height = bottom - top;
-          const textValue = (el.textContent || '').trim().replace(/\s+/g, ' ');
+          const boxText = strict ? directTextNodes.map((node) => node.textContent).join(' ') : el.textContent;
+          const textValue = boxText.trim().replace(/\s+/g, ' ');
           if (width >= 8 && height >= 8 && textValue) {
             textBoxes.push({
               paintedTextRects: strict ? paintedTextRects.map((r) => textBounds(r, cssPx(style.fontSize))) : null,
@@ -817,7 +818,7 @@ async function inspectHtml(inputPath, opts) {
             const a = textBoxes[i];
             const b = textBoxes[j];
             if (a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top) continue;
-            if (a.element.contains(b.element) || b.element.contains(a.element)) continue;
+            if (!strict && (a.element.contains(b.element) || b.element.contains(a.element))) continue;
             if (strict && !overlapsText(a.paintedTextRects, b.paintedTextRects)) continue;
             if (
               !strict &&

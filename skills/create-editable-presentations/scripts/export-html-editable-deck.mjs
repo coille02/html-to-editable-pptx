@@ -5,7 +5,7 @@ import JSZip from 'jszip';
 import { mkdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createLineInspector, prepareDeckPage, splitOption, waitForDeckRender } from './deck-page.mjs';
+import { createLineInspector, prepareDeckPage, readDeckText, splitOption, waitForDeckRender } from './deck-page.mjs';
 
 const DEFAULT_VIEWPORT = { width: 1280, height: 720 };
 const DEFAULT_PPTX_SIZE = { width: 13.333333, height: 7.5 }; // 1280/96 × 720/96
@@ -460,7 +460,7 @@ async function exportPdf(browser, opts, outPdf) {
 }
 
 async function harvestManifest(page, opts, index, inspectLines, auditText = false) {
-  return page.evaluate(({ selector, nativeSelector, index, nativeStrategy, defaultTextMode, inspectLines, auditText, fallbackStrategy, exportMode, previewSafe, tableMode: defaultTableMode, pptxW, pptxH, captureRasterTypes = [], failClosedTransforms = false }) => {
+  return readDeckText(page, ({ selector, nativeSelector, index, nativeStrategy, defaultTextMode, inspectLines, auditText, fallbackStrategy, exportMode, previewSafe, tableMode: defaultTableMode, pptxW, pptxH, captureRasterTypes = [], failClosedTransforms = false }) => {
     const warnings = [];
     const rasterCaptureTypeSet = new Set(captureRasterTypes.map((value) => String(value).trim().toLowerCase()).filter(Boolean));
     const slides = Array.from(document.querySelectorAll(selector));
@@ -623,7 +623,7 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
 
     function styleOf(el) {
       const cs = getStyle(el);
-      const color = parseColor(cs.color);
+      const color = parseColor(inspectLines.textColor(el));
       const background = parseColor(cs.backgroundColor);
       const borderColor = parseColor(cs.borderTopColor);
       const weightRaw = cs.fontWeight || '400';
@@ -1001,7 +1001,7 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
     function tableCellOptions(cell) {
       const cs = getStyle(cell);
       const fill = parseColor(cs.backgroundColor);
-      const textColor = parseColor(cs.color);
+      const textColor = parseColor(inspectLines.textColor(cell));
       const weightRaw = cs.fontWeight || '400';
       const weightNum = Number(weightRaw);
       const pad = paddingPt(cs);
@@ -1281,12 +1281,9 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
       const range = document.createRange();
       try {
         nodes: for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-          if (!node.data.trim() || getStyle(node.parentElement).visibility !== 'visible') continue;
+          if (!inspectLines.rendered(node.parentElement)) continue;
           let owner, cell;
           for (let el = node.parentElement; el && el !== slide; el = el.parentElement) {
-            const css = getStyle(el);
-            if (css.display === 'none' || (css.display !== 'contents' &&
-                (css.opacity === '0' || (css.display !== 'inline' && css.contentVisibility === 'hidden')))) continue nodes;
             if (!owner && objectIdByElement.has(el)) {
               const types = parseTypes(el);
               if (types.includes('chart')) continue nodes;
@@ -1294,6 +1291,8 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
               if (types.includes('text') || types.includes('table')) owner = el;
             }
           }
+          // A visible space between inline spans can separate two numbers.
+          if (!owner && !node.data.trim()) continue;
           range.selectNodeContents(node);
           if (![...range.getClientRects()].some(r => r.width > 0 && r.height > 0)) continue;
           // Selection includes the browser's text-transform result, even for
@@ -1307,9 +1306,8 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
           selection.removeAllRanges();
           selection.addRange(range);
           const text = selection.toString() || node.data;
-          const id = objectIdByElement.get(owner) ?? null;
-          if (!groups.has(id)) groups.set(id, new Map());
-          const parts = groups.get(id);
+          if (!groups.has(owner)) groups.set(owner, new Map());
+          const parts = groups.get(owner);
           parts.set(cell, (parts.get(cell) || '') + text);
         }
       } finally {
@@ -1320,9 +1318,12 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
         }
         if (saved) selection.addRange(saved);
       }
-      return Array.from(groups, ([id, parts]) => parts.has(undefined)
-        ? { id, text: parts.get(undefined) }
-        : { id, cells: [...parts.values()] });
+      return Array.from(groups, ([owner, parts]) => {
+        const id = objectIdByElement.get(owner) ?? null;
+        if (parts.has(undefined)) return { id, text: parts.get(undefined) };
+        const { owners } = buildTableGrid(Array.from(owner.rows));
+        return { id, cells: owners.map(({ cell, row, col }) => ({ row, col, text: parts.get(cell) ?? '' })) };
+      });
     }
     const browserText = auditText ? browserTextSnapshot() : undefined;
     function ancestorObjectIdsFor(el) {
@@ -1890,7 +1891,7 @@ function pptxObjectName(id) {
   return id?.replace(/[%&<>"']/g, c => '%' + c.charCodeAt(0).toString(16));
 }
 
-function addNativeText(slide, entry) {
+function addNativeText(slide, entry, cell) {
   const s = entry.style || {};
   const align = pptxTextAlign(s);
   // An explicit CSS line is already positioned by its own measured box.
@@ -1902,7 +1903,8 @@ function addNativeText(slide, entry) {
   const valign = measuredLine && !s.pptxValign ? 'mid' : pptxTextValign(s);
   const opts = {
     ...entry.box,
-    objectName: pptxObjectName(entry.objectId),
+    // A literal % in the id is escaped, so the coordinate suffix is unambiguous.
+    objectName: pptxObjectName(entry.objectId) + (cell ? `%r${cell.row}c${cell.col}` : ''),
     fontFace: s.fontFace || 'Aptos',
     fontSize: s.fontSizePt || 18,
     color: normalizeHex(s.color, '000000'),
@@ -2195,7 +2197,7 @@ function addBoxyTable(slide, pptx, entry) {
         box: cell.box,
         style,
         text: cell.text,
-      }) || emitted;
+      }, cell) || emitted;
     }
   });
   return emitted;

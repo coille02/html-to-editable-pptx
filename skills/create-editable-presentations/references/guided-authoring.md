@@ -68,7 +68,7 @@ node scripts/build-brief.mjs brief.json deck.html --source=notes.txt --expected-
 node scripts/qa-html-deck.mjs deck.html --strict --expected-slides=4 --screenshots=dist/full-render
 ```
 
-For PDF, CSV or a transcript, supply a faithful text extract with the original units. For idea-only work omit `--source` and avoid unsourced figures. A token check can reject unsupported numbers but cannot prove the narrative or the meaning of a citation.
+For PDF, CSV or a transcript, supply a faithful text extract with the original units. For idea-only work omit `--source` and avoid unsourced figures. The builder treats Korean year–month pairs, ISO dates and supported ranges as complete periods. It distinguishes `3%포인트` from `3%` and checks explicit change directions and before/after pairs. Verify which metric each number belongs to, especially when values recur or the time order is implicit.
 
 Read every `[review]` message even when the build succeeds. Each points to a field that may repeat a headline number, imply a monetary cost or present a proposed action as settled. Check the source, revise only if warranted, and rebuild. These messages are suggestions. Silence does not validate the story.
 

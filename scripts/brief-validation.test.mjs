@@ -43,11 +43,11 @@ test('explicit transitions establish source order while mere mentions and repeat
   assert.doesNotThrow(() => checkComparison({}));
   const rows = structuredClone(comparison.rows);
   rows[1] = ['Requests', '120', '100'];
-  for (const source of [englishNotes, '변경 전 100, 변경 후 120. 오류 5%, 3%.']) {
+  for (const source of [englishNotes, '변경 전 100, 변경 후 120. 오류 5%, 3%.', '기존 100에서 변경 후 120으로. 오류 5%, 3%.']) {
     assert.throws(() => checkComparison({ rows }, source), /slide 1\.rows\[1\].*reversed/);
   }
   for (const source of ['Requests: 100, 120. Errors: 5%, 3%.', englishNotes + ' Peak: 120.',
-    'Requests range from 100 to 120. Errors: 5%, 3%.']) {
+    'Requests range from 100 to 120. Errors: 5%, 3%.', 'Requests varied from 100 to 120. Errors: 5%, 3%.']) {
     assert.doesNotThrow(() => checkComparison({ rows }, source));
   }
 });
@@ -63,7 +63,8 @@ test('signed observations cannot be paired with the opposite direction', () => {
 });
 
 test('English wording must agree with observed and calculated changes', () => {
-  for (const title of ['Request volume fell by 20%', 'Requests dropped 20%', 'A 20% decrease in requests']) {
+  for (const title of ['Request volume fell by 20%', 'Requests dropped 20%', 'A 20% decrease in requests',
+    'Requests decrease by 20%', 'A decline of 20%', 'Volume falls 20%']) {
     assert.throws(() => checkComparison({ title }), /slide 1\.title.*20%/, title);
   }
   for (const title of ['Request volume rose by 20%', 'Requests grew 20%', 'Errors fell by 2 pp']) {

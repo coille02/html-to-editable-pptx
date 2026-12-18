@@ -17,6 +17,8 @@ const header = `<!doctype html><meta charset="utf-8"><style>
   .rate::after {content:attr(data-unit)}
   .goal::before {content:"Target: "}
   .secret::after {content:"old"; opacity:0}
+  .masked::before {content:"Draft"; color:rgba(30,40,50,0)}
+  .cut::after {content:"Secret";display:inline-block;clip-path:inset(50%)}
   .marker::before {content:""; background:#999}
   .number::before {content:counter(list-item)}
   [data-pptx-line] {display:block}
@@ -38,7 +40,7 @@ test('visible CSS signs, labels and units are editable once in both formats', as
     <p class="marker" data-deck-native="text" data-deck-id="lines" data-pptx-text-mode="lines">
       <span class="negative secret" data-pptx-line>3%p</span></p>
     <table data-deck-id="table" data-deck-native="table" data-pptx-table-mode="native">
-      <tr><th>Change</th></tr><tr><td class="negative">10%</td></tr></table>`);
+      <tr><th class="masked cut">Change</th></tr><tr><td class="negative">10%</td></tr></table>`);
   await run('qa-html-deck', 'view.html', '--strict');
   await run('export-html-editable-deck', 'view.html', '.', '--profile=powerpoint-editable', '--format=pptx');
   await run('qa-pptx-package', 'view.hybrid.pptx', '--require-text-audit');
