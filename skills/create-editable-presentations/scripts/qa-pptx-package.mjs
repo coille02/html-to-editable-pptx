@@ -101,7 +101,21 @@ async function readBrowserText(input) {
 }
 
 function slideText(xml) {
-  return Array.from(xml.matchAll(/<a:t\b[^>]*>([\s\S]*?)<\/a:t>/g), m => xmlDecode(m[1])).join('');
+  // Runs can split a single word. Only line and paragraph breaks separate words.
+  const tokens = xml.matchAll(/<a:t\b[^>]*>([\s\S]*?)<\/a:t>|<\/a:p>|<a:br\b[^>]*>/g);
+  return Array.from(tokens, m => m[1] === undefined ? '\n' : xmlDecode(m[1])).join('').trimEnd();
+}
+
+function sameCellPosition(cell, part) {
+  if (cell.row !== part.row || cell.col !== part.col) return false;
+  // Native tables carry their own grid. For boxy text also check the actual
+  // translation, since moving a shape leaves its authored name unchanged.
+  if (part.offset === undefined || cell.x === undefined || cell.y === undefined) return true;
+  if (!part.offset) return false;
+  return ['x', 'y'].every(axis => {
+    const value = attribute(part.offset, axis);
+    return value !== null && Math.abs(Number(value) - cell[axis] * 914400) <= 1;
+  });
 }
 
 function checkBrowserText(xml, reference, slidePath, errors) {
@@ -132,19 +146,26 @@ function checkBrowserText(xml, reference, slidePath, errors) {
       }
     } else {
       const text = slideText(shape);
-      if (text.trim()) parts.push(boxy ? { row: Number(boxy[1]), col: Number(boxy[2]), text } : { text });
+      if (text.trim()) parts.push(boxy ? {
+        row: Number(boxy[1]), col: Number(boxy[2]), text,
+        offset: shape.match(/<a:off\b[^>]*>/)?.[0] ?? null,
+      } : { text });
     }
     if (parts.length) actual.set(id, parts);
   }
-  for (const { id, text, cells } of reference) {
-    const parts = actual.get(id) ?? [];
+  for (const { id, text, cells, caption } of reference) {
+    const all = actual.get(id) ?? [];
     // Earlier manifests stored only the nonempty cell strings.
+    const grid = cells && typeof cells[0] !== 'string';
+    const parts = grid ? all.filter(part => part.row !== undefined) : all;
+    const extra = grid ? all.filter(part => part.row === undefined).map(part => part.text).join('') : '';
     const expected = cells?.filter(cell => typeof cell === 'string' || cell.text.trim());
     const matches = expected
-      ? expected.length === parts.length && expected.every((cell, i) => {
+      ? normalize(caption ?? '') === normalize(extra)
+      && expected.length === parts.length && expected.every((cell, i) => {
         const part = parts[i];
         if (typeof cell === 'string') return normalize(cell) === normalize(part.text);
-        return cell.row === part.row && cell.col === part.col && normalize(cell.text) === normalize(part.text);
+        return sameCellPosition(cell, part) && normalize(cell.text) === normalize(part.text);
       })
       : normalize(parts.map(part => part.text).join('')) === normalize(text);
     if (!id || !matches) {

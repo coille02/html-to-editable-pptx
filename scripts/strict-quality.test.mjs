@@ -103,11 +103,13 @@ test('strict catches text beyond the slide, parent clipping and overlapping rows
 test('strict checks parent and child text for overlap using their own runs', async (t) => {
   const run = await fixture(t, `${title}
     <p data-deck-id="collision" data-deck-native="text" style="position:relative">Operating cost<b style="position:absolute;left:0;top:0">Actual revenue</b></p>
+    <p data-deck-id="narrow" data-deck-native="text" style="position:relative">12%<b style="position:absolute;left:0;top:0">-</b></p>
     <p data-deck-id="separate" data-deck-native="text" style="position:relative">Target<b style="position:absolute;right:0;top:0">Forecast</b></p>
     <table data-deck-id="totals" data-deck-native="table"><tr><td>Total <strong>$24M</strong> net</td></tr></table>`);
   assert.doesNotMatch(run(0), /layout\.collision/);
   const errors = run(1, '--strict').split('Warnings')[0];
   assert.match(errors, /layout\.collision: slide 1 .*"Operating cost" overlaps "Actual revenue"/);
+  assert.match(errors, /layout\.collision: slide 1 .*"12%" overlaps "-"/);
   assert.doesNotMatch(errors, /Target|Forecast|Total|\$24M/);
 });
 

@@ -23,7 +23,8 @@ const startDate = String.raw`(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*
 const endDate = String.raw`(?:(\d{4})\s*년\s*)?(?:(\d{1,2})\s*월\s*)?(\d{1,2})\s*일(?:까지)?`;
 const periodJoin = String.raw`\s*(?:부터|[~–—-])\s*`;
 const datePeriod = String.raw`${startDate}(?:${periodJoin}${endDate})?`;
-const monthPeriod = String.raw`(?<year>\d{4})\s*년\s*(?<month>\d{1,2})\s*월(?:${periodJoin}(?:(?<endYear>\d{4})\s*년\s*)?(?<endMonth>\d{1,2})\s*월(?:까지)?)?`;
+const monthEnd = String.raw`(?:(?<endYear>\d{4})\s*년\s*)?(?<endMonth>\d{1,2})\s*월(?:\s*(?<endDay>\d{1,2})\s*일)?(?:까지)?`;
+const monthPeriod = String.raw`(?<year>\d{4})\s*년\s*(?<month>\d{1,2})\s*월(?:${periodJoin}${monthEnd})?`;
 const isoDate = String.raw`\d{4}-\d{2}-\d{2}(?!\d)`;
 const isoPeriod = String.raw`(?<iso>${isoDate})(?:${periodJoin}(?<isoEnd>${isoDate})(?:까지)?)?`;
 const amount = String.raw`(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?`;
@@ -54,7 +55,8 @@ function numbers(text) {
     if (period.month) {
       const start = [period.year, Number(period.month)].join('/');
       const end = period.endMonth ? [period.endYear ?? period.year, Number(period.endMonth)].join('/') : '';
-      return { raw, key: 'month:' + start + '~' + end };
+      const day = period.endDay ? '/' + Number(period.endDay) : '';
+      return { raw, key: 'month:' + start + '~' + end + day };
     }
     if (period.iso) return { raw, key: 'iso:' + period.iso + '~' + (period.isoEnd ?? '') };
     const key = raw.replace(/[\s,]/g, '').replace(/[–—]|(?<=\d)-(?=\d)/g, '~').replace(/^P/, 'p')
@@ -79,13 +81,13 @@ function checkKeys(value, path, required, optional = []) {
 }
 
 // Match the change itself ("fell by 20%"), not the endpoint ("fell to 20%").
-const koreanChange = /^(?:이|가|을|를|만큼)?\s*(?:(?<decline>하락|감소|단축|줄었|줄어|줄고|줄였|낮아)|상승|증가|늘었|늘어|늘고|높아)/;
+const koreanChange = /^(?:이|가|을|를|만큼)?\s*(?:(?<decline>하락|감소|단축|줄었|줄어|줄고|줄였|낮아)|상승|증가|늘었|늘어|늘고|높아|올랐)/;
 const changeBefore = /\b(?:(?<decline>falls?|fell|decrease[sd]?|decline[sd]?|drop(?:s|ped)?|reduce[sd]?|reduction|shrank|down)|rises?|rose|increase[sd]?|grows?|grew|growth|climbed|up)(?:\s+(?:by|of))?\s+$/i;
-const changeNoun = /^\s+(?:(?<decline>fall|decrease|decline|drop|reduction)|rise|increase|growth|gain)\b/i;
+const changeAfter = /^\s+(?:(?<decline>fall|decrease|decline|drop|reduction|lower(?!\s+bound\b))|rise|increase|growth(?!\s+rate\b)|gain|higher)\b/i;
 
 function changeKey({ key, line, index, after }) {
   const before = line?.slice(Math.max(0, index - 32), index);
-  const direction = koreanChange.exec(after) ?? changeBefore.exec(before) ?? changeNoun.exec(after);
+  const direction = koreanChange.exec(after) ?? changeBefore.exec(before) ?? changeAfter.exec(after);
   if (!direction) return key;
   const sign = direction.groups.decline ? '-' : '+';
   if (/^[+-]/.test(key)) return key[0] === sign ? key : null;
@@ -134,7 +136,7 @@ function checkRows(rows, kind, path, allowed) {
 const observation = /^((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,6}))?)\s*(%|명|개|건|회|초|분|시간|원|ms|s|h|MB|GB|TB)?$/;
 // A target may qualify a measure ("목표 인원"). Attainment and accuracy
 // measure observed performance against a target or forecast.
-const projectedKorean = /(?:목표|예상|전망|계획|추정)(?!(?:치|안)?\s*(?:대비|달성률|달성도|이행률|정확도))/;
+const projectedKorean = /(?:목표(?!\s*달성\s*인원)|예상|전망|계획|추정)(?!(?:치|안)?\s*(?:대비|달성률|달성도|이행률|정확도))/;
 const projectedEnglish = /\b(?:target|goal|forecast|projected|plan|planned|estimate|estimated)\b(?!\s+(?:attainment|achievement|completion|accuracy|error)\b)/i;
 
 function projectedColumn(value) {
@@ -158,8 +160,8 @@ function checkSourceOrder(rows, allowed, path) {
     const paired = between === '에서' && /^(?:으)?로/.test(b.after.trim());
     const fromTo = /^to$/i.test(between) && /\bfrom\s*$/i.test(before) &&
       !/\b(?:rang(?:e[ds]?|ing)|var(?:y|ies|ied|ying))\s+from\s*$/i.test(before);
-    const beforeAfter = /(?:^|\s)(?:기존|이전|(?:변경|도입|전환|시범)\s*전)(?:은|는|에는?)?\s*:?\s*$/.test(before) &&
-      /^(?:[,·]|에서)?\s*(?:이후|(?:변경|도입|전환|시범)\s*후)(?:은|는|에는?)?\s*:?$/.test(between);
+    const beforeAfter = /(?:^|\s)(?:기존|이전|before|(?:변경|도입|전환|시범)\s*전)(?:은|는|에는?)?\s*:?\s*$/i.test(before) &&
+      /^(?:[,·→]|에서)?\s*(?:이후|after|(?:변경|도입|전환|시범)\s*후)(?:은|는|에는?)?\s*:?$/i.test(between);
     const labelled = earlier !== later && before.includes(earlier) && between.includes(later) &&
       !/[.!?。]/.test(between) && !before.includes(later) && !between.includes(earlier);
     if (paired || fromTo || beforeAfter || labelled) fail(`${path}[${index}]`, 'earlier and later values appear reversed in this row. Check the source.');

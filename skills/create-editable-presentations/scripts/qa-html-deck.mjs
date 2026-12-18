@@ -558,7 +558,7 @@ async function inspectHtml(inputPath, opts) {
           const height = bottom - top;
           const boxText = strict ? directTextNodes.map((node) => node.textContent).join(' ') : el.textContent;
           const textValue = boxText.trim().replace(/\s+/g, ' ');
-          if (width >= 8 && height >= 8 && textValue) {
+          if ((strict || width >= 8) && height >= 8 && textValue) {
             textBoxes.push({
               paintedTextRects: strict ? paintedTextRects.map((r) => textBounds(r, cssPx(style.fontSize))) : null,
               element: el,

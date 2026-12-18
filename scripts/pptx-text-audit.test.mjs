@@ -91,6 +91,13 @@ test('package QA rejects omitted, duplicated and substituted slide text despite 
   const boxySlide = await boxy.file(slide).async('string');
   assert.doesNotMatch(boxySlide, /<a:tbl>/);
   await checkCellBoundaries(boxy, boxySlide);
+  await t.test('boxy value moved by coordinates alone', async () => {
+    const moved = boxySlide.replace(/name="figures%r6c1"[\s\S]*?<a:off x="\d+"/, p => p.replace(/x="\d+"$/, 'x="0"'));
+    assert.notEqual(moved, boxySlide);
+    boxy.file(slide, moved);
+    await writeFile(path.join(cwd, file), await boxy.generateAsync({ type: 'nodebuffer' }));
+    await assert.rejects(audit('--require-text-audit'), /text\.mismatch.*figures/);
+  });
   await t.test('boxy value moved into blank cell', async () => {
     const moved = html.replace('table-mode="native"', 'table-mode="boxy"')
       .replace('<td></td><td>45%</td>', '<td>45%</td><td></td>');
@@ -104,4 +111,38 @@ test('package QA rejects omitted, duplicated and substituted slide text despite 
   await writeFile(path.join(cwd, 'view.html'), html.replace('id="detail"', 'id="detail" data-pptx-text="계획"'));
   await run('export-html-editable-deck', 'view.html', '.', '--format=pptx', '--profile=powerpoint-editable');
   await assert.rejects(audit('--require-text-audit'), /text\.mismatch.*detail/);
+});
+
+test('table units and paragraph boundaries survive native and boxy export', async t => {
+  const cwd = await mkdtemp(path.join(tmpdir(), 'pptx-caption-'));
+  t.after(() => rm(cwd, { recursive: true, force: true, maxRetries: 3 }));
+  const run = (script, ...args) => exec(process.execPath,
+    [fileURLToPath(new URL(script + '.mjs', import.meta.url)), ...args], { cwd, windowsHide: true, timeout: 30000 });
+  const body = ['native', 'boxy'].map(mode => `<section data-pptx-slide>
+    <h1 data-deck-id="title-${mode}" data-deck-native="text">Q2 results</h1>
+    <table data-deck-id="figures-${mode}" data-deck-native="table" data-pptx-table-mode="${mode}">
+      <caption style="caption-side:${mode === 'native' ? 'top' : 'bottom'}">USD in millions</caption>
+      <tr><th>Plan</th><th>Result</th></tr>
+      <tr><td style="white-space:pre">Plan B2\n5%</td><td>19</td></tr>
+    </table></section>`).join('');
+  await writeFile(path.join(cwd, 'view.html'), html.split('<section')[0] + body);
+  await run('export-html-editable-deck', 'view.html', '.', '--format=pptx', '--profile=powerpoint-editable');
+  await run('export-html-google-slides-plan', 'view.html', '.', '--profile=google-slides-native');
+  const file = 'view.hybrid.pptx';
+  const zip = await JSZip.loadAsync(await readFile(path.join(cwd, file)));
+  const plan = JSON.parse(await readFile(path.join(cwd, 'view.google-slides.plan.json'), 'utf8'));
+  for (const [i, slide] of plan.slides.entries()) {
+    const xml = await zip.file(`ppt/slides/slide${i + 1}.xml`).async('string');
+    assert.equal(xml.match(/<a:t>USD in millions<\/a:t>/g)?.length, 1);
+    const units = slide.batches.flatMap(b => b.requests.filter(r => r.insertText?.text === 'USD in millions'));
+    assert.equal(units.length, 1);
+  }
+  const audit = () => run('qa-pptx-package', file, '--require-text-audit');
+  await run('qa-export-manifest', 'view.hybrid.manifest.json');
+  await run('qa-google-slides-plan', 'view.google-slides.plan.json');
+  await audit();
+  const slide = 'ppt/slides/slide1.xml';
+  zip.file(slide, (await zip.file(slide).async('string')).replace('USD in millions', 'USD in billions'));
+  await writeFile(path.join(cwd, file), await zip.generateAsync({ type: 'nodebuffer' }));
+  await assert.rejects(audit(), /text\.mismatch/);
 });

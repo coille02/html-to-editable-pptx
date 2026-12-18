@@ -14,6 +14,9 @@ const header = `<!doctype html><meta charset="utf-8"><style>
   * {margin:0;box-sizing:border-box}
   section {width:1280px;height:720px;padding:64px;font:28px/1.5 Arial}
   .negative::before {content:"−"}
+  .sign {color:transparent}
+  .sign::before {content:"−";color:red}
+  .gradient {background:linear-gradient(red,blue);background-clip:text;color:transparent}
   .rate::after {content:attr(data-unit)}
   .goal::before {content:"Target: "}
   .secret::after {content:"old"; opacity:0}
@@ -36,6 +39,9 @@ async function fixture(t, body) {
 test('visible CSS signs, labels and units are editable once in both formats', async (t) => {
   const { run, read } = await fixture(t, `
     <h1 class="negative" data-deck-native="text" data-deck-id="amount">12%</h1>
+    <p data-deck-native="text" data-deck-id="delta">Margin <span class="sign"></span>12%</p>
+    <p data-deck-native="text" data-deck-id="sales">Sales $17M<span style="display:inline-block;clip-path:inset(24px)"> Internal estimate $40M</span></p>
+    <p data-deck-native="text" data-deck-id="revenue">Revenue <span class="gradient"><b>$19M</b></span></p>
     <p class="goal" data-deck-native="text" data-deck-id="target">Conversion <span class="rate" data-unit="%">13</span></p>
     <p class="marker" data-deck-native="text" data-deck-id="lines" data-pptx-text-mode="lines">
       <span class="negative secret" data-pptx-line>3%p</span></p>
@@ -51,7 +57,7 @@ test('visible CSS signs, labels and units are editable once in both formats', as
   const pptx = Array.from(xml.matchAll(/<a:t>(.*?)<\/a:t>/g), m => m[1]);
   const plan = JSON.parse(await read('view.google-slides.plan.json'));
   const slides = plan.slides[0].batches.flatMap(b => b.requests.map(r => r.insertText?.text)).filter(Boolean);
-  const expected = ['−12%', 'Target: Conversion 13%', '−3%p', 'Change', '−10%'].sort();
+  const expected = ['−12%', 'Margin −12%', 'Sales $17M', 'Revenue $19M', 'Target: Conversion 13%', '−3%p', 'Change', '−10%'].sort();
   assert.deepEqual([pptx.sort(), slides.sort()], [expected, expected]);
 });
 

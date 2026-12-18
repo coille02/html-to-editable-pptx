@@ -1061,17 +1061,29 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
       return 'boxy';
     }
 
-    function readTable(el) {
+    function readTable(el, tableBox) {
       const rows = Array.from(el.rows || []);
       const tableRect = getRect(el);
-      const tableBox = relBox(el);
+      // Chromium includes the caption in the table's bounding rectangle.
+      // Its own text box must not overlap or stretch the native rows.
+      let gridTop = tableRect.top;
+      let gridHeight = tableRect.height;
+      if (el.caption && getRect(el.caption).height && rows.length) {
+        gridTop = getRect(rows[0]).top;
+        gridHeight = getRect(rows.at(-1)).bottom - gridTop;
+        const offset = gridTop - tableRect.top;
+        tableBox.px.y += offset;
+        tableBox.px.h -= tableRect.height - gridHeight;
+        tableBox.y = round(tableBox.px.y * pptxH / slideRect.height);
+        tableBox.h = round(tableBox.px.h * pptxH / slideRect.height);
+      }
       const { owners, colCount } = buildTableGrid(rows);
       const colSamples = Array.from({ length: colCount + 1 }, () => []);
       const rowSamples = Array.from({ length: rows.length + 1 }, () => []);
       colSamples[0].push(0);
       colSamples[colCount]?.push(tableRect.width);
       rowSamples[0].push(0);
-      rowSamples[rows.length]?.push(tableRect.height);
+      rowSamples[rows.length]?.push(gridHeight);
 
       owners.forEach(({ cell, col, colSpan }) => {
         const rect = getRect(cell);
@@ -1080,12 +1092,12 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
       });
       rows.forEach((tr, row) => {
         const rect = getRect(tr);
-        rowSamples[row]?.push(rect.top - tableRect.top);
-        rowSamples[row + 1]?.push(rect.bottom - tableRect.top);
+        rowSamples[row]?.push(rect.top - gridTop);
+        rowSamples[row + 1]?.push(rect.bottom - gridTop);
       });
 
       const colBoundaries = fillBoundaries(colSamples, colCount, tableRect.width);
-      const rowBoundaries = fillBoundaries(rowSamples, rows.length, tableRect.height);
+      const rowBoundaries = fillBoundaries(rowSamples, rows.length, gridHeight);
       const colW = normalizedLengths(colBoundaries, tableBox.w);
       const rowH = normalizedLengths(rowBoundaries, tableBox.h);
       const ownerByCell = new Map(owners.map((owner) => [owner.cell, owner]));
@@ -1194,7 +1206,7 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
         shape: el.getAttribute('data-pptx-shape') || (attrTokens(owner).includes('line') ? 'line' : ''),
         chart: type === 'chart' ? (metadata.chartSpec ?? readChartSpec(owner) ?? readChartSpec(el)) : null,
         slidesLinkedChart: type === 'chart' ? (metadata.slidesLinkedChart ?? readSlidesLinkedChart(owner) ?? readSlidesLinkedChart(el)) : null,
-        table: type === 'table' ? readTable(el) : null,
+        table: null,
         notes: el.getAttribute('data-pptx-notes') || '',
         previewNative: wantsPreviewNative(el),
         nativeDecision: 'native',
@@ -1202,7 +1214,8 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
         emitted: false,
         emissionReason: 'pending',
       };
-      if (type === 'table' && entry.table?.mode) {
+      if (type === 'table') {
+        entry.table = readTable(el, entry.box);
         entry.nativeDecision = entry.table.mode === 'boxy' ? 'boxy-table' : entry.table.mode === 'raster' ? 'background-only' : 'native-table';
       }
       if (type === 'text') warnTextFit(entry);
@@ -1322,7 +1335,12 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
         const id = objectIdByElement.get(owner) ?? null;
         if (parts.has(undefined)) return { id, text: parts.get(undefined) };
         const { owners } = buildTableGrid(Array.from(owner.rows));
-        return { id, cells: owners.map(({ cell, row, col }) => ({ row, col, text: parts.get(cell) ?? '' })) };
+        const cells = owners.map(({ cell, row, col }) => {
+          const { x, y } = relBox(cell);
+          return { row, col, x, y, text: parts.get(cell) ?? '' };
+        });
+        // Non-cell text (typically a caption with units) must also be audited.
+        return { id, cells, caption: parts.get(null) };
       });
     }
     const browserText = auditText ? browserTextSnapshot() : undefined;
@@ -1448,6 +1466,12 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
         if (type === 'text' && textMode === 'lines') {
           entries.push(...lineEntries(el, order + (typeIdx / 100), type, objectId, ancestorObjectIds));
         } else {
+          if (type === 'table' && !previewSafeBackground && el.caption && visibleBox(el.caption)
+            && !objectIdByElement.has(el.caption) && textOf(el.caption)) {
+            entries.push(baseEntry(el.caption, 'text', order, el, null, {
+              objectId, ancestorObjectIds, partId: 'table-caption',
+            }));
+          }
           entries.push(baseEntry(el, type, order + (typeIdx / 100), el, style, {
             objectId,
             ancestorObjectIds,

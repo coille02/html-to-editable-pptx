@@ -57,24 +57,30 @@ export function createLineInspector(page) {
       return /^rgba\([^)]*, 0\)$|\/ 0\)$/.test(color);
     }
 
-    function textPaint(style) {
-      // Chromium resolves the default -webkit-text-fill-color to currentColor.
-      if (!transparent(style.webkitTextFillColor)) return style.webkitTextFillColor;
-      if (parseFloat(style.webkitTextStrokeWidth) > 0 && !transparent(style.webkitTextStrokeColor)) return style.webkitTextStrokeColor;
+    function clippedBackground(style, parent) {
       if (style.backgroundClip === 'text' && (style.backgroundImage !== 'none' || !transparent(style.backgroundColor))) {
         return style.backgroundColor;
       }
-      return style.textShadow.match(/[a-z-]+\([^)]+\)/gi)?.find(color => !transparent(color));
+      // Chromium includes in-flow descendant glyphs in a text-clipped background.
+      if (parent && style.position === 'static') return clippedBackground(getComputedStyle(parent), parent.parentElement);
     }
 
-    function emptyInset(clipPath) {
+    function textPaint(el, style = getComputedStyle(el)) {
+      // Chromium resolves the default -webkit-text-fill-color to currentColor.
+      if (!transparent(style.webkitTextFillColor)) return style.webkitTextFillColor;
+      if (parseFloat(style.webkitTextStrokeWidth) > 0 && !transparent(style.webkitTextStrokeColor)) return style.webkitTextStrokeColor;
+      return clippedBackground(style, el.parentElement) ||
+        style.textShadow.match(/[a-z-]+\([^)]+\)/gi)?.find(color => !transparent(color));
+    }
+
+    function emptyInset(clipPath, el) {
       const inset = clipPath.match(/^inset\(([^()]+)\)/);
       if (!inset) return false;
-      // Chromium serializes zero as 0px. Other lengths need the reference box.
-      const sides = inset[1].split(' round ')[0].split(' ');
-      const [top, right = top, bottom = top, left = right] = sides.map(
-        value => value.endsWith('%') ? parseFloat(value) : value === '0px' ? 0 : NaN);
-      return top + bottom >= 100 || left + right >= 100;
+      const [top, right = top, bottom = top, left = right] = inset[1].split(' round ')[0].split(' ');
+      const box = el?.getBoundingClientRect();
+      const percent = (v, size) => v.endsWith('%') ? parseFloat(v) : v === '0px' ? 0 : 100 * parseFloat(v) / size;
+      return percent(top, box?.height) + percent(bottom, box?.height) >= 100 ||
+        percent(left, box?.width) + percent(right, box?.width) >= 100;
     }
 
     function painted(el) {
@@ -84,16 +90,15 @@ export function createLineInspector(page) {
       for (let node = el; node; node = node.parentElement) {
         const style = getComputedStyle(node);
         if (style.display === 'contents') continue;
-        if (style.opacity === '0' || emptyInset(style.clipPath)) return false;
+        if (style.opacity === '0' || emptyInset(style.clipPath, node)) return false;
       }
       return true;
     }
 
-    function rendered(el) {
+    function rendered(el, textStyle = getComputedStyle(el)) {
       // A display:contents wrapper paints no box. Check the text's visibility
       // separately from opacity and content containment on its enclosing box.
-      const textStyle = getComputedStyle(el);
-      if (textStyle.visibility !== 'visible' || !textPaint(textStyle)) return false;
+      if (textStyle.visibility !== 'visible' || !textPaint(el, textStyle)) return false;
       while (el && getComputedStyle(el).display === 'contents') el = el.parentElement;
       if (!el || !painted(el)) return false;
       const style = getComputedStyle(el);
@@ -101,12 +106,12 @@ export function createLineInspector(page) {
     }
 
     function textColor(el) {
-      const fill = textPaint(getComputedStyle(el));
+      const fill = textPaint(el);
       if (fill) return fill;
       // A transparent owner can still contain a visible child on a dark background.
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        if (node.data.trim() && rendered(node.parentElement)) return textPaint(getComputedStyle(node.parentElement));
+        if (node.data.trim() && rendered(node.parentElement)) return textPaint(node.parentElement);
       }
     }
 
@@ -165,16 +170,15 @@ export function createLineInspector(page) {
       }
       return { lines };
     }
-    function generatedVisible(style) {
-      return style.display !== 'none' && style.visibility === 'visible' && style.opacity !== '0' &&
-        !emptyInset(style.clipPath) && Boolean(textPaint(style));
+    function generatedVisible(el, style) {
+      return style.display !== 'none' && style.opacity !== '0' && !emptyInset(style.clipPath) && rendered(el, style);
     }
     return Object.assign(inspectLines, { visibleBox, textOf, rendered, textColor, generatedVisible });
   });
 }
 
 // innerText and Range omit generated text. During measurement only, replace
-// in-flow CSS strings with equivalent Text nodes so line QA, the independent
+// in-flow CSS strings with DOM text so line QA, the independent
 // text snapshot and both exporters see the same signs, units and labels.
 export async function readDeckText(page, reader, options) {
   if (!options.inspectLines || options.exportMode === 'image') return page.evaluate(reader, options);
@@ -190,7 +194,7 @@ export async function readDeckText(page, reader, options) {
           const css = getComputedStyle(el, '::' + side);
           const value = css.content;
           if (value === 'none' || value === 'normal' || value === '""' || value.startsWith('url(')) continue;
-          if (!inspectLines.generatedVisible(css) || !inspectLines.rendered(el)) continue;
+          if (!inspectLines.generatedVisible(el, css)) continue;
           let text;
           try { text = JSON.parse(value); } catch { /* counters and other nonliteral CSS */ }
           if (typeof text !== 'string' || css.position === 'absolute' || css.position === 'fixed') {
@@ -199,7 +203,16 @@ export async function readDeckText(page, reader, options) {
             throw new Error(`pptx.generated-text: ${id}::${side} needs an explicit editable text element.`);
           }
           const attr = 'data-deck-read-' + side;
-          records.push({ el, side, attr, original: el.getAttribute(attr), node: document.createTextNode(text) });
+          let node;
+          if (inspectLines.rendered(el)) {
+            node = document.createTextNode(text);
+          } else {
+            // A generated sign can have its own fill on a transparent host.
+            node = document.createElement('span');
+            node.style.cssText = `visibility:visible;color:${css.color};-webkit-text-fill-color:${css.webkitTextFillColor}`;
+            node.textContent = text;
+          }
+          records.push({ el, side, attr, original: el.getAttribute(attr), node });
         }
       }
     }

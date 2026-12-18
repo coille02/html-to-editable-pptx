@@ -29,6 +29,8 @@ test('pilot comparisons keep the original order even when the table rephrases th
   const row = brief.slides[1].rows[1];
   [row[1], row[2]] = [row[2], row[1]];
   assert.throws(() => validateBrief(brief, { sourceText }), /slide 2\.rows\[1\].*reversed/);
+  const arrow = sourceText.replace('42초, 변경 후', '42초 → 변경 후');
+  assert.throws(() => validateBrief(brief, { sourceText: arrow }), /slide 2\.rows\[1\].*reversed/);
 });
 
 const comparison = {
@@ -39,11 +41,24 @@ const englishNotes = 'Requests rose from 100 to 120. Errors fell from 5% to 3%.'
 const checkComparison = (slide, sourceText = englishNotes) =>
   validateBrief({ lang: 'en', source: 'Notes', slides: [{ ...comparison, ...slide }] }, { sourceText });
 
+test('headcounts of people who reached a target are observed results', () => {
+  const source = '서울은 전년 목표 달성 인원 800명, 올해 목표 달성 인원 960명. 부산은 전년 640명, 올해 720명.';
+  const rows = [['지역', '전년 목표 달성 인원', '올해 목표 달성 인원'], ['서울', '800명', '960명'], ['부산', '640명', '720명']];
+  assert.doesNotThrow(() => checkComparison({ rows }, source));
+  assert.equal(compareRows(rows, 'ko')[1][3], '+160명 (+20%)');
+  for (const projected of ['올해 목표 인원', '예상 달성 인원', '올해 목표 달성 인원(예상)']) {
+    rows[0][2] = projected;
+    assert.throws(() => checkComparison({ rows }, source), /observed results/);
+  }
+});
+
 test('explicit transitions establish source order while mere mentions and repeated values do not', () => {
   assert.doesNotThrow(() => checkComparison({}));
   const rows = structuredClone(comparison.rows);
   rows[1] = ['Requests', '120', '100'];
-  for (const source of [englishNotes, '변경 전 100, 변경 후 120. 오류 5%, 3%.', '기존 100에서 변경 후 120으로. 오류 5%, 3%.']) {
+  for (const source of [englishNotes, '변경 전 100, 변경 후 120. 오류 5%, 3%.', '기존 100에서 변경 후 120으로. 오류 5%, 3%.',
+    'Requests before: 100, after: 120. Errors fell from 5% to 3%.']) {
+    assert.doesNotThrow(() => checkComparison({}, source));
     assert.throws(() => checkComparison({ rows }, source), /slide 1\.rows\[1\].*reversed/);
   }
   for (const source of ['Requests: 100, 120. Errors: 5%, 3%.', englishNotes + ' Peak: 120.',
@@ -54,20 +69,30 @@ test('explicit transitions establish source order while mere mentions and repeat
 
 test('signed observations cannot be paired with the opposite direction', () => {
   const check = note => checkComparison({ note }, englishNotes + ' 매출 변동률은 -4.2%, 비용 변동률은 +7%다.');
-  for (const note of ['매출은 -4.2% 하락했다', '비용은 +7% 상승했다', 'Revenue rose to -4.2%']) {
+  for (const note of ['매출은 -4.2% 하락했다', '비용은 +7% 상승했다', '비용은 +7% 올랐다', 'Revenue rose to -4.2%',
+    'The interval has a +7% lower bound.']) {
     assert.doesNotThrow(() => check(note));
   }
-  for (const note of ['매출은 -4.2% 상승했다', '비용은 +7% 감소했다', 'Revenue grew by -4.2%']) {
+  for (const note of ['매출은 -4.2% 상승했다', '비용은 +7% 감소했다', 'Revenue grew by -4.2%', '매출은 -4.2% 올랐다']) {
     assert.throws(() => check(note), /slide 1\.note.*direction/, note);
   }
 });
 
+test('a reported growth rate can be negative without asserting an increase', () => {
+  const note = 'Revenue had a -4.2% growth rate.';
+  const source = englishNotes + ' ' + note;
+  assert.doesNotThrow(() => checkComparison({ note }, source));
+  assert.throws(() => checkComparison({ note: 'Revenue grew by -4.2%.' }, source), /direction/);
+  assert.throws(() => checkComparison({ note: 'Revenue had a +4.2% growth rate.' }, source), /absent/);
+});
+
 test('English wording must agree with observed and calculated changes', () => {
   for (const title of ['Request volume fell by 20%', 'Requests dropped 20%', 'A 20% decrease in requests',
-    'Requests decrease by 20%', 'A decline of 20%', 'Volume falls 20%']) {
+    'Requests decrease by 20%', 'A decline of 20%', 'Volume falls 20%', 'Request volume was 20% lower']) {
     assert.throws(() => checkComparison({ title }), /slide 1\.title.*20%/, title);
   }
-  for (const title of ['Request volume rose by 20%', 'Requests grew 20%', 'Errors fell by 2 pp']) {
+  for (const title of ['Request volume rose by 20%', 'Requests grew 20%', 'Errors fell by 2 pp',
+    'Request volume was 20% higher', 'Errors were 2 pp lower']) {
     assert.doesNotThrow(() => checkComparison({ title }));
   }
   const source = englishNotes + ' Costs declined by 8%.';
@@ -325,6 +350,8 @@ for (const [format, original, valid, wrong] of [
   ['Korean months', '2025년 1월과 2026년 2월', '2025년1월', ['2025년 2월', '2026년 1월', '2025년', '2월']],
   ['ISO dates', '2026-01-01과 2026-02-28', '2026-02-28', ['2026-01-28', '2026-02-01', '2026-01', '28']],
   ['month ranges', '2026년 1월부터 2월까지', '2026년 1월~2월', ['2026년 1월', '2월']],
+  ['month ranges ending on a day', '2025년 1월부터 3월 31일까지, 2026년 1월부터 3월 15일까지',
+    '2025년 1월~3월 31일', ['2025년 1월부터 3월 15일까지', '2026년 1월~3월 31일', '2025년 1월~3월', '31일']],
   ['ISO date ranges', '2026-01-01 ~ 2026-02-28', '2026-01-01–2026-02-28', ['2026-01-01', '2026-02-28']],
 ]) {
   test(format + ' cannot be split or recombined', () => {
