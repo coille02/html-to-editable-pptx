@@ -50,37 +50,89 @@ export async function waitForDeckRender(page, hookDelayMs) {
 }
 
 // The two exporters and strict QA must agree on the exact set of emitted
-// lines. A page-scoped handle shares this DOM logic without modifying the deck.
+// lines. A page-scoped handle shares this logic with candidate selection and capture.
 export function createLineInspector(page) {
-  return page.evaluateHandle(() => (owner) => {
-    const lines = Array.from(owner.querySelectorAll('[data-pptx-line], .pptx-line')).filter((line) => {
-      if (!line.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
-      const box = line.getBoundingClientRect();
-      return box.width > 0.2 && box.height > 0.2 &&
-        (line.getAttribute('data-pptx-text') || (line.innerText ?? line.textContent)).trim();
-    });
-    // No usable markers already means a single native text box.
-    if (!lines.length) return { lines };
-    const marked = new Set(lines);
-    const walker = document.createTreeWalker(owner, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      if (!node.data.trim()) continue;
-      let box = node.parentElement;
-      if (getComputedStyle(box).visibility !== 'visible') continue;
-      while (box && getComputedStyle(box).display === 'contents') box = box.parentElement;
-      if (!box?.checkVisibility({ checkOpacity: true })) continue;
-      let count = 0;
-      for (let el = node.parentElement; el !== owner; el = el.parentElement) {
-        if (marked.has(el)) count++;
-      }
-      if (count === 1) continue;
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      if (!Array.from(range.getClientRects()).some((r) => r.width > 0 && r.height > 0)) continue;
-      const problem = count ? 'nested line markers' : 'text outside line markers';
-      return { lines: [], issue: `${problem} near "${node.data.trim().slice(0, 40)}"` };
+  return page.evaluateHandle(() => {
+    function transparentBox(el) {
+      const style = getComputedStyle(el);
+      return style.opacity === '0' && style.display !== 'contents';
     }
-    return { lines };
+
+    function painted(el) {
+      // checkVisibility({ checkOpacity: true }) also rejects descendants
+      // of transparent display:contents wrappers, even though they paint.
+      if (!el.checkVisibility()) return false;
+      for (let node = el; node; node = node.parentElement) {
+        if (transparentBox(node)) return false;
+      }
+      return true;
+    }
+
+    function rendered(el) {
+      // A display:contents wrapper paints no box. Check the text's visibility
+      // separately from opacity and content containment on its enclosing box.
+      if (getComputedStyle(el).visibility !== 'visible') return false;
+      while (el && getComputedStyle(el).display === 'contents') el = el.parentElement;
+      if (!el || !painted(el)) return false;
+      const style = getComputedStyle(el);
+      return style.display === 'inline' || style.contentVisibility !== 'hidden';
+    }
+
+    function visibleBox(el) {
+      const box = el.getBoundingClientRect();
+      return box.width > 0.2 && box.height > 0.2 && painted(el) &&
+        (getComputedStyle(el).visibility === 'visible' || Boolean(el.innerText?.trim()));
+    }
+
+    function textOf(el) {
+      if (!painted(el)) return '';
+      const explicit = el.getAttribute('data-pptx-text');
+      if (explicit) return explicit;
+      // innerText handles whitespace, text-transform and hidden content, but
+      // includes transparent boxes. Mask their subtrees without changing layout.
+      const masked = new Map();
+      for (const child of el.querySelectorAll('*')) {
+        if (masked.has(child.parentElement) || transparentBox(child)) {
+          masked.set(child, child.getAttribute('style'));
+        }
+      }
+      try {
+        for (const [child, style] of masked) {
+          child.setAttribute('style', `${style ?? ''};visibility:hidden !important`);
+        }
+        return (el.innerText ?? el.textContent).trim().replace(/\n{3,}/g, '\n\n');
+      } finally {
+        for (const [child, style] of masked) {
+          if (style === null) child.removeAttribute('style');
+          else child.setAttribute('style', style);
+        }
+      }
+    }
+
+    function inspectLines(owner) {
+      const lines = Array.from(owner.querySelectorAll('[data-pptx-line], .pptx-line'))
+        .filter((line) => visibleBox(line) && textOf(line).trim());
+      // No usable markers already means a single native text box.
+      if (!lines.length) return { lines };
+      const marked = new Set(lines);
+      const walker = document.createTreeWalker(owner, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.data.trim()) continue;
+        if (!rendered(node.parentElement)) continue;
+        let count = 0;
+        for (let el = node.parentElement; el !== owner; el = el.parentElement) {
+          if (marked.has(el)) count++;
+        }
+        if (count === 1) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        if (!Array.from(range.getClientRects()).some((r) => r.width > 0 && r.height > 0)) continue;
+        const problem = count ? 'nested line markers' : 'text outside line markers';
+        return { lines: [], issue: `${problem} near "${node.data.trim().slice(0, 40)}"` };
+      }
+      return { lines };
+    }
+    return Object.assign(inspectLines, { visibleBox, textOf, rendered });
   });
 }
 

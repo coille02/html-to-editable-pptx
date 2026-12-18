@@ -71,11 +71,14 @@ test('strict detects tightly spaced rows without counting inline formatting or h
     </p>
     <p data-deck-id="single" data-deck-native="text" data-pptx-text-mode="lines" style="font:26px/.9 'Noto Sans KR',sans-serif">
       <span data-pptx-line>매출 <strong>12%</strong> 증가<sup>1</sup><span style="display:block;opacity:0">Draft</span></span>
+    </p>
+    <p data-deck-id="price" data-deck-native="text" data-pptx-text-mode="lines">
+      <span data-pptx-line>Price $30<span style="display:inline-block;content-visibility:hidden">Draft cost $3</span></span>
     </p>`);
   const errors = run(1, '--strict').split('Warnings')[0];
   assert.match(errors, /layout\.line-wrap: slide 1 .*korean/);
   assert.match(errors, /layout\.line-wrap: slide 1 .*english/);
-  assert.doesNotMatch(errors, /layout\.line-wrap: slide 1 .*single/);
+  assert.doesNotMatch(errors, /layout\.line-wrap: slide 1 .*(single|price)|Draft cost/);
 });
 
 test('strict catches text beyond the slide, parent clipping and overlapping rows', async (t) => {

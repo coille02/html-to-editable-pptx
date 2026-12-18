@@ -294,16 +294,10 @@ async function inspectHtml(inputPath, opts) {
       const describe = (el) => {
         const owner = el.closest('[data-deck-id], [data-pptx-id]');
         const id = owner?.getAttribute('data-deck-id') || owner?.getAttribute('data-pptx-id');
-        const value = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 52);
+        const value = inspectLines.textOf(el).trim().replace(/\s+/g, ' ').slice(0, 52);
         return `${id || elementLabel(el)}${value ? ` "${value}"` : ''}`;
       };
-      const rendered = (el) => {
-        // A display:contents wrapper has no box, but its text can be painted.
-        // Check the text's visibility and the nearest box's opacity separately.
-        if (getComputedStyle(el).visibility !== 'visible') return false;
-        while (el && getComputedStyle(el).display === 'contents') el = el.parentElement;
-        return !!el?.checkVisibility({ checkOpacity: true });
-      };
+      const rendered = inspectLines?.rendered;
       // Chromium's range boxes can be 1.5 em tall for Korean fallback fonts.
       // Trim vertical leading to avoid reporting adjacent lines as colliding.
       const textBounds = (r, size) => {
@@ -461,10 +455,12 @@ async function inspectHtml(inputPath, opts) {
         }
         for (const [line, rects] of lineRects) {
           if (rects.length < 2) continue;
-          // Inline emphasis, bidi and different font runs can produce several
-          // rects on one physical line. Count separated row centers instead.
+          // Inline emphasis and bidi can split a row into several rects.
+          // Tight rows can be closer than a glyph box, but reuse the same x range.
           const centers = rects.map((r) => (r.top + r.bottom) / 2);
-          if (Math.max(...centers) - Math.min(...centers) > Math.max(...rects.map((r) => r.height)) * 0.65) {
+          const stacked = rects.some((r, i) => rects.some((s, j) =>
+            j < i && Math.abs(centers[i] - centers[j]) > 1 && Math.min(r.right, s.right) - Math.max(r.left, s.left) > 1));
+          if (stacked || Math.max(...centers) - Math.min(...centers) > Math.max(...rects.map((r) => r.height)) * 0.65) {
             strictIssues.push({ code: 'layout.line-wrap', detail: `${describe(line)} spans multiple rows. Shorten it or use a separate data-pptx-line for each row.` });
           }
         }

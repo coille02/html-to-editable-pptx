@@ -107,6 +107,13 @@ test('partial and nested line markers preserve all visible text once in PPTX and
         Public <span style="opacity:0"><b style="visibility:visible">Secret</b></span><span style="visibility:hidden">Hidden<b style="visibility:visible">price</b></span>
       </p>
       <div style="opacity:0"><p data-deck-id="transparent" data-deck-native="text">Secret</p></div>
+    </section>
+    <section data-pptx-slide>
+      <h1 data-deck-id="heading" data-deck-native="text">Table</h1>
+      <table data-deck-id="prices" data-deck-native="table">
+        <tr><td>Price<i style="opacity:0">Secret</i></td><td style="opacity:0">Draft cost</td></tr>
+        <tr style="opacity:0"><td>Draft row</td><td>Secret</td></tr>
+      </table>
     </section>`;
   await writeFile(input, contents);
   await run(process.execPath, [htmlQa, input], opts);
@@ -132,6 +139,10 @@ test('partial and nested line markers preserve all visible text once in PPTX and
   const plan = JSON.parse(await readFile(path.join(dir, 'lines.google-slides.plan.json'), 'utf8'));
   const texts = plan.slides[0].batches.flatMap((batch) => batch.requests.map((r) => r.insertText?.text)).filter(Boolean);
   assert.deepEqual(texts, expected);
+  const tableXml = await zip.file('ppt/slides/slide2.xml').async('string');
+  assert.deepEqual(Array.from(tableXml.matchAll(/<a:t>(.*?)<\/a:t>/g), (match) => match[1]).filter(Boolean).sort(), ['Price', 'Table']);
+  const cells = plan.slides[1].batches.flatMap((batch) => batch.requests.map((r) => r.insertText?.text)).filter(Boolean);
+  assert.deepEqual(cells.sort(), ['Price', 'Table']);
 });
 
 test('HTML QA checks table alignment with canonical and legacy native attributes', async (t) => {

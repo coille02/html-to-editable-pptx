@@ -459,8 +459,8 @@ async function exportPdf(browser, opts, outPdf) {
   return slideCount;
 }
 
-async function harvestManifest(page, opts, index, inspectLines) {
-  return page.evaluate(({ selector, nativeSelector, index, nativeStrategy, defaultTextMode, inspectLines, fallbackStrategy, exportMode, previewSafe, tableMode: defaultTableMode, pptxW, pptxH, captureRasterTypes = [], failClosedTransforms = false }) => {
+async function harvestManifest(page, opts, index, inspectLines, auditText = false) {
+  return page.evaluate(({ selector, nativeSelector, index, nativeStrategy, defaultTextMode, inspectLines, auditText, fallbackStrategy, exportMode, previewSafe, tableMode: defaultTableMode, pptxW, pptxH, captureRasterTypes = [], failClosedTransforms = false }) => {
     const warnings = [];
     const rasterCaptureTypeSet = new Set(captureRasterTypes.map((value) => String(value).trim().toLowerCase()).filter(Boolean));
     const slides = Array.from(document.querySelectorAll(selector));
@@ -477,19 +477,15 @@ async function harvestManifest(page, opts, index, inspectLines) {
     function getRect(el) { return el.getBoundingClientRect(); }
     function getStyle(el) { return window.getComputedStyle(el); }
 
-    function isActuallyVisible(el) {
-      const cs = getStyle(el);
-      const r = getRect(el);
-      return cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity || '1') > 0 && r.width > 0.2 && r.height > 0.2;
-    }
+    const { visibleBox, textOf } = inspectLines;
 
     if (nativeStrategy === 'auto-text') {
       const autoSelector = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,figcaption,small,strong,em,span,[data-pptx-auto-text]';
       const raw = Array.from(slide.querySelectorAll(autoSelector))
         .filter((el) => !el.closest('[data-deck-native], [data-pptx-native]'))
         .filter((el) => !el.closest('[aria-hidden="true"]'))
-        .filter((el) => isActuallyVisible(el))
-        .filter((el) => (el.innerText || el.textContent || '').trim().length > 0);
+        .filter(visibleBox)
+        .filter((el) => textOf(el).length > 0);
       const owners = [];
       raw.forEach((el) => {
         // Keep a semantic parent when it owns direct text so mixed inline
@@ -639,7 +635,7 @@ async function harvestManifest(page, opts, index, inspectLines) {
       const zAttr = readNumAttr(el, ['data-pptx-z'], 0);
       const zCss = cs.zIndex === 'auto' ? 0 : Number(cs.zIndex) || 0;
       const transform = cs.transform && cs.transform !== 'none' ? cs.transform : '';
-      if (transform) warnings.push(`Element with text "${(el.innerText || el.textContent || '').trim().slice(0, 40)}" has CSS transform; DOMRect includes it but PPTX font metrics may differ.`);
+      if (transform) warnings.push(`Element with text "${textOf(el).slice(0, 40)}" has CSS transform; DOMRect includes it but PPTX font metrics may differ.`);
       return {
         display: cs.display,
         position: cs.position,
@@ -814,8 +810,7 @@ async function harvestManifest(page, opts, index, inspectLines) {
       if (tag === 'img' || tag === 'svg') return 'image';
       if (tag === 'canvas' || el.hasAttribute('data-pptx-chart')) return 'chart';
       if (tag === 'table') return 'table';
-      const text = (el.innerText || el.textContent || '').trim();
-      return text ? 'text' : 'shape';
+      return textOf(el) ? 'text' : 'shape';
     }
 
     function parseTypes(el) {
@@ -1101,7 +1096,7 @@ async function harvestManifest(page, opts, index, inspectLines) {
         if (placement.colSpan > 1) options.colspan = placement.colSpan;
         if (placement.rowSpan > 1) options.rowspan = placement.rowSpan;
         return {
-          text: (cell.innerText || cell.textContent || '').trim(),
+          text: textOf(cell),
           options,
         };
       }));
@@ -1118,7 +1113,7 @@ async function harvestManifest(page, opts, index, inspectLines) {
           rowSpan: owner.rowSpan,
           colSpan: owner.colSpan,
           box: relBox(owner.cell),
-          text: (owner.cell.innerText || owner.cell.textContent || '').trim(),
+          text: textOf(owner.cell),
           tag: owner.cell.tagName.toLowerCase(),
           style,
         };
@@ -1137,30 +1132,6 @@ async function harvestManifest(page, opts, index, inspectLines) {
         },
         cells,
       };
-    }
-
-    function textOf(el) {
-      return el.getAttribute('data-pptx-text') || (el.innerText || el.textContent || '').trim().replace(/\n{3,}/g, '\n\n');
-    }
-
-    // innerText includes opacity-zero descendants. A partial line fallback
-    // must not introduce a hidden alternative when it reads the whole owner.
-    function lineTextOf(el) {
-      const explicit = el.getAttribute('data-pptx-text');
-      if (explicit) return explicit;
-      if (!Array.from(el.querySelectorAll('*')).some((child) => getStyle(child).opacity === '0')) {
-        return (el.innerText ?? el.textContent).trim().replace(/\n{3,}/g, '\n\n');
-      }
-      const visibleText = (parent) => Array.from(parent.childNodes, (node) => {
-        if (node.nodeType === Node.TEXT_NODE) return getStyle(parent).visibility === 'visible' ? node.data : '';
-        if (node.nodeType !== Node.ELEMENT_NODE) return '';
-        const style = getStyle(node);
-        if (style.display === 'none' || style.opacity === '0') return '';
-        if (node.localName === 'br') return '\n';
-        const value = visibleText(node);
-        return style.display === 'block' ? `\n${value}\n` : value;
-      }).join('');
-      return visibleText(el).trim().replace(/[^\S\n]+/g, ' ').replace(/ *\n\s*/g, '\n');
     }
 
     function readSlidesLinkedChart(el) {
@@ -1212,7 +1183,7 @@ async function harvestManifest(page, opts, index, inspectLines) {
         role: el.getAttribute('data-pptx-role') || el.getAttribute('role') || '',
         box: relBox(el),
         style,
-        text: type === 'text' ? (metadata.text ?? textOf(el)) : '',
+        text: type === 'text' ? textOf(el) : '',
         href: el.getAttribute('href') || '',
         src: image?.src || '',
         imageSize: image ? {
@@ -1245,7 +1216,6 @@ async function harvestManifest(page, opts, index, inspectLines) {
           const entry = baseEntry(line, inheritedType, order + (i / 1000), el, null, {
             objectId,
             ancestorObjectIds,
-            text: lineTextOf(line),
             partId: `${inheritedType}-line-${i + 1}`,
             partIndex: i,
             partCount: lineNodes.length,
@@ -1255,11 +1225,11 @@ async function harvestManifest(page, opts, index, inspectLines) {
         });
       }
       warnings.push(`data-pptx-text-mode="lines" requested but ${issue || 'no [data-pptx-line] children found'}; falling back to one text box for "${objectId}".`);
-      return [baseEntry(el, inheritedType, order, el, null, { objectId, ancestorObjectIds, text: lineTextOf(el) })];
+      return [baseEntry(el, inheritedType, order, el, null, { objectId, ancestorObjectIds })];
     }
 
     const candidates = Array.from(slide.querySelectorAll(nativeSelector))
-      .filter((el) => isActuallyVisible(el));
+      .filter(visibleBox);
 
     const entries = [];
     const objects = [];
@@ -1300,6 +1270,61 @@ async function harvestManifest(page, opts, index, inspectLines) {
       identity: objectIdentityFor(el, order),
     }));
     const objectIdByElement = new Map(candidateRecords.map(({ el, identity }) => [el, identity.id]));
+    // Read Chromium's rendered selections independently of textOf and the emitted entries.
+    // An element with display:contents has no box to which opacity can apply.
+    function browserTextSnapshot() {
+      const groups = new Map();
+      const selection = window.getSelection();
+      const saved = selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+      const selectionStyles = new Map();
+      const walker = document.createTreeWalker(slide, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      try {
+        nodes: for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (!node.data.trim() || getStyle(node.parentElement).visibility !== 'visible') continue;
+          let owner, cell;
+          for (let el = node.parentElement; el && el !== slide; el = el.parentElement) {
+            const css = getStyle(el);
+            if (css.display === 'none' || (css.display !== 'contents' &&
+                (css.opacity === '0' || (css.display !== 'inline' && css.contentVisibility === 'hidden')))) continue nodes;
+            if (!owner && objectIdByElement.has(el)) {
+              const types = parseTypes(el);
+              if (types.includes('chart')) continue nodes;
+              if (types.includes('table')) cell = node.parentElement.closest('td,th');
+              if (types.includes('text') || types.includes('table')) owner = el;
+            }
+          }
+          range.selectNodeContents(node);
+          if (![...range.getClientRects()].some(r => r.width > 0 && r.height > 0)) continue;
+          // Selection includes the browser's text-transform result, even for
+          // locale-specific mappings. Make unselectable labels readable first.
+          const parent = node.parentElement;
+          if (getStyle(parent).userSelect === 'none' && !selectionStyles.has(parent)) {
+            const style = parent.getAttribute('style');
+            selectionStyles.set(parent, style);
+            parent.setAttribute('style', (style || '') + ';user-select:text !important');
+          }
+          selection.removeAllRanges();
+          selection.addRange(range);
+          const text = selection.toString() || node.data;
+          const id = objectIdByElement.get(owner) ?? null;
+          if (!groups.has(id)) groups.set(id, new Map());
+          const parts = groups.get(id);
+          parts.set(cell, (parts.get(cell) || '') + text);
+        }
+      } finally {
+        selection.removeAllRanges();
+        for (const [el, style] of selectionStyles) {
+          if (style === null) el.removeAttribute('style');
+          else el.setAttribute('style', style);
+        }
+        if (saved) selection.addRange(saved);
+      }
+      return Array.from(groups, ([id, parts]) => parts.has(undefined)
+        ? { id, text: parts.get(undefined) }
+        : { id, cells: [...parts.values()] });
+    }
+    const browserText = auditText ? browserTextSnapshot() : undefined;
     function ancestorObjectIdsFor(el) {
       const ids = [];
       for (let ancestor = el.parentElement; ancestor && ancestor !== slide; ancestor = ancestor.parentElement) {
@@ -1327,7 +1352,7 @@ async function harvestManifest(page, opts, index, inspectLines) {
         decision: 'native-candidate',
         reasons: [],
         emittedTypes: [],
-        text: textMode === 'lines' && types.includes('text') ? lineTextOf(el) : textOf(el),
+        text: textOf(el),
         box: relBox(el),
         fallback: false,
         previewSkipped: false,
@@ -1524,6 +1549,7 @@ async function harvestManifest(page, opts, index, inspectLines) {
         background: parseColor(slideStyle.backgroundColor),
       },
       theme,
+      browserText,
       objects,
       entries,
       warnings,
@@ -1535,6 +1561,7 @@ async function harvestManifest(page, opts, index, inspectLines) {
     nativeStrategy: opts.native,
     defaultTextMode: opts.textMode,
     inspectLines,
+    auditText,
     fallbackStrategy: opts.fallback,
     exportMode: opts.mode,
     previewSafe: opts.previewSafe,
@@ -1626,18 +1653,12 @@ export async function harvestHtmlDeckForTarget(rawOpts, {
         await setCurrentSlide(page, opts.selector, index);
         const manifest = await harvestManifest(page, opts, index, inspectLines);
 
-        await page.evaluate(({ selector, nativeSelector, index }) => {
+        await page.evaluate(({ selector, nativeSelector, index, inspectLines }) => {
           const slide = Array.from(document.querySelectorAll(selector))[index];
-          if (!slide) return;
-          const visible = (element) => {
-            const style = getComputedStyle(element);
-            const rect = element.getBoundingClientRect();
-            return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity || '1') > 0 && rect.width > 0.2 && rect.height > 0.2;
-          };
           Array.from(slide.querySelectorAll(nativeSelector))
-            .filter(visible)
+            .filter(inspectLines.visibleBox)
             .forEach((element, captureIndex) => element.setAttribute('data-target-capture-index', String(captureIndex)));
-        }, { selector: opts.selector, nativeSelector: NATIVE_SELECTOR, index });
+        }, { selector: opts.selector, nativeSelector: NATIVE_SELECTOR, index, inspectLines });
 
         const keepAuthoredIds = manifest.objects
           .filter((object) => object.requestedTypes?.some((type) => keepTypes.has(String(type).toLowerCase())))
@@ -1863,6 +1884,12 @@ function textMargin(style) {
   return margin.some((n) => n > 0.01) ? margin : 0;
 }
 
+// PptxGenJS escapes shape and table names differently. Encode only XML
+// metacharacters and the escape prefix, keeping Korean names readable.
+function pptxObjectName(id) {
+  return id?.replace(/[%&<>"']/g, c => '%' + c.charCodeAt(0).toString(16));
+}
+
 function addNativeText(slide, entry) {
   const s = entry.style || {};
   const align = pptxTextAlign(s);
@@ -1875,6 +1902,7 @@ function addNativeText(slide, entry) {
   const valign = measuredLine && !s.pptxValign ? 'mid' : pptxTextValign(s);
   const opts = {
     ...entry.box,
+    objectName: pptxObjectName(entry.objectId),
     fontFace: s.fontFace || 'Aptos',
     fontSize: s.fontSizePt || 18,
     color: normalizeHex(s.color, '000000'),
@@ -2159,6 +2187,7 @@ function addBoxyTable(slide, pptx, entry) {
     emitted = addBoxyCellBorders(slide, pptx, cell) || emitted;
     if (String(cell.text || '').trim()) {
       emitted = addNativeText(slide, {
+        objectId: entry.objectId,
         order: entry.order + (index / 1000) + 0.0001,
         type: 'text',
         tag: cell.tag || 'td',
@@ -2182,6 +2211,7 @@ function addNativeTable(slide, pptx, entry) {
   const rowH = Array.isArray(entry.table?.rowH) ? entry.table.rowH : undefined;
   slide.addTable(tableRows, {
     ...entry.box,
+    objectName: pptxObjectName(entry.objectId),
     ...(colW ? { colW } : {}),
     ...(rowH ? { rowH } : {}),
     border: { color: normalizeHex(entry.style?.borderColor, 'D9D9D9'), pt: Math.max(0.25, entry.style?.borderWidthPt || 0.25) },
@@ -2415,7 +2445,8 @@ async function exportPptx(browser, opts, baseName, outPptx, imageDir, manifestPa
 
   for (let i = 0; i < slideCount; i += 1) {
     await setCurrentSlide(page, opts.selector, i);
-    const manifest = await harvestManifest(page, opts, i, inspectLines);
+    const manifest = await harvestManifest(page, opts, i, inspectLines,
+      opts.profile === 'powerpoint-editable' && !opts.previewSafe && opts.manifest);
     manifests.push(manifest);
 
     const slide = pptx.addSlide();

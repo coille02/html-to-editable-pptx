@@ -5,7 +5,7 @@ import { compareRows, reviewBrief, validateBrief } from '../skills/create-editab
 
 test('target and forecast columns stay visible without being presented as observed changes', () => {
   for (const header of ['다음 분기 목표', '전망치', 'Q3 target', 'Forecast',
-    '목표(안)', '목표(3분기)', '예상 실적', 'Forecast (Q4)', 'Target Q3']) {
+    '목표(안)', '목표(3분기)', '예상 실적', '예상 결과', '3분기(전망)', 'Forecast (Q4)', 'Target Q3', 'Target (proposed)', 'Q3 (forecast)']) {
     const rows = [['Metric', 'Current', header], ['Rate', '10%', '15%'], ['Count', '200', '300']];
     const table = { kind: 'table', label: 'Status', title: 'Next quarter', rows, note: 'Review the goal' };
     const check = (compare) => validateBrief({ lang: 'en', source: 'Notes', slides: [{ ...table, compare }] });
@@ -16,6 +16,21 @@ test('target and forecast columns stay visible without being presented as observ
   assert.doesNotThrow(() => compareRows(actuals, 'ko'));
   actuals[0] = ['지표', '이전 실적', '목표 대비 실적'];
   assert.doesNotThrow(() => compareRows(actuals, 'ko'));
+});
+
+test('source checks reject explicitly reversed changes and unambiguous before/after pairs', () => {
+  const rows = [['지표', '시범 전', '시범 후'], ['누락률', '0.8%', '0.3%'], ['지연', '42초', '17초']];
+  const slide = { kind: 'table', label: '실적', title: '운영 성과', rows, compare: true, note: '비용 4.2% 감소' };
+  const sourceText = '비용 4.2% 하락. 시범 전 누락률은 0.8%, 시범 후에는 0.3%였다. 지연은 42초에서 17초로 감소했다.';
+  const check = override => validateBrief({ lang: 'ko', source: '메모', slides: [{ ...slide, ...override }] }, { sourceText });
+  assert.doesNotThrow(() => check({}));
+  assert.doesNotThrow(() => check({ note: '변동 폭 4.2%' }));
+  assert.throws(() => check({ note: '비용 4.2% 상승' }), /slide 1\.note.*direction/);
+  for (const index of [1, 2]) {
+    const switched = structuredClone(rows);
+    switched[index] = [rows[index][0], rows[index][2], rows[index][1]];
+    assert.throws(() => check({ rows: switched }), /slide 1\.rows.*reversed/);
+  }
 });
 
 test('editorial review points back to the smaller-model drafts without rewriting them', async () => {

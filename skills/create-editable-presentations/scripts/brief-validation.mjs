@@ -15,7 +15,7 @@ const placeholder = /\b(?:TODO|TBD|TBC|XXX|placeholder|lorem ipsum)\b|\{\{.+?\}\
 
 // Compare whole quantities, so 3% cannot be grounded by 13% or 3%p.
 // A range is a single claim. A year paired with a quarter is a single period.
-const quarter = String.raw`(?:Q\d+\s+\d{4}|\d{4}\s+Q\d+|Q\d+)`;
+const quarter = String.raw`(?:Q\d+\s+\d{4}|\d{4}\s*(?:Q\d+|년\s*[1-4]\s*분기)|Q\d+)`;
 const percentile = String.raw`[pP]\d+(?:\.\d+)?(?![\d%])`;
 // Anchor both endpoints together. Korean may omit the repeated month
 // (9월 1일~14일), but the days must still belong to the reported month.
@@ -23,9 +23,15 @@ const startDate = String.raw`(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*
 const endDate = String.raw`(?:(\d{4})\s*년\s*)?(?:(\d{1,2})\s*월\s*)?(\d{1,2})\s*일(?:까지)?`;
 const datePeriod = String.raw`${startDate}(?:\s*(?:부터|[~–—-])\s*${endDate})?`;
 const amount = String.raw`(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?`;
-const currency = String.raw`(?:\p{Sc}|USD|KRW|EUR|GBP|JPY)`;
-const koreanUnit = String.raw`개월|분기|시간|(?:[조억만천]\s*)?(?:원|달러|유로|엔|건|명|대|개)|년|월|일|주|분|초|회|배|곳|조|억|만`;
-const englishUnit = String.raw`(?:percentage\s+points?|percent|pp|thousand|million|billion|trillion|days?|weeks?|months?|years?|hours?|minutes?|seconds?|slides?|[KMGT]i?B(?:/s)?|[KMGT]?bps|ms|s|h|USD|KRW|EUR|GBP|JPY)(?![a-zA-Z])`;
+const currencyCode = String.raw`(?:USD|KRW|EUR|GBP|JPY)`;
+const currency = String.raw`(?:\p{Sc}|${currencyCode})`;
+const denomination = String.raw`(?:원|달러|유로|엔|${currencyCode}(?![a-zA-Z]))`;
+const countedUnit = String.raw`(?:${denomination}|건|명|대|개)`;
+// Keep each group and the final unit in amounts like 2억 5백만 원.
+const scale = String.raw`(?:[십백천](?:\s*[만억조])?|[만억조])`;
+const scaledUnit = String.raw`${scale}(?:\s*${amount}\s*${scale})*(?:\s*(?:${amount}\s*)?${countedUnit})?`;
+const koreanUnit = String.raw`개월|분기|시간|${scaledUnit}|${countedUnit}|년|월|일|주|분|초|회|배|곳`;
+const englishUnit = String.raw`(?:percentage\s+points?|percent|pp|(?:thousand|million|billion|trillion)(?:\s+${denomination})?|days?|weeks?|months?|years?|hours?|minutes?|seconds?|slides?|[KMGT]i?B(?:/s)?|[KMGT]?bps|ms|s|h|${currencyCode})(?![a-zA-Z])`;
 const unit = String.raw`(?:\s*(?:%[pP]?|${koreanUnit}|${englishUnit})|-${englishUnit}|[a-zA-Z]+)?`;
 const quantity = String.raw`(?:[+\-]\s*)?(?:${currency}\s*[+\-]?\s*)?${amount}${unit}`;
 const boundedQuantity = String.raw`(?:(?:[<>]=?|[≤≥])\s*)?${quantity}(?:\s*[~–—-]\s*${quantity})?(?:\s*(?:이하|이상|초과|미만))?`;
@@ -40,7 +46,8 @@ function numbers(text) {
       return { raw, key: 'date:' + start + '~' + end };
     }
     const key = raw.replace(/[\s,]/g, '').replace(/[–—]|(?<=\d)-(?=\d)/g, '~').replace(/^P/, 'p');
-    return { raw, key };
+    const end = match.index + raw.length;
+    return { raw, key, index: match.index, line: match.input, after: match.input.slice(end, end + 32) };
   });
 }
 
@@ -58,12 +65,31 @@ function checkKeys(value, path, required, optional = []) {
   }
 }
 
-function checkText(value, path, allowed) {
+// A direction word applies only to the immediately preceding change.
+function changeKey(key, after) {
+  const direction = /^(?:이|가|을|를|만큼)?\s*(?:(?<decline>하락|감소|단축|줄었|줄어|줄고|줄였|낮아)|상승|증가|늘었|늘어|늘고|높아)/.exec(after);
+  if (!direction) return key;
+  const sign = direction.groups.decline ? '-' : '+';
+  if (/^[+-]/.test(key)) return key[0] === sign ? key : null;
+  return sign + key;
+}
+
+function checkText(value, path, allowed, changes) {
   if (typeof value !== 'string' || !value.trim()) fail(path, 'supply non-empty text.');
   if (placeholder.test(value.trim())) fail(path, 'replace placeholder text with supported content.');
   if (allowed) {
-    for (const { raw, key } of numbers(value)) {
-      if (!allowed.has(key)) fail(path, `"${raw}" is absent from the source. Copy the original number, sign and unit or remove it.`);
+    for (const { raw, key, after } of numbers(value)) {
+      const directed = changeKey(key, after);
+      if (changes?.has(directed)) continue;
+      const observations = allowed.get(key);
+      if (observations) {
+        if (directed === key || observations.some(o => {
+          const original = changeKey(key, o.after);
+          return original === key || original === directed;
+        })) continue;
+        fail(path, `"${raw}" contradicts the direction of change in the source.`);
+      }
+      fail(path, `"${raw}" is absent from the source. Copy the original number, sign and unit or remove it.`);
     }
   }
 }
@@ -87,12 +113,39 @@ function checkRows(rows, kind, path, allowed) {
 // chronological observations. Never infer comparability from digits alone.
 const observation = /^((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,6}))?)\s*(%|명|개|건|회|초|분|시간|원|ms|s|h|MB|GB|TB)?$/;
 const nonActual = /(?:목표(?:치)?|예상(?:치)?|전망(?:치)?|계획(?:안)?|추정(?:치)?|\b(?:target|goal|forecast|projected|plan|planned|estimate|estimated))\s*$/i;
+const headerQualifier = /(?:\([^()]*\)|[1-4]분기|Q[1-4]|실적|결과)\s*$/i;
+
+function projectedColumn(value) {
+  const header = value.normalize('NFKC').trim();
+  // Both "Forecast (Q4)" and "Q4 (forecast)" describe a projection.
+  return nonActual.test(header.replace(headerQualifier, '')) || nonActual.test(header.replace(/\)$/, ''));
+}
+
+// Reject a reversal only where the source explicitly orders two unique
+// observations. Mention order alone is ambiguous in a narrative.
+function checkSourceOrder(rows, allowed, path) {
+  const [, earlier, later] = rows[0].map(s => s.normalize('NFKC').trim());
+  for (const [index, row] of rows.entries()) {
+    if (!index || row[1] === row[2]) continue;
+    const first = allowed.get(numbers(row[2])[0].key);
+    const second = allowed.get(numbers(row[1])[0].key);
+    if (first?.length !== 1 || second?.length !== 1) continue;
+    const [a] = first, [b] = second;
+    if (a.line !== b.line || a.index >= b.index) continue;
+    const between = a.line.slice(a.index + a.raw.length, b.index).trim();
+    const before = a.line.slice(0, a.index).split(/[.!?。]/).at(-1);
+    const paired = between === '에서' && /^(?:으)?로/.test(b.after.trim());
+    const labelled = earlier !== later && before.includes(earlier) && between.includes(later) &&
+      !/[.!?。]/.test(between) && !before.includes(later) && !between.includes(earlier);
+    if (paired || labelled) fail(`${path}[${index}]`, 'earlier and later values appear reversed in this row. Check the source.');
+  }
+}
 
 export function compareRows(rows, lang, path = 'table') {
   if (rows[0].length !== 3 || rows.length > 4) {
     fail(path, 'use metric, earlier, later and 2–3 data rows for compare, or omit compare.');
   }
-  if (rows[0].slice(1).some(header => nonActual.test(header))) {
+  if (rows[0].slice(1).some(projectedColumn)) {
     fail(path + '[0]', 'compare needs observed results. Keep the target or estimate visible and omit compare.');
   }
   const out = [[...rows[0], lang === 'ko' ? '변화 (계산)' : 'Change (calculated)']];
@@ -174,9 +227,13 @@ export function validateBrief(brief, { sourceText, expectedSlides } = {}) {
   }
   // In Markdown "- 10%" is a bullet, whereas "-10%" and "- -10%" are
   // signed observations. A range or unit cannot span separate list items.
-  const allowed = sourceText === undefined ? null : new Set(
-    sourceText.split(/\r\n?|\n/).flatMap(line => numbers(line.replace(/^\s*[-+]\s+/, '')).map(({ key }) => key))
-  );
+  const allowed = sourceText === undefined ? null : new Map();
+  for (const line of sourceText?.split(/\r\n?|\n/) ?? []) {
+    for (const token of numbers(line.replace(/^\s*[-+]\s+/, ''))) {
+      if (!allowed.has(token.key)) allowed.set(token.key, []);
+      allowed.get(token.key).push(token);
+    }
+  }
   const titles = new Set();
   for (const [i, slide] of brief.slides.entries()) {
     const path = `slide ${i + 1}`;
@@ -195,20 +252,21 @@ export function validateBrief(brief, { sourceText, expectedSlides } = {}) {
     }
     // Only a comparison's headline may cite its computed values. Input
     // cells and all other claims must still match the original source.
-    let titleValues = allowed;
+    let changes;
     if (slide.compare) {
       const calculated = compareRows(slide.rows, brief.lang, path + '.rows');
       if (allowed) {
-        titleValues = new Set(allowed);
+        checkSourceOrder(slide.rows, allowed, path + '.rows');
+        changes = new Set();
         for (const row of calculated.slice(1)) {
           for (const { key } of numbers(row.at(-1))) {
-            titleValues.add(key);
-            titleValues.add(key.replace(/^\+/, ''));
+            changes.add(key);
+            changes.add(key.replace(/^\+/, ''));
           }
         }
       }
     }
-    checkText(slide.title, path + '.title', titleValues);
+    checkText(slide.title, path + '.title', allowed, changes);
     const title = slide.title.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
     if (titles.has(title)) fail(path + '.title', 'replace this duplicate title with a distinct takeaway.');
     titles.add(title);

@@ -96,7 +96,7 @@ Export:
 ```bash
 node scripts/export-html-editable-deck.mjs examples/source-to-board-brief.html dist-source-board --profile=powerpoint-editable --theme=light
 node scripts/qa-export-manifest.mjs dist-source-board/source-to-board-brief.hybrid.manifest.json
-node scripts/qa-pptx-package.mjs dist-source-board/source-to-board-brief.hybrid.pptx
+node scripts/qa-pptx-package.mjs dist-source-board/source-to-board-brief.hybrid.pptx --require-text-audit
 ```
 
 ## Direct native Google Slides
@@ -239,8 +239,10 @@ Run manifest and PPTX package QA after every primary editable export:
 
 ```bash
 node scripts/qa-export-manifest.mjs path/to/deck.hybrid.manifest.json
-node scripts/qa-pptx-package.mjs path/to/deck.hybrid.pptx
+node scripts/qa-pptx-package.mjs path/to/deck.hybrid.pptx --require-text-audit
 ```
+
+Keep the matching manifest beside the PowerPoint file. Package QA checks the editable text in the saved PPTX against the Chromium snapshot in that manifest, by object and by nonempty table cell. It ignores whitespace. Inspect spacing and layout on the rendered slides. With `--require-text-audit` a missing snapshot also fails. Omit this flag for structural checks on legacy files without a snapshot.
 
 Package QA follows every native chart through its slide relationship and `externalData` link, then opens the embedded XLSX to require a real workbook and worksheet. A chart-looking object without that editable data chain fails.
 
@@ -336,7 +338,7 @@ node scripts/qa-html-deck.mjs path/to/deck.html
 node scripts/qa-html-deck.mjs path/to/deck.html --screenshots=dist/full-render
 node scripts/export-html-editable-deck.mjs path/to/deck.html dist --profile=powerpoint-editable --theme=light
 node scripts/qa-export-manifest.mjs dist/deck.hybrid.manifest.json
-node scripts/qa-pptx-package.mjs dist/deck.hybrid.pptx
+node scripts/qa-pptx-package.mjs dist/deck.hybrid.pptx --require-text-audit
 ```
 
 Direct Google Slides creation:

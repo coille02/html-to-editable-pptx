@@ -126,8 +126,10 @@ Export:
 ```bash
 node scripts/export-html-editable-deck.mjs path/to/deck.html dist --profile=powerpoint-editable --theme=light
 node scripts/qa-export-manifest.mjs dist/deck.hybrid.manifest.json
-node scripts/qa-pptx-package.mjs dist/deck.hybrid.pptx
+node scripts/qa-pptx-package.mjs dist/deck.hybrid.pptx --require-text-audit
 ```
+
+Keep the companion manifest next to the PPTX. The editable export records Chromium text independently of the native entries. Package QA compares each text object's content and each table's nonempty cells in order after Unicode normalization and whitespace removal. It reports the slide and object for missing, extra or altered text. Check word spacing, line breaks, blank cells, chart values and layout visually. For a standalone or legacy package, omit `--require-text-audit` to allow structural checks when no snapshot exists.
 
 Create a separate compatibility copy only when needed:
 

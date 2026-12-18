@@ -18,9 +18,12 @@ const html = `<!doctype html><meta charset="utf-8"><style>
     <span data-pptx-line>운영 &amp; 개발</span>
   </h1>
   <p data-deck-native="text" data-deck-id="detail">실적<span style="opacity:0">초안</span></p>
-  <table data-deck-native="table" data-deck-id="figures">
+  <p data-deck-native="text" data-deck-id="a&amp;b">Test <em style="text-transform:uppercase;user-select:none">only</em></p>
+  <p data-deck-native="text" data-deck-id="inline">Paid <span style="content-visibility:hidden">transactions</span></p>
+  <table data-deck-native="table" data-deck-id="figures" data-pptx-table-mode="native">
     <tr><th>시범 전</th><th>시범 후</th></tr>
     <tr><td>42초</td><td>17초</td></tr>
+    <tr><td>42</td><td>17</td></tr>
   </table>
 </section>`;
 
@@ -30,14 +33,16 @@ test('package QA rejects omitted, duplicated and substituted slide text despite 
   const run = (script, ...args) => exec(process.execPath,
     [fileURLToPath(new URL(script + '.mjs', import.meta.url)), ...args], { cwd, windowsHide: true, timeout: 30000 });
   const file = 'view.hybrid.pptx';
-  const audit = () => run('qa-pptx-package', file);
+  const audit = (...flags) => run('qa-pptx-package', file, ...flags);
   await writeFile(path.join(cwd, 'view.html'), html);
   await run('export-html-editable-deck', 'view.html', '.', '--format=pptx', '--profile=powerpoint-editable');
   await run('qa-export-manifest', 'view.hybrid.manifest.json');
-  await audit();
+  await audit('--require-text-audit');
   const zip = await JSZip.loadAsync(await readFile(path.join(cwd, file)));
   const slide = 'ppt/slides/slide1.xml';
   const original = await zip.file(slide).async('string');
+  assert.match(original, /<a:tbl>/);
+  assert.match(original, /ONLY/);
   for (const [before, after] of [['비결제 서비스에서만', ''], ['실적', '실적실적'], ['17초', '71초']]) {
     assert.ok(original.includes(before), before);
     zip.file(slide, original.replace(before, after));
@@ -47,4 +52,30 @@ test('package QA rejects omitted, duplicated and substituted slide text despite 
       return true;
     });
   }
+  const shifted = xml => xml.replace('>42<', '>4<').replace('>17<', '>217<');
+  async function checkCellBoundaries(archive, xml) {
+    assert.notEqual(shifted(xml), xml);
+    archive.file(slide, shifted(xml));
+    await writeFile(path.join(cwd, file), await archive.generateAsync({ type: 'nodebuffer' }));
+    await assert.rejects(audit('--require-text-audit'), /text\.mismatch.*figures/);
+  }
+  await checkCellBoundaries(zip, original);
+  zip.file(slide, original);
+  await writeFile(path.join(cwd, file), await zip.generateAsync({ type: 'nodebuffer' }));
+  await rm(path.join(cwd, 'view.hybrid.manifest.json'));
+  assert.match((await audit()).stdout, /Browser text not checked/);
+  await assert.rejects(audit('--require-text-audit'), /text\.snapshot/);
+
+  await writeFile(path.join(cwd, 'view.html'), html.replace('table-mode="native"', 'table-mode="boxy"'));
+  await run('export-html-editable-deck', 'view.html', '.', '--format=pptx', '--profile=powerpoint-editable');
+  await audit('--require-text-audit');
+  const boxy = await JSZip.loadAsync(await readFile(path.join(cwd, file)));
+  const boxySlide = await boxy.file(slide).async('string');
+  assert.doesNotMatch(boxySlide, /<a:tbl>/);
+  await checkCellBoundaries(boxy, boxySlide);
+
+  // Check the rendered source independently of the exporter's chosen text.
+  await writeFile(path.join(cwd, 'view.html'), html.replace('id="detail"', 'id="detail" data-pptx-text="계획"'));
+  await run('export-html-editable-deck', 'view.html', '.', '--format=pptx', '--profile=powerpoint-editable');
+  await assert.rejects(audit('--require-text-audit'), /text\.mismatch.*detail/);
 });
