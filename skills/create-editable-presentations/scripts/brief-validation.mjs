@@ -89,6 +89,8 @@ function changeKey({ key, line, index, after }) {
   const before = line?.slice(Math.max(0, index - 32), index);
   const direction = koreanChange.exec(after) ?? changeBefore.exec(before) ?? changeAfter.exec(after);
   if (!direction) return key;
+  // A growth figure can be negative. "Grew by" still asserts an increase.
+  if (/^[+-]/.test(key) && /\bgrowth\b/i.test(direction[0])) return key;
   const sign = direction.groups.decline ? '-' : '+';
   if (/^[+-]/.test(key)) return key[0] === sign ? key : null;
   return sign + key;
@@ -136,8 +138,8 @@ function checkRows(rows, kind, path, allowed) {
 const observation = /^((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,6}))?)\s*(%|명|개|건|회|초|분|시간|원|ms|s|h|MB|GB|TB)?$/;
 // A target may qualify a measure ("목표 인원"). Attainment and accuracy
 // measure observed performance against a target or forecast.
-const projectedKorean = /(?:목표(?!\s*달성\s*인원)|예상|전망|계획|추정)(?!(?:치|안)?\s*(?:대비|달성률|달성도|이행률|정확도))/;
-const projectedEnglish = /\b(?:target|goal|forecast|projected|plan|planned|estimate|estimated)\b(?!\s+(?:attainment|achievement|completion|accuracy|error)\b)/i;
+const projectedKorean = /(?:목표(?!\s*달성\s*(?:인원|자\s*수))|예상|전망|계획|추정)(?!(?:치|안)?\s*(?:대비|달성률|달성도|이행률|정확도))/;
+const projectedEnglish = /\b(?:target|goal|forecast|projected|plan|planned|estimate|estimated)\b(?!\s+(?:attainment|achievement|completion|accuracy|errors?)\b)/i;
 
 function projectedColumn(value) {
   const header = value.normalize('NFKC');
@@ -159,12 +161,14 @@ function checkSourceOrder(rows, allowed, path) {
     const before = a.line.slice(0, a.index).split(/[.!?。]/).at(-1);
     const paired = between === '에서' && /^(?:으)?로/.test(b.after.trim());
     const fromTo = /^to$/i.test(between) && /\bfrom\s*$/i.test(before) &&
-      !/\b(?:rang(?:e[ds]?|ing)|var(?:y|ies|ied|ying))\s+from\s*$/i.test(before);
+      !/\b(?:(?:rang|fluctuat)(?:e[ds]?|ing)|var(?:y|ies|ied|ying))\s+from\s*$/i.test(before);
+    const sentences = /\bbefore\s*:\s*$/i.test(before) && /^([a-z]+)?\s*\.\s*after\s*:\s*$/i.exec(between);
+    const sameMeasure = sentences && (!sentences[1] || sentences[1].toLowerCase() === b.after.trim().toLowerCase().match(/^[a-z]+/)?.[0]);
     const beforeAfter = /(?:^|\s)(?:기존|이전|before|(?:변경|도입|전환|시범)\s*전)(?:은|는|에는?)?\s*:?\s*$/i.test(before) &&
-      /^(?:[,·→]|에서)?\s*(?:이후|after|(?:변경|도입|전환|시범)\s*후)(?:은|는|에는?)?\s*:?$/i.test(between);
+      /^(?:[,;·→]|에서)?\s*(?:이후|after|(?:변경|도입|전환|시범)\s*후)(?:은|는|에는?)?\s*:?$/i.test(between);
     const labelled = earlier !== later && before.includes(earlier) && between.includes(later) &&
       !/[.!?。]/.test(between) && !before.includes(later) && !between.includes(earlier);
-    if (paired || fromTo || beforeAfter || labelled) fail(`${path}[${index}]`, 'earlier and later values appear reversed in this row. Check the source.');
+    if (paired || fromTo || sameMeasure || beforeAfter || labelled) fail(`${path}[${index}]`, 'earlier and later values appear reversed in this row. Check the source.');
   }
 }
 

@@ -46,6 +46,10 @@ test('headcounts of people who reached a target are observed results', () => {
   const rows = [['지역', '전년 목표 달성 인원', '올해 목표 달성 인원'], ['서울', '800명', '960명'], ['부산', '640명', '720명']];
   assert.doesNotThrow(() => checkComparison({ rows }, source));
   assert.equal(compareRows(rows, 'ko')[1][3], '+160명 (+20%)');
+  for (const metric of ['목표 달성자 수', 'Forecast errors']) {
+    rows[0] = ['지역', '전년 ' + metric, '올해 ' + metric];
+    assert.doesNotThrow(() => checkComparison({ rows }, source.replaceAll('목표 달성 인원', metric)));
+  }
   for (const projected of ['올해 목표 인원', '예상 달성 인원', '올해 목표 달성 인원(예상)']) {
     rows[0][2] = projected;
     assert.throws(() => checkComparison({ rows }, source), /observed results/);
@@ -57,12 +61,15 @@ test('explicit transitions establish source order while mere mentions and repeat
   const rows = structuredClone(comparison.rows);
   rows[1] = ['Requests', '120', '100'];
   for (const source of [englishNotes, '변경 전 100, 변경 후 120. 오류 5%, 3%.', '기존 100에서 변경 후 120으로. 오류 5%, 3%.',
-    'Requests before: 100, after: 120. Errors fell from 5% to 3%.']) {
+    'Requests before: 100, after: 120. Errors fell from 5% to 3%.',
+    'Requests before: 100; after: 120. Errors fell from 5% to 3%.',
+    'Before: 100 requests. After: 120 requests. Errors fell from 5% to 3%.']) {
     assert.doesNotThrow(() => checkComparison({}, source));
     assert.throws(() => checkComparison({ rows }, source), /slide 1\.rows\[1\].*reversed/);
   }
   for (const source of ['Requests: 100, 120. Errors: 5%, 3%.', englishNotes + ' Peak: 120.',
-    'Requests range from 100 to 120. Errors: 5%, 3%.', 'Requests varied from 100 to 120. Errors: 5%, 3%.']) {
+    'Requests range from 100 to 120. Errors: 5%, 3%.', 'Requests varied from 100 to 120. Errors: 5%, 3%.',
+    'Requests fluctuated from 100 to 120. Errors: 5%, 3%.']) {
     assert.doesNotThrow(() => checkComparison({ rows }, source));
   }
 });
@@ -82,6 +89,9 @@ test('a reported growth rate can be negative without asserting an increase', () 
   const note = 'Revenue had a -4.2% growth rate.';
   const source = englishNotes + ' ' + note;
   assert.doesNotThrow(() => checkComparison({ note }, source));
+  for (const observed of ['Revenue growth of -4.2%.', 'Revenue growth -4.2%.', 'Revenue posted -4.2% growth.']) {
+    assert.doesNotThrow(() => checkComparison({ note: observed }, englishNotes + ' ' + observed));
+  }
   assert.throws(() => checkComparison({ note: 'Revenue grew by -4.2%.' }, source), /direction/);
   assert.throws(() => checkComparison({ note: 'Revenue had a +4.2% growth rate.' }, source), /absent/);
 });

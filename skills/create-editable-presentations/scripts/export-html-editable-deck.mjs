@@ -1292,6 +1292,7 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
       const selectionStyles = new Map();
       const walker = document.createTreeWalker(slide, NodeFilter.SHOW_TEXT);
       const range = document.createRange();
+      let previous;
       try {
         nodes: for (let node = walker.nextNode(); node; node = walker.nextNode()) {
           if (!inspectLines.rendered(node.parentElement)) continue;
@@ -1318,7 +1319,18 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
           }
           selection.removeAllRanges();
           selection.addRange(range);
-          const text = selection.toString() || node.data;
+          let text = selection.toString() || node.data;
+          // <br> and block boundaries are not Text nodes. Read only the
+          // separator from the gap, never the text of a masked sibling.
+          if (owner && previous?.owner === owner && previous.cell === cell &&
+            (owner.getAttribute('data-pptx-text-mode') || defaultTextMode) !== 'lines') {
+            selection.removeAllRanges();
+            range.setStart(previous.node, previous.node.length);
+            range.setEnd(node, 0);
+            selection.addRange(range);
+            if (selection.toString().includes('\n')) text = '\n' + text;
+          }
+          previous = { node, owner, cell };
           if (!groups.has(owner)) groups.set(owner, new Map());
           const parts = groups.get(owner);
           parts.set(cell, (parts.get(cell) || '') + text);

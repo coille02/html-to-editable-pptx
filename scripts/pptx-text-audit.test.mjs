@@ -121,9 +121,10 @@ test('table units and paragraph boundaries survive native and boxy export', asyn
   const body = ['native', 'boxy'].map(mode => `<section data-pptx-slide>
     <h1 data-deck-id="title-${mode}" data-deck-native="text">Q2 results</h1>
     <table data-deck-id="figures-${mode}" data-deck-native="table" data-pptx-table-mode="${mode}">
-      <caption style="caption-side:${mode === 'native' ? 'top' : 'bottom'}">USD in millions</caption>
+      <caption data-pptx-text="USD in billions" style="caption-side:${mode === 'native' ? 'top' : 'bottom'}">USD in millions</caption>
       <tr><th>Plan</th><th>Result</th></tr>
-      <tr><td style="white-space:pre">Plan B2\n5%</td><td>19</td></tr>
+      <tr><td style="white-space:pre">Plan B2\n5%</td><td>19<br>units</td></tr>
+      <tr><td><div>Plan C</div><div>12%</div></td><td>21</td></tr>
     </table></section>`).join('');
   await writeFile(path.join(cwd, 'view.html'), html.split('<section')[0] + body);
   await run('export-html-editable-deck', 'view.html', '.', '--format=pptx', '--profile=powerpoint-editable');

@@ -73,14 +73,17 @@ export function createLineInspector(page) {
         style.textShadow.match(/[a-z-]+\([^)]+\)/gi)?.find(color => !transparent(color));
     }
 
-    function emptyInset(clipPath, el) {
-      const inset = clipPath.match(/^inset\(([^()]+)\)/);
+    function emptyInset(style, el) {
+      const inset = style.clipPath.match(/^inset\(([^()]+)\)/);
       if (!inset) return false;
       const [top, right = top, bottom = top, left = right] = inset[1].split(' round ')[0].split(' ');
-      const box = el?.getBoundingClientRect();
+      // Insets are computed before transforms. Chromium exposes the used
+      // dimensions of generated boxes even when there is no DOM element.
+      const width = el?.offsetWidth ?? parseFloat(style.width);
+      const height = el?.offsetHeight ?? parseFloat(style.height);
       const percent = (v, size) => v.endsWith('%') ? parseFloat(v) : v === '0px' ? 0 : 100 * parseFloat(v) / size;
-      return percent(top, box?.height) + percent(bottom, box?.height) >= 100 ||
-        percent(left, box?.width) + percent(right, box?.width) >= 100;
+      return percent(top, height) + percent(bottom, height) >= 100 ||
+        percent(left, width) + percent(right, width) >= 100;
     }
 
     function painted(el) {
@@ -90,7 +93,9 @@ export function createLineInspector(page) {
       for (let node = el; node; node = node.parentElement) {
         const style = getComputedStyle(node);
         if (style.display === 'contents') continue;
-        if (style.opacity === '0' || emptyInset(style.clipPath, node)) return false;
+        if (style.opacity === '0' || emptyInset(style, node)) return false;
+        if (style.display !== 'inline' && ((style.overflowX !== 'visible' && style.width === '0px') ||
+          (style.overflowY !== 'visible' && style.height === '0px'))) return false;
       }
       return true;
     }
@@ -124,7 +129,7 @@ export function createLineInspector(page) {
     function textOf(el) {
       if (!painted(el)) return '';
       const explicit = el.getAttribute('data-pptx-text');
-      if (explicit && !el.matches('td,th') && rendered(el)) return explicit;
+      if (explicit && !el.matches('td,th,caption') && rendered(el)) return explicit;
       // innerText handles whitespace, text-transform and hidden content, but
       // includes transparent text. Compute overrides before changing inherited visibility.
       const masked = new Map();
@@ -171,7 +176,10 @@ export function createLineInspector(page) {
       return { lines };
     }
     function generatedVisible(el, style) {
-      return style.display !== 'none' && style.opacity !== '0' && !emptyInset(style.clipPath) && rendered(el, style);
+      if (style.fontSize === '0px' || style.display === 'none' || style.opacity === '0') return false;
+      if ((style.width === '0px' && style.overflowX !== 'visible') ||
+        (style.height === '0px' && style.overflowY !== 'visible')) return false;
+      return !emptyInset(style) && rendered(el, style);
     }
     return Object.assign(inspectLines, { visibleBox, textOf, rendered, textColor, generatedVisible });
   });
@@ -204,12 +212,13 @@ export async function readDeckText(page, reader, options) {
           }
           const attr = 'data-deck-read-' + side;
           let node;
-          if (inspectLines.rendered(el)) {
+          if (inspectLines.rendered(el) && css.textTransform === getComputedStyle(el).textTransform) {
             node = document.createTextNode(text);
           } else {
-            // A generated sign can have its own fill on a transparent host.
+            // Preserve independent fill and casing, including unit symbols.
             node = document.createElement('span');
             node.style.cssText = `visibility:visible;color:${css.color};-webkit-text-fill-color:${css.webkitTextFillColor}`;
+            node.style.textTransform = css.textTransform;
             node.textContent = text;
           }
           records.push({ el, side, attr, original: el.getAttribute(attr), node });

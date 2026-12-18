@@ -22,6 +22,12 @@ const header = `<!doctype html><meta charset="utf-8"><style>
   .secret::after {content:"old"; opacity:0}
   .masked::before {content:"Draft"; color:rgba(30,40,50,0)}
   .cut::after {content:"Secret";display:inline-block;clip-path:inset(50%)}
+  .zero::before {content:"−";font-size:0}
+  .empty::before {content:"Draft";display:inline-block;width:0;overflow:hidden}
+  .inset::after {content:"Draft";display:inline-block;clip-path:inset(24px)}
+  .unit {text-transform:uppercase}
+  .unit::after {content:" m";text-transform:none}
+  .scaled {display:inline-block;font:40px/3 Arial;transform:scale(.6);clip-path:inset(37px 0)}
   .marker::before {content:""; background:#999}
   .number::before {content:counter(list-item)}
   [data-pptx-line] {display:block}
@@ -42,6 +48,9 @@ test('visible CSS signs, labels and units are editable once in both formats', as
     <p data-deck-native="text" data-deck-id="delta">Margin <span class="sign"></span>12%</p>
     <p data-deck-native="text" data-deck-id="sales">Sales $17M<span style="display:inline-block;clip-path:inset(24px)"> Internal estimate $40M</span></p>
     <p data-deck-native="text" data-deck-id="revenue">Revenue <span class="gradient"><b>$19M</b></span></p>
+    <p data-deck-native="text" data-deck-id="length" class="unit">Length 50</p>
+    <p data-deck-native="text" data-deck-id="rate" class="empty inset"><span class="zero">12%</span></p>
+    <p data-deck-native="text" data-deck-id="scale">Remainder <span class="scaled">77%</span></p>
     <p class="goal" data-deck-native="text" data-deck-id="target">Conversion <span class="rate" data-unit="%">13</span></p>
     <p class="marker" data-deck-native="text" data-deck-id="lines" data-pptx-text-mode="lines">
       <span class="negative secret" data-pptx-line>3%p</span></p>
@@ -57,7 +66,8 @@ test('visible CSS signs, labels and units are editable once in both formats', as
   const pptx = Array.from(xml.matchAll(/<a:t>(.*?)<\/a:t>/g), m => m[1]);
   const plan = JSON.parse(await read('view.google-slides.plan.json'));
   const slides = plan.slides[0].batches.flatMap(b => b.requests.map(r => r.insertText?.text)).filter(Boolean);
-  const expected = ['−12%', 'Margin −12%', 'Sales $17M', 'Revenue $19M', 'Target: Conversion 13%', '−3%p', 'Change', '−10%'].sort();
+  const expected = ['−12%', 'Margin −12%', 'Sales $17M', 'Revenue $19M', 'Target: Conversion 13%', '−3%p', 'Change', '−10%',
+    'LENGTH 50 m', '12%', 'Remainder 77%'].sort();
   assert.deepEqual([pptx.sort(), slides.sort()], [expected, expected]);
 });
 
