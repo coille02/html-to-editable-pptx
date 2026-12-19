@@ -2,6 +2,8 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import JSZip from 'jszip';
+import { decodeCapturePng } from './capture-png.mjs';
+import { DEVICE_SCALE_FACTORS } from './browser-options.mjs';
 
 function usage(message = '') {
   if (message) console.error(`\n${message}\n`);
@@ -11,6 +13,7 @@ function usage(message = '') {
 Checks:
   - slide text against a Chromium snapshot in the companion manifest when available
     --require-text-audit fails if that snapshot is missing
+  - embedded full-slide PNG dimensions against the companion manifest for hybrid and image exports
   - duplicate numeric p:cNvPr ids within each slide
   - missing [Content_Types].xml Override parts
   - missing or unsafe internal relationship targets (External targets are ignored)
@@ -87,17 +90,52 @@ function formatError(error) {
   return `  [${error.code}] ${error.location}: ${error.message}`;
 }
 
-async function readBrowserText(input) {
+async function readManifest(input) {
   const companion = path.join(path.dirname(input), path.parse(input).name + '.manifest.json');
-  let manifest;
   try {
-    manifest = JSON.parse(await readFile(companion, 'utf8'));
+    return JSON.parse(await readFile(companion, 'utf8'));
   } catch (error) {
     if (error.code === 'ENOENT') return null;
     throw error;
   }
-  if (!manifest.slides?.some(slide => Object.hasOwn(slide, 'browserText'))) return null;
-  return manifest.slides.map(slide => slide.browserText);
+}
+
+function captureSize(manifest, errors) {
+  if (!['hybrid', 'image'].includes(manifest?.mode)) return null;
+  const { viewport, deviceScaleFactor = 1 } = manifest;
+  if (!DEVICE_SCALE_FACTORS.includes(deviceScaleFactor)
+      || ![viewport?.width, viewport?.height].every(n => Number.isInteger(n) && n > 0)) {
+    addError(errors, 'capture.settings', 'manifest', 'Expected a positive integer viewport and deviceScaleFactor of 1, 2 or 3.');
+    return null;
+  }
+  return { width: viewport.width * deviceScaleFactor, height: viewport.height * deviceScaleFactor };
+}
+
+async function checkCapture(zip, xml, slidePath, description, expected, errors) {
+  const picture = (xml.match(/<p:pic\b[^>]*>[\s\S]*?<\/p:pic>/g) ?? []).find(pic =>
+    attribute(pic.match(/<p:cNvPr\b[^>]*>/)?.[0] ?? '', 'descr') === description);
+  const id = attribute(picture?.match(/<a:blip\b[^>]*>/)?.[0] ?? '', 'r:embed');
+  const relPath = `ppt/slides/_rels/${path.posix.basename(slidePath)}.rels`;
+  const rels = await zip.file(relPath)?.async('string');
+  const relation = (rels?.match(/<(?:\w+:)?Relationship\b[^>]*>/gi) ?? []).find(tag =>
+    id && attribute(tag, 'Id') === id && /\/image$/i.test(attribute(tag, 'Type')) &&
+    attribute(tag, 'TargetMode')?.trim().toLowerCase() !== 'external');
+  const target = relation && resolveRelationshipTarget(relPath, attribute(relation, 'Target'));
+  const png = target && await zip.file(target)?.async('nodebuffer');
+  if (!png) {
+    addError(errors, 'capture.missing', slidePath, 'Missing embedded PNG for ' + description + '.');
+    return;
+  }
+  try {
+    const { width, height, raw } = decodeCapturePng(png, expected);
+    if (width !== expected.width || height !== expected.height) {
+      addError(errors, 'capture.size', target, `${description} is ${width}x${height}, expected ${expected.width}x${expected.height}.`);
+    } else if (!raw) {
+      addError(errors, 'capture.format', target, 'Expected a non-interlaced 8-bit RGB or RGBA PNG.');
+    }
+  } catch (error) {
+    addError(errors, 'capture.format', target, 'Invalid PNG. ' + error.message);
+  }
 }
 
 function slideText(xml) {
@@ -200,7 +238,10 @@ async function main() {
     .filter((name) => /^ppt\/slides\/slide\d+\.xml$/i.test(name))
     .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }));
 
-  const browserText = await readBrowserText(input);
+  const manifest = await readManifest(input);
+  const capture = captureSize(manifest, errors);
+  const browserText = manifest?.slides?.some(slide => Object.hasOwn(slide, 'browserText'))
+    ? manifest.slides.map(slide => slide.browserText) : null;
   if (browserText && browserText.length !== slidePaths.length) {
     addError(errors, 'text.slide-count', 'presentation', 'Browser and PPTX slide counts differ.');
   }
@@ -211,9 +252,11 @@ async function main() {
   let numericIdCount = 0;
   for (const slidePath of slidePaths) {
     const xml = await zip.file(slidePath).async('string');
-    if (browserText) {
-      const index = Number(slidePath.match(/slide(\d+)\.xml$/i)[1]) - 1;
-      checkBrowserText(xml, browserText[index], slidePath, errors);
+    const number = Number(slidePath.match(/slide(\d+)\.xml$/i)[1]);
+    if (browserText) checkBrowserText(xml, browserText[number - 1], slidePath, errors);
+    if (capture) {
+      const description = manifest.mode === 'hybrid' ? `Slide ${number} background` : `Slide ${number}`;
+      await checkCapture(zip, xml, slidePath, description, capture, errors);
     }
     const seen = new Map();
     const tags = xml.match(/<p:cNvPr\b[^>]*>/gi) ?? [];
@@ -363,6 +406,7 @@ async function main() {
   }
 
   console.log(`PPTX package QA passed: ${input}`);
+  if (capture) console.log(`  Embedded slide PNGs matched ${capture.width}x${capture.height} pixels.`);
   console.log(browserText ? '  Browser text matched on all slides (' + browserText.length + ').' : '  Browser text not checked (no snapshot).');
   console.log(`  slides=${slidePaths.length} cNvPr=${numericIdCount} overrides=${overrideCount} internalRels=${internalRelationshipCount} editableCharts=${editableChartCount} chartWorkbooks=${chartWorkbookCount}`);
 }

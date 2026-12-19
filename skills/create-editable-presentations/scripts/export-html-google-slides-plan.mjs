@@ -349,6 +349,28 @@ function shapeFillProperties(style = {}, scale = 1) {
   return { shapeBackgroundFill: background, outline };
 }
 
+function textStyleRequests(objectId, entry, scale, fontPolicy, location) {
+  let offset = 0;
+  return (entry.runs || [entry.style || {}]).map(run => {
+    const textRange = entry.runs
+      ? { type: 'FIXED_RANGE', startIndex: offset, endIndex: offset + run.text.length }
+      : { type: 'ALL' };
+    if (entry.runs) offset = textRange.endIndex;
+    const style = {
+      fontFamily: fontFamilyFor(run.fontFace, fontPolicy),
+      fontSize: dimension(Math.max(1, Number(run.fontSizePt || (location ? 11 : 18)) * scale)),
+      foregroundColor: { opaqueColor: { rgbColor: rgbColor(run.color, '000000') } },
+      bold: !!run.bold,
+      italic: !!run.italic,
+      underline: !!run.underline,
+    };
+    if (entry.href) style.link = { url: entry.href };
+    return { updateTextStyle: {
+      objectId, cellLocation: location, textRange, style, fields: Object.keys(style).join(','),
+    } };
+  });
+}
+
 function textRequests(entry, context, rawSuffix = '') {
   const { slideObjectId, viewport, page, fontPolicy, usedIds, warnings } = context;
   const rawBox = boxToPt(entry.box?.px, viewport, page);
@@ -380,24 +402,7 @@ function textRequests(entry, context, rawSuffix = '') {
   if (text) {
     requests.push({ insertText: { objectId, insertionIndex: 0, text } });
     const style = entry.style || {};
-    const scaledFontSize = Math.max(1, Number(style.fontSizePt || 18) * scale);
-    const textStyle = {
-      fontFamily: fontFamilyFor(style.fontFace, fontPolicy),
-      fontSize: dimension(scaledFontSize),
-      foregroundColor: { opaqueColor: { rgbColor: rgbColor(style.color, '000000') } },
-      bold: !!style.bold,
-      italic: !!style.italic,
-      underline: !!style.underline,
-    };
-    if (entry.href) textStyle.link = { url: entry.href };
-    requests.push({
-      updateTextStyle: {
-        objectId,
-        textRange: { type: 'ALL' },
-        style: textStyle,
-        fields: `fontFamily,fontSize,foregroundColor,bold,italic,underline${entry.href ? ',link' : ''}`,
-      },
-    });
+    requests.push(...textStyleRequests(objectId, entry, scale, fontPolicy));
     const paragraphStyle = { alignment: paragraphAlignment(style) };
     const paragraphFields = ['alignment'];
     if (Number(style.lineHeightPt) > 0 && Number(style.fontSizePt) > 0) {
@@ -616,6 +621,7 @@ function boxyTableRequests(entry, context) {
       shape: 'rect',
       tag: cell.tag || 'td',
       text: cell.text,
+      runs: cell.runs,
       role: 'table-cell',
     };
     const shape = shapeRequests(synthesized, context, 'cell-bg');
@@ -743,22 +749,7 @@ function nativeTableRequests(entry, context) {
       },
     });
     if (text) {
-      requests.push({
-        updateTextStyle: {
-          objectId,
-          cellLocation: location,
-          textRange: { type: 'ALL' },
-          style: {
-            fontFamily: fontFamilyFor(style.fontFace, fontPolicy),
-            fontSize: dimension(Math.max(1, Number(style.fontSizePt || 11) * scale)),
-            foregroundColor: { opaqueColor: { rgbColor: rgbColor(style.color, '000000') } },
-            bold: !!style.bold,
-            italic: !!style.italic,
-            underline: !!style.underline,
-          },
-          fields: 'fontFamily,fontSize,foregroundColor,bold,italic,underline',
-        },
-      });
+      requests.push(...textStyleRequests(objectId, { style, runs: cell.runs }, scale, fontPolicy, location));
       requests.push({
         updateParagraphStyle: {
           objectId,

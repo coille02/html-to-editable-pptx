@@ -1017,6 +1017,71 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
       return style;
     }
 
+    function makeSelectable(el, originals) {
+      if (getStyle(el).userSelect !== 'none' || originals.has(el)) return;
+      const style = el.getAttribute('style');
+      originals.set(el, style);
+      el.setAttribute('style', (style || '') + ';user-select:text !important');
+    }
+
+    function restoreSelectionStyles(originals) {
+      for (const [el, style] of originals) {
+        if (style === null) el.removeAttribute('style');
+        else el.setAttribute('style', style);
+      }
+    }
+
+    function tableCellRuns(cell, text, base) {
+      if (!text || !cell.childElementCount) return;
+      const runs = [];
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      const keys = ['bold', 'italic', 'underline', 'fontFace', 'fontSizePt', 'color'];
+      const same = (a, b) => keys.every(key => a[key] === b[key]);
+      let cursor = 0;
+      function append(end, style) {
+        if (cursor === end) return;
+        const part = text.slice(cursor, end);
+        const last = runs.at(-1);
+        if (last && same(last, style)) last.text += part;
+        else runs.push({ text: part, ...Object.fromEntries(keys.map(key => [key, style[key]])) });
+        cursor = end;
+      }
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const parent = node.parentElement;
+        if (!node.data.trim() || !inspectLines.rendered(parent)) continue;
+        let content = node.data;
+        if (getStyle(parent).textTransform !== 'none') {
+          const selection = window.getSelection();
+          const saved = selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          const originals = new Map();
+          try {
+            makeSelectable(parent, originals);
+            selection.removeAllRanges();
+            selection.addRange(range);
+            content = selection.toString() || content;
+          } finally {
+            selection.removeAllRanges();
+            restoreSelectionStyles(originals);
+            if (saved) selection.addRange(saved);
+          }
+        }
+        const style = parent === cell ? base : styleOf(parent);
+        const start = cursor + text.slice(cursor).search(/\S/);
+        if (start < cursor) return;
+        let end = start;
+        for (const word of content.match(/\S+/g) || []) {
+          while (/\s/.test(text[end])) end++;
+          if (!text.startsWith(word, end)) return;
+          end += word.length;
+        }
+        append(start, base);
+        append(end, style);
+      }
+      if (cursor === text.length && runs.some(run => !same(run, base))) return runs;
+    }
+
     function tableCellOptions(cell, style) {
       const cs = getStyle(cell);
       const fill = parseColor(cs.backgroundColor);
@@ -1145,6 +1210,7 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
           colSpan: owner.colSpan,
           box: relBox(owner.cell),
           text,
+          runs: tableCellRuns(owner.cell, text, style),
           tag: owner.cell.tagName.toLowerCase(),
           style,
         };
@@ -1326,12 +1392,7 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
           if (![...range.getClientRects()].some(r => r.width > 0 && r.height > 0)) continue;
           // Selection includes the browser's text-transform result, even for
           // locale-specific mappings. Make unselectable labels readable first.
-          const parent = node.parentElement;
-          if (getStyle(parent).userSelect === 'none' && !selectionStyles.has(parent)) {
-            const style = parent.getAttribute('style');
-            selectionStyles.set(parent, style);
-            parent.setAttribute('style', (style || '') + ';user-select:text !important');
-          }
+          makeSelectable(node.parentElement, selectionStyles);
           selection.removeAllRanges();
           selection.addRange(range);
           let text = selection.toString() || node.data;
@@ -1352,10 +1413,7 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
         }
       } finally {
         selection.removeAllRanges();
-        for (const [el, style] of selectionStyles) {
-          if (style === null) el.removeAttribute('style');
-          else el.setAttribute('style', style);
-        }
+        restoreSelectionStyles(selectionStyles);
         if (saved) selection.addRange(saved);
       }
       return Array.from(groups, ([owner, parts]) => {
@@ -1958,6 +2016,20 @@ function pptxObjectName(id) {
   return id?.replace(/[%&<>"']/g, c => '%' + c.charCodeAt(0).toString(16));
 }
 
+function pptxCellRuns(runs, options) {
+  // PptxGenJS treats false as inheritance for these flags.
+  options.bold = options.italic = options.underline = false;
+  const parts = [];
+  for (const { text, fontSizePt, ...style } of runs) {
+    const lines = text.replace(/\u00a0/g, ' ').split('\n');
+    for (const [i, line] of lines.entries()) {
+      if (i) parts.at(-1).options.breakLine = true;
+      if (line || (i && i < lines.length - 1)) parts.push({ text: line, options: { ...style, fontSize: fontSizePt } });
+    }
+  }
+  return parts;
+}
+
 function addNativeText(slide, entry, cell) {
   const s = entry.style || {};
   const align = pptxTextAlign(s);
@@ -1991,7 +2063,7 @@ function addNativeText(slide, entry, cell) {
   if (s.letterSpacingPt && Math.abs(s.letterSpacingPt) > 0.05) opts.charSpacing = s.letterSpacingPt;
   if (entry.tag === 'li' || entry.role === 'bullet') opts.bullet = true;
   if (entry.href) opts.hyperlink = { url: entry.href };
-  slide.addText(cleanText(entry.text), opts);
+  slide.addText(cell?.runs ? pptxCellRuns(cell.runs, opts) : cleanText(entry.text), opts);
   return true;
 }
 
@@ -2278,7 +2350,14 @@ function addNativeTable(slide, pptx, entry) {
   }
   const colW = Array.isArray(entry.table?.colW) ? entry.table.colW : undefined;
   const rowH = Array.isArray(entry.table?.rowH) ? entry.table.rowH : undefined;
-  slide.addTable(tableRows, {
+  const owners = entry.table?.cells?.values();
+  const rows = tableRows.map(row => row.map(cell => {
+    const runs = owners?.next().value?.runs;
+    if (!runs) return cell;
+    const options = { ...cell.options };
+    return { text: pptxCellRuns(runs, options), options };
+  }));
+  slide.addTable(rows, {
     ...entry.box,
     objectName: pptxObjectName(entry.objectId),
     ...(colW ? { colW } : {}),
