@@ -27,7 +27,7 @@ main { top: 211px; height: 316px; display: grid; align-content: center; }
 .note p { font-size: 24px; line-height: 1.36; font-weight: 700; }
 .lead { background: #10283c; color: white; --teal: #72ebca; --muted: #c2d6e2; --rule: #486172; }
 .lead .lead-rule { position: absolute; left: 68px; right: 68px; top: 100px; }
-.lead main { top: 128px; bottom: 105px; height: auto; grid-template-columns: 670px 414px; gap: 60px; align-items: center; }
+.lead main { top: 128px; bottom: 105px; height: auto; grid-template-columns: var(--lead-width, 670px) minmax(0, 1fr); gap: 60px; align-items: center; }
 .lead h1 { font-size: 56px; margin: 0; line-height: 1.24; }
 .lead .body { font-size: 25px; line-height: 1.52; margin-top: 32px; color: #d6e6ef; text-wrap: pretty; }
 .focal { text-align: center; }

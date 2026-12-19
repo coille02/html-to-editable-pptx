@@ -56,12 +56,16 @@ Use strings for all text and table cells, including numbers. `items` and `rows` 
 ## Edit the content first
 
 - Aim for a headline of one or two lines. Keep values short, usually under 8 characters. Use one thought per cell. Use a sentence or two for body text. Do not insert HTML.
+- A `lead` allows at most three title lines, four body lines and two caption lines. Name the project in the label. Keep the proposal short, such as “서울권 시범 연장과 전국 확대 보류 제안”. Put the duration in the focal value and the reasons in the body.
+- Keep the closing request explicit, such as “연장을 승인하고 확대는 보류해 주세요”. Label action rows “승인 요청” or “보류 요청”. Reserve “승인했습니다” and “보류했습니다” for decisions the source confirms.
 - Preserve the requested count including sources. Verify each value's subject, unit, period and comparator. For example, a lower rate after a pilot is an observation. Expansion to untested services is a proposal. Keep them distinct.
 - For any action you add, mark it explicitly as a new suggestion. Avoid writing “조사합니다” when no investigation is planned. Say “조사 여부를 논의해 주세요” or omit it. Distinguish “not stated in the source” from “undecided.” Make the comparison period visible outside the footer.
 - Keep signs and units exactly as supplied. If the source says `3%p 하락`, preserve the unit and the direction. At the start of a source line, `- 10%` is a Markdown bullet and `-10%` or `- -10%` indicates a negative value. Cite the calculation and independently confirm derived figures before adding them to a separate verified evidence file. Never edit the original to pass validation.
 - Do not force a cover, a timeline or a final slide full of filler. Use different compositions where the argument changes. Preserve facts that would change a decision.
 
 Keep comparison bounds visible. Write `0.2% 이하` or `≤0.2%` for an upper limit. A shortened target such as `목표 0.2%` prompts review. A reported outcome needs its own evidence. Use explicitly stated years for quarter comparisons. A quarter can inherit a single, unambiguous reporting year. Preserve negative levels and check that the verb agrees with the endpoints, including `-5%에서 -3%로 상승` and `fell from 42s to 17s`.
+
+Prefer the original “다음 분기” for a pending plan. If you spell out the next quarter, keep its review or pending status in the same field. Never use a future plan as evidence of observed results.
 
 ## Build and check
 

@@ -18,6 +18,10 @@ The builder checks monetary claims, decision status and target values in additio
 | 누락률 목표 0.2% 이하 | 실적 0.2% 이하 | Reject unless the result has independent evidence |
 | 수익률이 -5%에서 -3%로 상승 | 수익률이 -5%에서 -3%로 하락 | Reject |
 | Latency fell from 42s to 17s | Latency rose from 42s to 17s | Reject |
+| 시범 연장과 확대 보류를 제안했다. | 시범 연장을 승인하고 확대는 보류해 주세요. | Accept the request |
+| 시범 연장과 확대 보류를 제안했다. | 시범 연장을 승인했습니다. | Reject the unsupported decision |
+| 2026년 3분기 운영 현황. 다음 분기에는 안내 방안을 검토 중이다. | 2026년 4분기 검토 사항 | Accept the review period |
+| 2026년 3분기 운영 현황. 다음 분기에는 안내 방안을 검토 중이다. | 2026년 4분기 실적 | Reject the unsupported reporting period |
 
 ## Enable bounded repair
 

@@ -68,6 +68,58 @@ function renderSlide(slide, index, brief) {
 async function freezeLines() {
   await document.fonts.ready;
   const problems = [];
+  function freezeText(el, tolerance = 1) {
+    const node = el.firstChild;
+    const range = document.createRange();
+    const lines = [];
+    let top;
+    // Word boundaries avoid splitting a Korean syllable cluster or a
+    // currency value. The style uses keep-all and collapsed whitespace.
+    for (const match of node.data.matchAll(/\S+/gu)) {
+      range.setStart(node, match.index);
+      range.setEnd(node, match.index + match[0].length);
+      const y = range.getBoundingClientRect().top;
+      if (!lines.length || Math.abs(y - top) > parseFloat(getComputedStyle(el).fontSize) / 2) {
+        lines.push([]);
+        top = y;
+      }
+      lines.at(-1).push(match[0]);
+    }
+    el.replaceChildren(...lines.map((words) => {
+      const span = document.createElement('span');
+      span.setAttribute('data-pptx-line', '');
+      span.textContent = words.join(' ');
+      return span;
+    }));
+    return lines.length > Number(el.dataset.limit) || el.scrollWidth > el.clientWidth + tolerance;
+  }
+
+  function overflows(el, tolerance = 0) {
+    const original = el.firstChild;
+    const overflow = freezeText(el, tolerance);
+    el.replaceChildren(original);
+    return overflow;
+  }
+
+  function fitLead(slide, value, floor) {
+    const title = slide.querySelector('h1');
+    if (!overflows(title, 1)) return;
+    const grid = slide.querySelector('main');
+    const body = slide.querySelector('.body');
+    const caption = slide.querySelector('.caption');
+    let low = title.clientWidth;
+    let high = low + value.clientWidth;
+    while (high - low > 1) {
+      const width = Math.floor((low + high) / 2);
+      grid.style.setProperty('--lead-width', width + 'px');
+      if (overflows(title) || overflows(body)) low = width;
+      else high = width;
+    }
+    grid.style.setProperty('--lead-width', high + 'px');
+    value.style.fontSize = floor + 'px';
+    if (overflows(caption) || overflows(value)) grid.style.removeProperty('--lead-width');
+    value.style.removeProperty('font-size');
+  }
   for (const [i, slide] of document.querySelectorAll('.slide').entries()) {
     const report = (el, reason, field) => {
       const id = el.dataset.deckId;
@@ -83,7 +135,9 @@ async function freezeLines() {
     };
     const values = [...slide.querySelectorAll('.value')];
     if (values.length) {
-      const floor = slide.classList.contains('lead') ? 72 : 52;
+      const lead = slide.classList.contains('lead');
+      const floor = lead ? 72 : 52;
+      if (lead) fitLead(slide, values[0], floor);
       let size = parseFloat(getComputedStyle(values[0]).fontSize);
       while (size > floor && values.some((el) => el.scrollWidth > el.clientWidth)) {
         size -= 2;
@@ -91,30 +145,8 @@ async function freezeLines() {
       }
     }
     for (const el of slide.querySelectorAll('[data-limit]')) {
-      const node = el.firstChild;
-      const range = document.createRange();
-      const lines = [];
-      let top;
-      // Word boundaries avoid splitting a Korean syllable cluster or a
-      // currency value. The style uses keep-all and collapsed whitespace.
-      for (const match of node.data.matchAll(/\S+/gu)) {
-        range.setStart(node, match.index);
-        range.setEnd(node, match.index + match[0].length);
-        const y = range.getBoundingClientRect().top;
-        if (!lines.length || Math.abs(y - top) > parseFloat(getComputedStyle(el).fontSize) / 2) {
-          lines.push([]);
-          top = y;
-        }
-        lines.at(-1).push(match[0]);
-      }
       el.setAttribute('data-pptx-text-mode', 'lines');
-      el.replaceChildren(...lines.map((words) => {
-        const span = document.createElement('span');
-        span.setAttribute('data-pptx-line', '');
-        span.textContent = words.join(' ');
-        return span;
-      }));
-      if (lines.length > Number(el.dataset.limit) || el.scrollWidth > el.clientWidth + 1) {
+      if (freezeText(el)) {
         report(el, `shorten "${el.innerText.slice(0, 60)}" to fit ${el.dataset.limit} line(s).`);
       }
     }

@@ -143,11 +143,13 @@ function shortenedTargets(brief, sourceText) {
   return result;
 }
 
-function addReportingQuarters(allowed, sourceText) {
-  const years = new Set(sourceText.normalize('NFKC').match(/(?<!\d)\d{4}(?!\d|\s*(?:명|건|개|원|회|대|%))/g));
+function reportingQuarters(allowed, sourceText) {
+  const source = sourceText.normalize('NFKC');
+  const years = new Set(source.match(/(?<!\d)\d{4}(?!\d|\s*(?:명|건|개|[만억조]?원|회|대|%))/g));
   if (years.size !== 1) return;
   const [year] = years;
-  if (![...allowed.keys()].some(k => k.startsWith(year + '년') && k.endsWith('분기'))) return;
+  const dated = [1, 2, 3, 4].filter(n => allowed.has(year + '년' + n + '분기'));
+  if (!dated.length) return;
   for (let n = 1; n <= 4; n++) {
     const key = n + '분기';
     const qualified = year + '년' + key;
@@ -157,6 +159,28 @@ function addReportingQuarters(allowed, sourceText) {
       allowed.set(qualified, references);
     }
   }
+  const plan = /(?<!다)다음\s*분기(?=$|[\s.,:·]|에|부터|의|는)/.exec(source);
+  if (dated.length !== 1 || !plan || /Q[1-4]\b|제\s*[1-4]\s*분기/i.test(source)) return;
+  const [current] = dated;
+  const reports = [...source.slice(0, plan.index).matchAll(/(?:(\d{4})\s*년\s*)?([1-4])\s*분기\s+(?:[가-힣]+\s+){0,2}(?:보고|현황|실적)(?![^.!?。\n]*제외)/g)];
+  if (!reports.some(m => m[1] === year) || reports.some(m => Number(m[2]) !== current)) return;
+  const next = (current % 4 + 1) + '분기';
+  const keys = new Set([next, (current === 4 ? Number(year) + 1 : year) + '년' + next]);
+  return { keys, source: source.slice(plan.index) };
+}
+
+function quarterReview({ line, index, raw }, source) {
+  if (!/(?:^|[.!?。])\s*$/.test(line.slice(0, index))) return false;
+  const topic = line.slice(index + raw.length).trim().replace(/[.。]$/, '');
+  if (/^(?:[·:]\s*)?검토(?:\s*(?:안건|사항|과제))?$/.test(topic)) return true;
+  const plan = /^([가-힣]+(?:\s+(?!안내\s)[가-힣]+)?)\s+(?:안내\s+)?방안(?:을)?\s+검토(?:해\s*주세요)?$/.exec(topic);
+  if (plan) return source.includes('방안') && plan[1].split(/\s+/).every(word => source.includes(word));
+  const goal = /^(?:(?:([가-힣]+)\s+)?목표치?|(시행) 여부)(?:는|도|가)?\s*(?:아직\s*)?/.exec(topic);
+  if (!goal || (goal[1] && !source.includes(goal[1] + ' 목표'))) return false;
+  const pending = /^(?:미정|미확정)(?:입니다)?$|^(?:정하지|정해지지|확정되지)\s*않았(?:다|습니다)$/;
+  if (!pending.test(topic.slice(goal[0].length))) return false;
+  return goal[2] ? /시행(?:이|은| 여부는)?\s*(?:아직\s*)?(?:확정되지 않았|미정|미확정)/.test(source)
+    : /목표치?(?:는|도|가)?\s*(?:아직\s*)?(?:정하지 않았|정해지지 않았|미정|미확정)/.test(source);
 }
 
 const verbTo = new RegExp(String.raw`^(?:(?<decline>${decline})|${rise})(?:\s+[a-z]+ly)?\s+to$`, 'i');
@@ -222,12 +246,13 @@ function checkText(value, path, evidence, changes) {
   if (typeof value !== 'string' || !value.trim()) fail(path, 'supply non-empty text.');
   if (placeholder.test(value.trim())) fail(path, 'replace placeholder text with supported content.');
   if (evidence) {
-    const { allowed, shortened } = evidence;
+    const { allowed, shortened, nextQuarter } = evidence;
     const tokens = numbers(value);
     for (const [i, token] of tokens.entries()) {
       const { raw, key } = token;
       checkTransition(tokens[i - 1], token, path, allowed);
       if (shortened.get(path)?.index === token.index && token.index !== undefined) continue;
+      if (nextQuarter?.keys.has(key) && quarterReview(token, nextQuarter.source)) continue;
       const directed = changeInHeading(token, tokens[i + 1], changes);
       if (/^\+\d/.test(key) && directed === key && allowed.get(key.slice(1))?.some(o =>
         changeKey(o) === key && !/\bto\b/i.test(verbAfter.exec(o.after)?.[0]))) continue;
@@ -247,6 +272,7 @@ function checkText(value, path, evidence, changes) {
 }
 
 function checkRows(rows, kind, path, evidence) {
+  if (kind !== 'actions' && evidence?.nextQuarter) evidence = { ...evidence, nextQuarter: undefined };
   const [min, max, fixedColumns] = limits[kind];
   if (!Array.isArray(rows) || rows.length < min || rows.length > max) {
     fail(path, `supply ${min === max ? min : `${min}–${max}`} rows${kind === 'table' ? ' including the header' : ''}.`);
@@ -435,8 +461,8 @@ export function validateBrief(brief, { sourceText, expectedSlides } = {}) {
     }
   }
   const checkEvidence = sourceText && evidenceCheck(sourceText, numbers);
-  if (allowed) addReportingQuarters(allowed, sourceText);
-  const evidence = allowed && { allowed, shortened: shortenedTargets(brief, sourceText) };
+  const evidence = allowed && { allowed, nextQuarter: reportingQuarters(allowed, sourceText),
+    shortened: shortenedTargets(brief, sourceText) };
   const titles = new Set();
   for (const [i, slide] of brief.slides.entries()) {
     const path = `slide ${i + 1}`;
