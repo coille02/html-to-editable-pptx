@@ -69,6 +69,20 @@ npm run test:quality
 
 The builder checks for unsupported numeric tokens, including changed signs, units and ranges. With `compare: true` it calculates changes for matched observations. For a target or forecast, keep the label and omit `compare`. Review the field-specific `[review]` suggestions for repeated numbers, costs and proposed actions. These checks cannot verify that a number belongs to the right group or that a recommendation follows from the source. Compare important claims with the original and inspect the rendered result. [Review the before-and-after examples](docs/quality/README.md).
 
+### Repair a failed field
+
+The default build stays offline. To ask a configured model to repair a failed text field, see [field repair and visual review](docs/quality/verification.md). The CLI retries at most three times, checks the entire brief after each replacement and keeps the input file intact. Verify the revised wording against the source.
+
+### Review the rendered PowerPoint
+
+Render the exported PPTX in the target application. Keep the numbered PNGs separate from the full HTML screenshots. Run the command below and open the resulting file locally.
+
+```bash
+node scripts/qa-visual-review.mjs dist/full-render dist/powerpoint-png dist/review.html --renderer=PowerPoint --expected-slides=6
+```
+
+Every slide starts unreviewed. Inspect the images, record a decision for each slide and download the review before closing the page. Use `--renderer=LibreOffice` for an independent LibreOffice render.
+
 ## Test the exporters
 
 Run `npm test` from the repository root to check agent compatibility, regression tests, HTML QA, the editable PPTX matrix and the local Google Slides plan matrix. The tests use temporary output directories and do not write to Google Drive.

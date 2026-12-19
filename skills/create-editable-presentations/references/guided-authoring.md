@@ -61,6 +61,8 @@ Use strings for all text and table cells, including numbers. `items` and `rows` 
 - Keep signs and units exactly as supplied. If the source says `3%p 하락`, preserve the unit and the direction. At the start of a source line, `- 10%` is a Markdown bullet and `-10%` or `- -10%` indicates a negative value. Cite the calculation and independently confirm derived figures before adding them to a separate verified evidence file. Never edit the original to pass validation.
 - Do not force a cover, a timeline or a final slide full of filler. Use different compositions where the argument changes. Preserve facts that would change a decision.
 
+Keep comparison bounds visible. Write `0.2% 이하` or `≤0.2%` for an upper limit. A shortened target such as `목표 0.2%` prompts review. A reported outcome needs its own evidence. Use explicitly stated years for quarter comparisons. A quarter can inherit a single, unambiguous reporting year. Preserve negative levels and check that the verb agrees with the endpoints, including `-5%에서 -3%로 상승` and `fell from 42s to 17s`.
+
 ## Build and check
 
 Save the draft as `brief.json`. Pass the original plain text or Markdown separately. Replace 4 with the actual requested total.
@@ -77,3 +79,7 @@ Read every `[review]` message even when the build succeeds. Each points to a fie
 On failure fix the field named in the error. If a column is a target or forecast, keep its label and omit `compare`. Shorten prose, simplify a header or change the layout while retaining essential evidence. Do not shrink the type, hide overflow, invent an input, or skip a failing check. Inspect all screenshots. Use the main skill's requested export and verification branch.
 
 Worked pairs from the package root are `examples/source-to-board-brief.md` with `examples/source-to-board-brief.brief.json` and `examples/generation-matrix/source-executive-ko.txt` with `examples/generation-matrix/source-executive-ko.brief.json`.
+
+## Repair a single field
+
+When a trusted repair program is available, add `--repair-command=PATH --repaired-brief=dist/revised.json` to the build command. Use new output paths. The program receives the failing slide and field as JSON on stdin. It returns one JSON string. The builder checks the entire draft again after each change and stops after three calls. It sends the original notes only with `--repair-include-source`. Use that flag only when authorized. Check the revised field and all warnings against the original. If the error concerns the full structure or multiple ambiguous cells, edit the JSON directly.
