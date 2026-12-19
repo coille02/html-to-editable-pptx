@@ -69,8 +69,8 @@
       left: 80px;
       top: 128px;
       width: 720px;
-      font-size: 64px;
-      line-height: 1.08;
+      font-size: 56px;
+      line-height: 1.16;
       letter-spacing: -0.045em;
       font-weight: 850;
     }
@@ -128,7 +128,7 @@
       position: absolute;
       left: 20px;
       bottom: 18px;
-      font-size: 15px;
+      font-size: 18px;
       color: var(--text-secondary);
       font-weight: 650;
     }
@@ -194,33 +194,28 @@
       position: absolute;
       left: 52px;
       right: 52px;
-      bottom: 44px;
-      height: 270px;
+      bottom: 20px;
+      height: 294px;
+      padding: 0 10px 32px;
       display: flex;
       align-items: end;
       gap: 26px;
-      border-bottom: 1px solid var(--border);
     }
     .bar {
       flex: 1;
-      border-radius: 16px 16px 0 0;
-      background: linear-gradient(180deg, var(--accent), var(--accent-secondary));
+      background: var(--accent);
       position: relative;
     }
-    .bar::after {
-      content: attr(data-label);
+    .bar::before, .bar::after {
       position: absolute;
       left: 50%;
-      bottom: -32px;
       transform: translateX(-50%);
       color: var(--text-secondary);
       font-weight: 700;
-      font-size: 14px;
+      font-size: 17px;
     }
-    .bar:nth-child(1) { height: 38%; }
-    .bar:nth-child(2) { height: 56%; }
-    .bar:nth-child(3) { height: 74%; }
-    .bar:nth-child(4) { height: 92%; }
+    .bar::before { content: attr(data-value); bottom: calc(100% + 2px); color: var(--text); }
+    .bar::after { content: attr(data-label); bottom: -30px; }
     .pill-list {
       position: absolute;
       left: 80px;
@@ -228,7 +223,7 @@
       display: flex;
       gap: 14px;
     }
-    .pill {
+    .pill { font-size: 18px;
       width: 164px;
       height: 48px;
       border-radius: 999px;
@@ -253,28 +248,29 @@
 <body>
   <main>
     <section class="slide" data-pptx-slide aria-label="Title slide">
-      <div class="eyebrow" data-pptx-native="text">HYBRID EXPORT</div>
-      <h1 class="title" data-pptx-native="text" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
+      <div class="eyebrow" data-deck-id="s1-eyebrow" data-pptx-native="text">HYBRID EXPORT</div>
+      <h1 class="title" data-deck-id="s1-title" data-pptx-native="text" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
         <span data-pptx-line>CSS 디자인은 그대로</span>
         <span data-pptx-line>PowerPoint에서는 수정 가능</span>
       </h1>
-      <p class="subtitle" data-pptx-native="text" data-pptx-margin-pt="0">
-        배경·그리드·글로우는 이미지로 보존하고, 핵심 텍스트와 카드, 이미지, 차트는 네이티브 객체로 다시 올립니다.
+      <p class="subtitle" data-deck-id="s1-subtitle" data-pptx-native="text" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
+        <span data-pptx-line>배경과 조명 효과는 이미지로 유지합니다.</span>
+        <span data-pptx-line>제목과 본문, 표와 차트는 직접 편집할 수 있습니다.</span>
       </p>
 
-      <div class="hero-card" data-pptx-native="shape">
-        <img src="./assets/product-ui.png" alt="제품 대시보드 이미지" data-pptx-native="image">
-        <div class="metric m1" data-pptx-native="shape">
-          <strong data-pptx-native="text">+42%</strong>
-          <span data-pptx-native="text">전환율</span>
+      <div class="hero-card" data-deck-id="s1-hero" data-pptx-native="shape">
+        <img src="./assets/product-ui.png" alt="제품 대시보드 이미지" data-deck-id="s1-dashboard" data-pptx-native="image">
+        <div class="metric m1" data-deck-id="s1-conversion" data-pptx-native="shape">
+          <strong data-deck-id="s1-conversion-value" data-pptx-native="text">+42%</strong>
+          <span data-deck-id="s1-conversion-label" data-pptx-native="text">전환율</span>
         </div>
-        <div class="metric m2" data-pptx-native="shape">
-          <strong data-pptx-native="text">3.1x</strong>
-          <span data-pptx-native="text">속도 개선</span>
+        <div class="metric m2" data-deck-id="s1-speed" data-pptx-native="shape">
+          <strong data-deck-id="s1-speed-value" data-pptx-native="text">3.1x</strong>
+          <span data-deck-id="s1-speed-label" data-pptx-native="text">속도 개선</span>
         </div>
-        <div class="metric m3" data-pptx-native="shape">
-          <strong data-pptx-native="text">DOMRect 기반 좌표</strong>
-          <span data-pptx-native="text">브라우저 렌더 결과를 그대로 사용</span>
+        <div class="metric m3" data-deck-id="s1-coordinates" data-pptx-native="shape">
+          <strong data-deck-id="s1-coordinates-title" data-pptx-native="text">DOMRect 기반 좌표</strong>
+          <span data-deck-id="s1-coordinates-label" data-pptx-native="text">브라우저에서 측정한 위치 사용</span>
         </div>
       </div>
       <div class="cta" data-deck-id="s1-cta-visual" data-deck-native="raster" data-deck-editability="visual">
@@ -285,22 +281,31 @@
     <section class="slide" data-pptx-slide aria-label="Native chart slide">
       <div class="two-col">
         <div>
-          <h2 class="slide-title" data-pptx-native="text" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
+          <h2 class="slide-title" data-deck-id="s2-title" data-pptx-native="text" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
             <span data-pptx-line>디자인은 CSS,</span>
             <span data-pptx-line>수정은 PPTX 네이티브</span>
           </h2>
-          <p class="body-copy" data-pptx-native="text" data-pptx-margin-pt="0">
-            자동 줄바꿈이 중요한 긴 문장은 명시적 줄 단위로 분리해 PowerPoint에서도 읽을 수 있는 모든 글자를 편집 가능하게 유지합니다.
+          <p class="body-copy" data-deck-id="s2-body" data-pptx-native="text" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
+            <span data-pptx-line>긴 문장은 줄마다 따로 편집할 수 있습니다.</span>
+            <span data-pptx-line>차트의 데이터 편집 메뉴에서 분기별 값을</span>
+            <span data-pptx-line>바꾸면 막대 높이도 달라집니다.</span>
           </p>
         </div>
-        <div class="chart-panel" data-pptx-native="shape">
-          <h3 class="chart-title" data-pptx-native="text">분기별 전환 지표</h3>
-          <div class="bar-chart" data-pptx-native="chart" data-pptx-chart='{"type":"bar","labels":["Q1","Q2","Q3","Q4"],"series":[{"name":"Conversion","values":[38,56,74,92]}],"title":"분기별 전환 지표","showLegend":false,"showValue":true}'>
-            <div class="bar" data-label="Q1"></div>
-            <div class="bar" data-label="Q2"></div>
-            <div class="bar" data-label="Q3"></div>
-            <div class="bar" data-label="Q4"></div>
-          </div>
+        <div class="chart-panel" data-deck-id="s2-chart-panel" data-pptx-native="shape">
+          <h3 class="chart-title" data-deck-id="s2-chart-title" data-pptx-native="text" data-pptx-valign="mid">분기별 전환 지수 (예시)</h3>
+          <div class="bar-chart" data-deck-id="s2-chart" data-pptx-preview-native="true" data-deck-editability="required" data-pptx-native="chart" data-pptx-chart='{"type":"bar","labels":["Q1","Q2","Q3","Q4"],"series":[{"name":"전환 지수","values":[38,56,74,92]}],"chartColors":["2563EB"],"showLegend":false,"showValue":true,"options":{"valAxisMinVal":0,"valAxisMaxVal":100,"valAxisHidden":true,"valAxisLineShow":false,"valGridLine":{"style":"none"},"catAxisLineShow":false,"barGapWidthPct":32,"catAxisLabelFontSize":13,"dataLabelPosition":"outEnd","dataLabelFormatCode":"0","dataLabelFontBold":true,"dataLabelFontSize":13}}'></div>
+          <script>
+            const chart = document.currentScript.previousElementSibling;
+            const { labels, series, options } = JSON.parse(chart.dataset.pptxChart);
+            series[0].values.forEach((value, index) => {
+              const bar = document.createElement('div');
+              bar.className = 'bar';
+              bar.dataset.label = labels[index];
+              bar.dataset.value = String(value);
+              bar.style.height = (100 * value / options.valAxisMaxVal) + '%';
+              chart.append(bar);
+            });
+          </script>
         </div>
       </div>
       <div class="pill-list">

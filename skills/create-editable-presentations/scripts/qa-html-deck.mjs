@@ -4,12 +4,15 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
+import { createLineInspector, prepareDeckPage, readDeckText, splitOption } from './deck-page.mjs';
 
 const DEFAULTS = {
   selector: '[data-pptx-slide]',
   width: 1280,
   height: 720,
   maxWords: 130,
+  strict: false,
+  expectedSlides: null,
   minContainerInset: 16,
   screenshotDir: '',
   pdfScreenshotDir: '',
@@ -25,6 +28,9 @@ Options:
   --width=1280                    Expected slide width in CSS px
   --height=720                    Expected slide height in CSS px
   --max-words=130                 Warn when a slide exceeds this word count
+  --strict                        Fail on layout errors, missing native IDs, wrapped
+                                  line spans, empty or undersized main text (<18px)
+  --expected-slides=N             Require the exact requested slide count
   --min-container-inset=16         Warn when repeated card groups are too close to a parent panel edge
   --screenshots=dir               Save full-render slide screenshots to dir
   --pdf-screenshots=dir            Save PDF-export-style slide screenshots to dir
@@ -32,6 +38,7 @@ Options:
 Examples:
   node scripts/qa-html-deck.mjs examples/source-to-board-brief.html
   node scripts/qa-html-deck.mjs deck.html --max-words=160
+  node scripts/qa-html-deck.mjs deck.html --strict --expected-slides=6
   node scripts/qa-html-deck.mjs deck.html --screenshots=dist/full-render
   node scripts/qa-html-deck.mjs deck.html --pdf-screenshots=dist/pdf-render-check
 `);
@@ -49,14 +56,22 @@ function parseArgs(argv) {
       continue;
     }
 
-    const [rawKey, rawValue = 'true'] = arg.slice(2).split('=');
+    const [rawKey, rawValue] = splitOption(arg);
     const key = rawKey.trim();
     const value = rawValue.trim();
 
     if (key === 'selector') opts.selector = value;
     else if (key === 'width') opts.width = Number(value);
     else if (key === 'height') opts.height = Number(value);
-    else if (key === 'max-words') opts.maxWords = Number(value);
+    else if (key === 'strict') {
+      if (!['true', 'false'].includes(value)) usage('--strict must be true or false.');
+      opts.strict = value === 'true';
+    } else if (key === 'expected-slides') {
+      if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) < 1) {
+        usage('--expected-slides must be a positive integer.');
+      }
+      opts.expectedSlides = Number(value);
+    } else if (key === 'max-words') opts.maxWords = Number(value);
     else if (key === 'min-container-inset') opts.minContainerInset = Number(value);
     else if (key === 'screenshots') opts.screenshotDir = value;
     else if (key === 'pdf-screenshots') opts.pdfScreenshotDir = value;
@@ -163,11 +178,9 @@ async function inspectHtml(inputPath, opts) {
   try {
     const page = await browser.newPage({ viewport: { width: opts.width, height: opts.height } });
     await page.goto(pathToFileURL(inputPath).href, { waitUntil: 'load' });
-    await page.evaluate(async () => {
-      if (document.fonts?.ready) await document.fonts.ready;
-    });
+    await prepareDeckPage(page);
 
-    const reportData = await page.evaluate(({ selector, expectedWidth, expectedHeight, maxWords, minContainerInset }) => {
+    const reportData = await readDeckText(page, ({ selector, expectedWidth, expectedHeight, maxWords, minContainerInset, strict, inspectLines }) => {
       const elementClass = (el) => (typeof el.className === 'string' ? el.className : '');
       const elementLabel = (el) => {
         const className = elementClass(el).trim().split(/\s+/).filter(Boolean).slice(0, 2).join('.');
@@ -202,13 +215,20 @@ async function inspectHtml(inputPath, opts) {
         if (radius) reasons.push('radius');
         return reasons;
       };
-      const nativeTokens = (el) => Array.from(new Set([
-        el.getAttribute('data-deck-native'),
-        el.getAttribute('data-pptx-native'),
-        el.getAttribute('data-pptx-native-auto'),
-      ]
-        .filter(Boolean)
-        .flatMap((value) => String(value).trim().toLowerCase().split(/[\s,|]+/).filter(Boolean))));
+      const nativeSelector = '[data-deck-native], [data-pptx-native], [data-pptx-native-auto]';
+      const semanticSelector = `${nativeSelector}, [data-deck-editability], [data-pptx-editability]`;
+      // An inspection is synchronous and read-only. Parse each element once.
+      const tokensByElement = new WeakMap();
+      const nativeTokens = (el) => {
+        if (!tokensByElement.has(el)) {
+          const tokens = ['data-deck-native', 'data-pptx-native', 'data-pptx-native-auto']
+            .map((name) => el.getAttribute(name))
+            .filter(Boolean)
+            .flatMap((value) => value.toLowerCase().split(/[\s,|]+/).filter(Boolean));
+          tokensByElement.set(el, Array.from(new Set(tokens)));
+        }
+        return tokensByElement.get(el);
+      };
       const editabilityClass = (el) => {
         const raw = String(el.getAttribute('data-deck-editability') || el.getAttribute('data-pptx-priority') || el.getAttribute('data-pptx-editability') || '')
           .trim()
@@ -262,6 +282,34 @@ async function inspectHtml(inputPath, opts) {
         if (inner.bottom > outer.bottom + tolerance) edges.push(`bottom ${Math.round(inner.bottom - outer.bottom)}px`);
         return edges;
       };
+      // Footers, source citations, page numbers and data labels use a separate
+      // type scale. They still get the clipping, collision and line checks.
+      const smallPrint = [
+        'footer', '.footer', '.foot', '.source', '.source-note', '.footnote', '.page-num', '.page-number',
+        '[data-deck-role="source"]', '[data-deck-role="footer"]', '[data-deck-role="page"]',
+        '[data-deck-id$="-source"]', '[data-deck-id$="-page"]', '[data-deck-id$="-footnote"]',
+        'table', '.chart-label', '.axis-label', '.chart-legend', '[data-deck-native~="chart"]',
+        '[data-pptx-native~="chart"]', '[data-deck-native~="table"]', '[data-pptx-native~="table"]',
+      ].join(', ');
+      const describe = (el) => {
+        const owner = el.closest('[data-deck-id], [data-pptx-id]');
+        const id = owner?.getAttribute('data-deck-id') || owner?.getAttribute('data-pptx-id');
+        const value = inspectLines.textOf(el).trim().replace(/\s+/g, ' ').slice(0, 52);
+        return `${id || elementLabel(el)}${value ? ` "${value}"` : ''}`;
+      };
+      const rendered = inspectLines?.rendered;
+      // Chromium's range boxes can be 1.5 em tall for Korean fallback fonts.
+      // Trim vertical leading to avoid reporting adjacent lines as colliding.
+      const textBounds = (r, size) => {
+        const height = Math.min(r.height, size);
+        const top = r.top + (r.height - height) / 2;
+        return { left: r.left, right: r.right, top, bottom: top + height, height };
+      };
+      const overlapsText = (a, b) => a.some((r) => b.some((s) => {
+        const x = Math.min(r.right, s.right) - Math.max(r.left, s.left);
+        const y = Math.min(r.bottom, s.bottom) - Math.max(r.top, s.top);
+        return x > 2 && y > Math.max(2, Math.min(r.height, s.height) * 0.15);
+      }));
       const findVisualContainer = (group, slide) => {
         const groupRect = group.getBoundingClientRect();
         for (let parent = group.parentElement; parent && parent !== slide; parent = parent.parentElement) {
@@ -302,9 +350,7 @@ async function inspectHtml(inputPath, opts) {
         const rect = slide.getBoundingClientRect();
         const text = (slide.innerText || '').trim();
         const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
-        const semanticElements = Array.from(slide.querySelectorAll(
-          '[data-deck-native], [data-pptx-native], [data-pptx-native-auto], [data-deck-editability], [data-pptx-editability]',
-        ));
+        const semanticElements = Array.from(slide.querySelectorAll(semanticSelector));
         const nativeCandidates = semanticElements.filter(isSemanticNativeCandidate);
         const nativeText = nativeCandidates.filter((el) => nativeTokens(el).includes('text')).length;
         const nativeAll = nativeCandidates.length;
@@ -312,8 +358,8 @@ async function inspectHtml(inputPath, opts) {
         const preferred = nativeCandidates.filter((el) => editabilityClass(el) === 'preferred').length;
         const visual = semanticElements.filter((el) => editabilityClass(el) === 'visual').length;
         const hasStableId = (el) => String(el.getAttribute('data-deck-id') || el.getAttribute('data-pptx-id') || '').trim().length > 0;
-        const missingRequiredIds = nativeCandidates.filter((el) => editabilityClass(el) === 'required' && !hasStableId(el)).map(elementLabel);
-        const missingPreferredIds = nativeCandidates.filter((el) => editabilityClass(el) === 'preferred' && !hasStableId(el)).map(elementLabel);
+        const missingRequiredIds = nativeCandidates.filter((el) => editabilityClass(el) === 'required' && !hasStableId(el)).map(strict ? describe : elementLabel);
+        const missingPreferredIds = nativeCandidates.filter((el) => editabilityClass(el) === 'preferred' && !hasStableId(el)).map(strict ? describe : elementLabel);
         const decorative = slide.matches('[data-pptx-decorative="true"], [aria-hidden="true"]');
         const empty = text.length === 0 && slide.children.length === 0;
         const overflow = [];
@@ -331,13 +377,32 @@ async function inspectHtml(inputPath, opts) {
         const tablePreviewIssues = [];
         const chartPreviewIssues = [];
         const uneditableTextIssues = [];
+        const strictIssues = [];
+        const lineRects = new Map();
+        let hasMainText = false;
 
         const elements = Array.from(slide.querySelectorAll('*'));
-        const semanticSelector = '[data-deck-native], [data-pptx-native], [data-pptx-native-auto], [data-deck-editability], [data-pptx-editability]';
+        if (strict) {
+          for (const el of elements) {
+            const line = el.matches('[data-pptx-line], .pptx-line');
+            const nativeTextOwner = nativeTokens(el).includes('text') && isSemanticNativeCandidate(el);
+            if (!line && !nativeTextOwner) continue;
+            if (!rendered(el)) continue;
+            if (line) lineRects.set(el, []);
+            if (nativeTextOwner && el.getAttribute('data-pptx-text-mode') === 'lines') {
+              const { issue } = inspectLines(el);
+              if (issue) strictIssues.push({ code: 'pptx.line-coverage', detail: `${describe(el)} has ${issue}. Wrap each visible phrase in exactly one data-pptx-line.` });
+            }
+            if (!el.textContent.trim() && !el.closest(smallPrint)) {
+              strictIssues.push({ code: 'content.empty-text', detail: `${describe(el)} is blank. Supply the missing text or remove the empty object.` });
+            }
+          }
+        }
         const editableTextTypes = new Set(['text', 'table', 'chart']);
         const hasEditableTextAncestor = (element) => {
           for (let current = element; current && current !== slide; current = current.parentElement) {
             if (!current.matches(semanticSelector) || !isSemanticNativeCandidate(current)) continue;
+            if (strict && getComputedStyle(current).display === 'contents') continue;
             if (nativeTokens(current).some((token) => editableTextTypes.has(token))) return true;
           }
           return false;
@@ -347,16 +412,57 @@ async function inspectHtml(inputPath, opts) {
           const value = String(node.nodeValue || '').replace(/\s+/g, ' ').trim();
           if (!value) continue;
           const parent = node.parentElement;
-          if (!parent || parent.matches('script, style, noscript, template') || !visibleElement(parent)) continue;
+          if (!parent || parent.matches('script, style, noscript, template') || !(strict ? rendered(parent) : visibleElement(parent))) continue;
           const range = document.createRange();
           range.selectNodeContents(node);
           const visibleRects = Array.from(range.getClientRects()).filter((nodeRect) => nodeRect.width >= 1 && nodeRect.height >= 1);
           range.detach?.();
-          if (!visibleRects.length || hasEditableTextAncestor(parent)) continue;
+          if (!visibleRects.length) continue;
+          if (strict) {
+            const size = cssPx(getComputedStyle(parent).fontSize);
+            const line = parent.closest('[data-pptx-line], .pptx-line');
+            if (line) lineRects.get(line)?.push(...visibleRects);
+            const folio = parent.matches('.page') && /^\d+(?:\s*\/\s*\d+)?$/.test(value);
+            if (!folio && !parent.closest(smallPrint)) {
+              hasMainText = true;
+              if (size < 18) strictIssues.push({ code: 'type.too-small', detail: `${describe(parent)} is ${size}px. Use at least 18px for main text and shorten or split the copy.` });
+            }
+            // scrollHeight on a child cannot reveal clipping by the slide or
+            // another ancestor, especially for absolutely positioned content.
+            const ink = rectUnion(visibleRects.map((r) => textBounds(r, size)));
+            for (let box = parent; box; box = box.parentElement) {
+              const css = getComputedStyle(box);
+              const clipX = box === slide || css.overflowX !== 'visible';
+              const clipY = box === slide || css.overflowY !== 'visible';
+              if (!clipX && !clipY) continue;
+              const edges = outsideEdges(ink, box.getBoundingClientRect(), 3)
+                .filter((edge) => /^(left|right)/.test(edge) ? clipX : clipY);
+              if (edges.length) {
+                strictIssues.push({ code: 'layout.clipped', detail: `${describe(parent)} extends beyond ${elementLabel(box)} (${edges.join(', ')}). Resize or reposition the text.` });
+                break;
+              }
+              if (box === slide) break;
+            }
+          }
+          if (hasEditableTextAncestor(parent)) continue;
           uneditableTextIssues.push({
             element: elementLabel(parent),
             text: value.slice(0, 100),
           });
+        }
+        if (strict && !decorative && !hasMainText && !strictIssues.some((issue) => issue.code === 'content.empty-text')) {
+          strictIssues.push({ code: 'content.empty-text', detail: 'No visible main text. Add a headline or takeaway outside the footer and labels.' });
+        }
+        for (const [line, rects] of lineRects) {
+          if (rects.length < 2) continue;
+          // Inline emphasis and bidi can split a row into several rects.
+          // Tight rows can be closer than a glyph box, but reuse the same x range.
+          const centers = rects.map((r) => (r.top + r.bottom) / 2);
+          const stacked = rects.some((r, i) => rects.some((s, j) =>
+            j < i && Math.abs(centers[i] - centers[j]) > 1 && Math.min(r.right, s.right) - Math.max(r.left, s.left) > 1));
+          if (stacked || Math.max(...centers) - Math.min(...centers) > Math.max(...rects.map((r) => r.height)) * 0.65) {
+            strictIssues.push({ code: 'layout.line-wrap', detail: `${describe(line)} spans multiple rows. Shorten it or use a separate data-pptx-line for each row.` });
+          }
         }
         for (const el of elements) {
           const style = getComputedStyle(el);
@@ -406,6 +512,7 @@ async function inspectHtml(inputPath, opts) {
           const directTextNodes = Array.from(el.childNodes)
             .filter((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
           if (!directTextNodes.length) continue;
+          if (strict && !rendered(el)) continue;
           if (el.closest('[data-qa-overlap-ok="true"], [data-pptx-overlap-ok="true"]')) continue;
 
           const rawOverX = el.scrollWidth > el.clientWidth + 3;
@@ -449,9 +556,11 @@ async function inspectHtml(inputPath, opts) {
           const bottom = (style.overflowY === 'visible' ? Math.max(box.bottom, paintedBounds.bottom) : box.bottom) - slideBox.top;
           const width = right - left;
           const height = bottom - top;
-          const textValue = (el.textContent || '').trim().replace(/\s+/g, ' ');
-          if (width >= 8 && height >= 8 && textValue) {
+          const boxText = strict ? directTextNodes.map((node) => node.textContent).join(' ') : el.textContent;
+          const textValue = boxText.trim().replace(/\s+/g, ' ');
+          if ((strict || width >= 8) && height >= 8 && textValue) {
             textBoxes.push({
+              paintedTextRects: strict ? paintedTextRects.map((r) => textBounds(r, cssPx(style.fontSize))) : null,
               element: el,
               tag: el.tagName.toLowerCase(),
               className: typeof el.className === 'string' ? el.className : '',
@@ -538,7 +647,8 @@ async function inspectHtml(inputPath, opts) {
           }
         }
 
-        for (const table of Array.from(slide.querySelectorAll('table[data-pptx-native~="table"]'))) {
+        for (const table of semanticElements) {
+          if (table.localName !== 'table' || !nativeTokens(table).includes('table')) continue;
           if (table.closest('[data-qa-table-alignment-ok="true"]')) continue;
           const rows = Array.from(table.rows || []);
           const headerRow = table.tHead?.rows?.[0] || rows.find((row) => row.querySelector('th'));
@@ -648,7 +758,7 @@ async function inspectHtml(inputPath, opts) {
           if (isSemanticNativeCandidate(table) && tokens.includes('table') && !['boxy', 'raster'].includes(tableMode) && !previewNative) {
             tablePreviewIssues.push({
               table: elementLabel(table),
-              detail: 'native table may be skipped under the default --preview-safe=true export',
+              detail: 'native table may be skipped under --preview-safe=true export',
             });
           }
         }
@@ -707,8 +817,11 @@ async function inspectHtml(inputPath, opts) {
           for (let j = i + 1; j < textBoxes.length; j++) {
             const a = textBoxes[i];
             const b = textBoxes[j];
-            if (a.element.contains(b.element) || b.element.contains(a.element)) continue;
+            if (a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top) continue;
+            if (!strict && (a.element.contains(b.element) || b.element.contains(a.element))) continue;
+            if (strict && !overlapsText(a.paintedTextRects, b.paintedTextRects)) continue;
             if (
+              !strict &&
               a.element.matches('[data-pptx-line]') &&
               b.element.matches('[data-pptx-line]') &&
               a.element.parentElement === b.element.parentElement
@@ -719,7 +832,7 @@ async function inspectHtml(inputPath, opts) {
             if (area <= 0) continue;
             const smaller = Math.max(1, Math.min(a.area, b.area));
             const ratio = area / smaller;
-            if (area >= 72 && ratio >= 0.12) {
+            if (strict || (area >= 72 && ratio >= 0.12)) {
               collisions.push({
                 a: a.text,
                 b: b.text,
@@ -762,10 +875,12 @@ async function inspectHtml(inputPath, opts) {
           tablePreviewIssues,
           chartPreviewIssues,
           uneditableTextIssues,
+          strictIssues,
         };
       });
 
-      for (const table of Array.from(document.querySelectorAll('*')).filter((el) => isSemanticNativeCandidate(el) && nativeTokens(el).includes('table'))) {
+      const candidates = Array.from(document.querySelectorAll(nativeSelector)).filter(isSemanticNativeCandidate);
+      for (const table of candidates.filter((el) => nativeTokens(el).includes('table'))) {
         if (table.tagName.toLowerCase() !== 'table') {
           tableIssues.push({
             tag: table.tagName.toLowerCase(),
@@ -775,7 +890,7 @@ async function inspectHtml(inputPath, opts) {
         }
       }
 
-      for (const chart of Array.from(document.querySelectorAll('*')).filter((el) => isSemanticNativeCandidate(el) && nativeTokens(el).includes('chart'))) {
+      for (const chart of candidates.filter((el) => nativeTokens(el).includes('chart'))) {
         const raw = chart.getAttribute('data-pptx-chart');
         if (!raw) {
           chartIssues.push({ reason: 'missing data-pptx-chart', text: (chart.textContent || '').trim().slice(0, 80) });
@@ -808,6 +923,8 @@ async function inspectHtml(inputPath, opts) {
       expectedWidth: opts.width,
       expectedHeight: opts.height,
       maxWords: opts.maxWords,
+      strict: opts.strict,
+      inspectLines: opts.strict ? await createLineInspector(page) : null,
       minContainerInset: opts.minContainerInset,
     });
 
@@ -868,9 +985,16 @@ async function main() {
 
   const reportData = await inspectHtml(inputPath, opts);
   if (reportData.slideCount < 1) pushIssue(errors, 'slides.missing', `No slides found with selector ${opts.selector}`);
+  if (opts.expectedSlides !== null && opts.expectedSlides !== reportData.slideCount) {
+    pushIssue(errors, 'slides.count', `Expected ${opts.expectedSlides} slides, found ${reportData.slideCount}. Match the requested total including title and appendix.`);
+  }
 
   for (const slide of reportData.slideReports) {
     const label = slide.ariaLabel ? `slide ${slide.index} "${slide.ariaLabel}"` : `slide ${slide.index}`;
+    for (const issue of slide.strictIssues.slice(0, 8)) {
+      pushIssue(errors, issue.code, label, issue.detail);
+    }
+    if (slide.strictIssues.length > 8) pushIssue(errors, 'quality.more', `${label} has ${slide.strictIssues.length - 8} more issues. Fix the listed items and rerun.`);
     if (slide.width !== opts.width || slide.height !== opts.height) {
       pushIssue(errors, 'slides.size', `${label} is not ${opts.width}x${opts.height}`, `${slide.width}x${slide.height}`);
     }
@@ -900,7 +1024,9 @@ async function main() {
       pushIssue(errors, 'deck.id-missing', `${label} has required objects without stable IDs`, slide.missingRequiredIds.slice(0, 6).join(', '));
     }
     if (slide.missingPreferredIds.length) {
-      pushIssue(warnings, 'deck.id-missing', `${label} has preferred objects without stable IDs`, `${slide.missingPreferredIds.length} object(s); add data-deck-id for reliable manifest reconciliation`);
+      const detail = opts.strict ? `add data-deck-id to ${slide.missingPreferredIds.slice(0, 6).join(', ')}`
+        : `${slide.missingPreferredIds.length} object(s); add data-deck-id for reliable manifest reconciliation`;
+      pushIssue(opts.strict ? errors : warnings, 'deck.id-missing', `${label} has preferred objects without stable IDs`, detail);
     }
     if (slide.tooManyWords) {
       pushIssue(warnings, 'content.density', `${label} may be too text-heavy`, `${slide.words} words`);
@@ -1074,7 +1200,14 @@ async function main() {
     pushIssue(warnings, 'pptx.native-low', 'Native object count is suspiciously low', `${reportData.nativeAllTotal} native objects for ${reportData.slideCount} slides`);
   }
 
-  report(inputPath, reportData, errors, warnings);
+  if (opts.strict) {
+    const blockers = new Set(['layout.overflow', 'layout.visible-overflow', 'layout.child-overflow',
+      'layout.svg-overflow', 'layout.chart-label', 'layout.collision']);
+    errors.push(...warnings.filter((issue) => blockers.has(issue.code)));
+    report(inputPath, reportData, errors, warnings.filter((issue) => !blockers.has(issue.code)));
+  } else {
+    report(inputPath, reportData, errors, warnings);
+  }
   process.exit(errors.length ? 1 : 0);
 }
 

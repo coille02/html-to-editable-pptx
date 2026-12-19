@@ -47,12 +47,41 @@ npm install
 npx playwright install chromium
 ```
 
+## Guided authoring for shorter prompts
+
+For ordinary Korean and English business decks, give the model the original material, audience, exact count if specified, and the [guided authoring reference](skills/create-editable-presentations/references/guided-authoring.md). The model writes a short JSON brief. The builder handles comparison tables, action lists, metrics, timelines, line breaks, editable object IDs and source footers. Use custom HTML for bespoke visuals, charts, diagrams or brand requirements.
+
+Example request for a smaller model
+
+> 첨부한 운영 메모를 바탕으로 기술 임원용 4장 발표를 만들어 줘. 첫 장과 마지막 장에서 무엇을 승인하고 어디까지 보류할지 분명히 해 줘. 현재 수치와 목표, 확인하지 못한 범위를 구분해 줘. JSON 초안으로 HTML을 만들고 원문 대조와 화면 검사를 거쳐 편집 가능한 PPTX로 내보내 줘.
+
+Run a complete source-to-HTML example from the project root.
+
+```bash
+node scripts/build-brief.mjs examples/source-to-board-brief.brief.json dist/board.html --source=examples/source-to-board-brief.md --expected-slides=6
+node scripts/qa-html-deck.mjs dist/board.html --strict --expected-slides=6 --screenshots=dist/full-render
+npm run test:quality
+```
+
+The builder checks for unsupported numeric tokens, including changed signs, units and ranges. With `compare: true` it calculates changes for matched observations. For a target or forecast, keep the label and omit `compare`. Review the field-specific `[review]` suggestions for repeated numbers, costs and proposed actions. These checks cannot verify that a number belongs to the right group or that a recommendation follows from the source. Compare important claims with the original and inspect the rendered result. [Review the before-and-after examples](docs/quality/README.md).
+
+## Test the exporters
+
+Run `npm test` from the repository root to check agent compatibility, regression tests, HTML QA, the editable PPTX matrix and the local Google Slides plan matrix. The tests use temporary output directories and do not write to Google Drive.
+
+The focused tests cover image loading, CLI options, request batches, table alignment, Korean text layout and PNG transparency.
+
+```bash
+node --test scripts/export-regression.test.mjs scripts/qa-google-slides-png.test.mjs
+```
+
 ## Source-first example
 
 The example below starts from source material, not from an already-authored HTML deck:
 
 ```text
 examples/source-to-board-brief.md
+examples/source-to-board-brief.brief.json
 examples/source-to-board-brief.html
 ```
 
@@ -67,7 +96,7 @@ Export:
 ```bash
 node scripts/export-html-editable-deck.mjs examples/source-to-board-brief.html dist-source-board --profile=powerpoint-editable --theme=light
 node scripts/qa-export-manifest.mjs dist-source-board/source-to-board-brief.hybrid.manifest.json
-node scripts/qa-pptx-package.mjs dist-source-board/source-to-board-brief.hybrid.pptx
+node scripts/qa-pptx-package.mjs dist-source-board/source-to-board-brief.hybrid.pptx --require-text-audit
 ```
 
 ## Direct native Google Slides
@@ -210,8 +239,10 @@ Run manifest and PPTX package QA after every primary editable export:
 
 ```bash
 node scripts/qa-export-manifest.mjs path/to/deck.hybrid.manifest.json
-node scripts/qa-pptx-package.mjs path/to/deck.hybrid.pptx
+node scripts/qa-pptx-package.mjs path/to/deck.hybrid.pptx --require-text-audit
 ```
+
+Keep the matching manifest beside the PowerPoint file. Package QA compares the saved text with the Chromium snapshot by object and by table position, including gaps left by empty cells. A hidden title, a changed numeric boundary such as `B2 5%` becoming `B 25%`, or a value moving from goal to actual fails the check. Re-export older decks to capture cell positions. With `--require-text-audit` a missing snapshot also fails. Omit this flag for structural checks on legacy files without a snapshot.
 
 Package QA follows every native chart through its slide relationship and `externalData` link, then opens the embedded XLSX to require a real workbook and worksheet. A chart-looking object without that editable data chain fails.
 
@@ -307,7 +338,7 @@ node scripts/qa-html-deck.mjs path/to/deck.html
 node scripts/qa-html-deck.mjs path/to/deck.html --screenshots=dist/full-render
 node scripts/export-html-editable-deck.mjs path/to/deck.html dist --profile=powerpoint-editable --theme=light
 node scripts/qa-export-manifest.mjs dist/deck.hybrid.manifest.json
-node scripts/qa-pptx-package.mjs dist/deck.hybrid.pptx
+node scripts/qa-pptx-package.mjs dist/deck.hybrid.pptx --require-text-audit
 ```
 
 Direct Google Slides creation:

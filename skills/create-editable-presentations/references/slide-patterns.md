@@ -29,14 +29,14 @@ Use these patterns as PPTX-safe structures. Every pattern assumes a fixed `1280x
 - Density: medium.
 - Native: claim, metric, callout labels.
 - Native: simple solid background panels when fidelity holds.
-- Raster: complex chart rendering and fidelity-sensitive panel effects.
+- Keep semantic charts editable. Rasterize only text-free panel effects.
 
 ## Metric / Stat
 
 - Layout: hero metric, comparison value, explanatory note, small context chart.
 - Density: low.
 - Native: metric value, label, delta, short note.
-- Raster: sparkline, decorative meter, complex gradients.
+- Raster: decorative gradients without labels or data.
 
 ## Two-column Argument
 
@@ -49,15 +49,16 @@ Use these patterns as PPTX-safe structures. Every pattern assumes a fixed `1280x
 
 - Layout: title and takeaway at top, chart area, side callouts.
 - Density: medium.
-- Native: title, callout text, chart JSON when editability is required.
-- Raster: canvas/SVG chart visual, axis styling, annotations that are hard to reproduce.
+- Keep title, annotations and labels native. For PowerPoint supply the same data for the visual marks and the editable chart workbook. Missing chart data blocks export.
+- When a separate heading already names a chart, omit the chart JSON title. Match colors, axis ranges and label visibility to the HTML. A native chart can silently introduce duplicate titles or default multicolor bars.
+- Never plot dollars, percentages or percentage points on a shared scale. Use separate scales or an exact table. For direct Slides follow the chart policy in `google-slides-native.md`.
 
 ## Table
 
 - Layout: simple matrix with clear headers and 3 to 6 columns.
 - Density: medium to high.
 - Native: table when users must edit cells; key labels and title.
-- Raster: dense nested visuals, conditional formatting, mini charts inside cells.
+- Raster: text-free decoration only. Keep cell values editable.
 
 ## Comparison Matrix
 
@@ -97,7 +98,7 @@ Use these patterns as PPTX-safe structures. Every pattern assumes a fixed `1280x
 ## Pattern Rules
 
 - Do not pack more than one main chart or table into a normal content slide unless it is a dashboard.
-- Prefer 3 to 5 business messages per slide.
+- Give each slide one conclusion and only the supporting details the audience needs.
 - If a slide needs more than 130 words, split it or move detail to appendix.
 - Make the slide's editable objects match what a user would naturally revise in PowerPoint.
 - Treat the HTML/Chromium render as the canonical visual reference. A native substitution must pass fidelity review before it counts as a quality improvement.

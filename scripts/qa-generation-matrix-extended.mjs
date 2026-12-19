@@ -325,7 +325,8 @@ async function exportAndValidate(spec) {
       includes: ['coverage.preview-skip', 'coverage.chart'],
     });
   }
-  runNode(`Package QA ${spec.id}`, 'scripts/qa-pptx-package.mjs', [pptxPath]);
+  const audit = profile === 'powerpoint-editable' ? ['--require-text-audit'] : [];
+  runNode(`Package QA ${spec.id}`, 'scripts/qa-pptx-package.mjs', [pptxPath, ...audit]);
 
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
   const zip = await JSZip.loadAsync(await readFile(pptxPath));

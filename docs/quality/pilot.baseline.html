@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>로그 수집 경로 전환 시범 결과</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#dce5eb;font-family:"Pretendard","Noto Sans KR","Malgun Gothic",Arial,sans-serif;color:#162c40}.slide{width:1280px;height:720px;position:relative;overflow:hidden;background:#f6f8fa;margin:0 0 20px;page-break-after:always}.top{position:absolute;left:64px;top:40px;font-size:17px;font-weight:700;color:#087b80}.title{position:absolute;left:64px;top:88px;width:1152px;height:78px;font-size:43px;line-height:1.3;font-weight:700;margin:0}.sub{position:absolute;left:66px;top:168px;width:1120px;height:42px;font-size:23px;color:#496075}.box{position:absolute;background:#fff;border:1px solid #d3dfe5}.txt{position:absolute;margin:0}.label{font-size:21px;font-weight:700;color:#496075}.metric{font-size:57px;font-weight:700;color:#087b80}.body{font-size:26px;line-height:1.45}.foot{position:absolute;left:64px;top:666px;width:1100px;height:28px;font-size:15px;color:#526679}.page{position:absolute;left:1175px;top:666px;width:40px;height:28px;font-size:15px;color:#526679}.rule{position:absolute;left:64px;top:650px;width:1152px;height:2px;background:#d3dfe5}.accent{background:#087b80}.dark{background:#17354a}.white{color:#fff}.muted{color:#496075}.small{font-size:21px}.bold{font-weight:700}@page{size:13.333333in 7.5in;margin:0}
+</style></head><body>
+<section class="slide" data-pptx-slide aria-label="비결제 시범 연장 제안">
+<div class="top txt" data-deck-id="s1-k" data-deck-native="text" data-deck-editability="required">기술 의사결정 / 로그 수집 경로</div>
+<h1 class="title" data-deck-id="s1-t" data-deck-native="text" data-deck-editability="required">비결제 시범을 30일 더 운영할 것을 제안합니다</h1>
+<div class="sub" data-deck-id="s1-sub" data-deck-native="text" data-deck-editability="required">9월 1일~14일 · 비결제 서비스 12개 관찰</div>
+<div class="box dark" style="left:64px;top:237px;width:1152px;height:150px"></div>
+<div class="txt white bold" style="left:90px;top:257px;font-size:22px" data-deck-id="s1-l" data-deck-native="text" data-deck-editability="required">운영팀 제안</div>
+<div class="txt white bold" style="left:90px;top:296px;font-size:34px" data-deck-id="s1-rec" data-deck-native="text" data-deck-editability="required">비결제만 연장하고 결제 서비스 확대는 보류</div>
+<div class="box" style="left:64px;top:411px;width:558px;height:190px"></div>
+<div class="txt label" style="left:90px;top:431px" data-deck-id="s1-a" data-deck-native="text" data-deck-editability="required">관찰된 개선</div>
+<div class="txt body" style="left:90px;top:473px;width:510px" data-deck-id="s1-b" data-deck-native="text" data-deck-editability="required">지연 p95 42초 → 17초<br>누락률 0.8% → 0.3%</div>
+<div class="box" style="left:646px;top:411px;width:570px;height:190px"></div>
+<div class="txt label" style="left:672px;top:431px" data-deck-id="s1-c" data-deck-native="text" data-deck-editability="required">남은 제약</div>
+<div class="txt body" style="left:672px;top:473px;width:518px" data-deck-id="s1-d" data-deck-native="text" data-deck-editability="required">저장 용량 11% 증가<br>결제 서비스는 미시험</div>
+<div class="rule"></div><div class="foot" data-deck-id="s1-f" data-deck-native="text" data-deck-editability="required">출처 · 로그 수집 경로 전환 시범 결과 회의 메모</div><div class="page" data-deck-id="s1-p" data-deck-native="text" data-deck-editability="required">01</div>
+</section>
+<section class="slide" data-pptx-slide aria-label="시범 지표 개선">
+<div class="top txt" data-deck-id="s2-k" data-deck-native="text" data-deck-editability="required">01 / 시범 결과</div>
+<h1 class="title" data-deck-id="s2-t" data-deck-native="text" data-deck-editability="required">수집 지연과 누락률이 모두 감소했습니다</h1>
+<div class="sub" data-deck-id="s2-sub" data-deck-native="text" data-deck-editability="required">9월 1일~14일 · 비결제 서비스 12개 기준</div>
+<div class="box" style="left:64px;top:232px;width:558px;height:360px"></div>
+<div class="txt label" style="left:92px;top:258px" data-deck-id="s2-a" data-deck-native="text" data-deck-editability="required">수집 지연 p95</div>
+<div class="txt small muted" style="left:92px;top:312px" data-deck-id="s2-b" data-deck-native="text" data-deck-editability="required">기존</div>
+<div class="txt metric" style="left:92px;top:350px" data-deck-id="s2-c" data-deck-native="text" data-deck-editability="required">42초</div>
+<div class="txt small muted" style="left:342px;top:312px" data-deck-id="s2-d" data-deck-native="text" data-deck-editability="required">변경 후</div>
+<div class="txt metric" style="left:342px;top:350px" data-deck-id="s2-e" data-deck-native="text" data-deck-editability="required">17초</div>
+<div class="txt body muted" style="left:92px;top:492px" data-deck-id="s2-f" data-deck-native="text" data-deck-editability="required">25초 감소</div>
+<div class="box" style="left:646px;top:232px;width:570px;height:360px"></div>
+<div class="txt label" style="left:674px;top:258px" data-deck-id="s2-g" data-deck-native="text" data-deck-editability="required">누락률</div>
+<div class="txt small muted" style="left:674px;top:312px" data-deck-id="s2-h" data-deck-native="text" data-deck-editability="required">기존</div>
+<div class="txt metric" style="left:674px;top:350px" data-deck-id="s2-i" data-deck-native="text" data-deck-editability="required">0.8%</div>
+<div class="txt small muted" style="left:924px;top:312px" data-deck-id="s2-j" data-deck-native="text" data-deck-editability="required">변경 후</div>
+<div class="txt metric" style="left:924px;top:350px" data-deck-id="s2-l" data-deck-native="text" data-deck-editability="required">0.3%</div>
+<div class="txt body muted" style="left:674px;top:492px" data-deck-id="s2-m" data-deck-native="text" data-deck-editability="required">0.5%p 감소</div>
+<div class="rule"></div><div class="foot" data-deck-id="s2-ftr" data-deck-native="text" data-deck-editability="required">출처 · 로그 수집 경로 전환 시범 결과 회의 메모</div><div class="page" data-deck-id="s2-p" data-deck-native="text" data-deck-editability="required">02</div>
+</section>
+<section class="slide" data-pptx-slide aria-label="비용과 적용 범위">
+<div class="top txt" data-deck-id="s3-k" data-deck-native="text" data-deck-editability="required">02 / 확대 판단의 제약</div>
+<h1 class="title" data-deck-id="s3-t" data-deck-native="text" data-deck-editability="required">이중 기록의 용량 부담과 결제 검증 공백이 남았습니다</h1>
+<div class="sub" data-deck-id="s3-sub" data-deck-native="text" data-deck-editability="required">시범에서 확인한 운영 영향과 적용 범위</div>
+<div class="box" style="left:64px;top:232px;width:558px;height:350px"></div>
+<div class="txt label" style="left:92px;top:260px" data-deck-id="s3-a" data-deck-native="text" data-deck-editability="required">저장 용량</div>
+<div class="txt metric" style="left:92px;top:310px" data-deck-id="s3-b" data-deck-native="text" data-deck-editability="required">+11%</div>
+<div class="txt body" style="left:92px;top:404px;width:502px" data-deck-id="s3-c" data-deck-native="text" data-deck-editability="required">동일 요청에 대한 이중 기록으로<br>저장 용량 증가</div>
+<div class="box" style="left:646px;top:232px;width:570px;height:350px"></div>
+<div class="txt label" style="left:674px;top:260px" data-deck-id="s3-d" data-deck-native="text" data-deck-editability="required">결제 서비스</div>
+<div class="txt metric" style="left:674px;top:310px" data-deck-id="s3-e" data-deck-native="text" data-deck-editability="required">미시험</div>
+<div class="txt body" style="left:674px;top:404px;width:510px" data-deck-id="s3-f" data-deck-native="text" data-deck-editability="required">결제 서비스에서의 효과는<br>이번 시범으로 확인하지 못함</div>
+<div class="rule"></div><div class="foot" data-deck-id="s3-ftr" data-deck-native="text" data-deck-editability="required">출처 · 로그 수집 경로 전환 시범 결과 회의 메모</div><div class="page" data-deck-id="s3-p" data-deck-native="text" data-deck-editability="required">03</div>
+</section>
+<section class="slide" data-pptx-slide aria-label="연장 범위와 미정 사항">
+<div class="top txt" data-deck-id="s4-k" data-deck-native="text" data-deck-editability="required">03 / 의사결정 요청</div>
+<h1 class="title" data-deck-id="s4-t" data-deck-native="text" data-deck-editability="required">30일 연장 범위와 누락률 목표를 결정해 주세요</h1>
+<div class="sub" data-deck-id="s4-sub" data-deck-native="text" data-deck-editability="required">운영팀 제안에 따른 다음 시범 범위</div>
+<div class="box dark" style="left:64px;top:230px;width:540px;height:355px"></div>
+<div class="txt white bold" style="left:92px;top:257px;font-size:22px" data-deck-id="s4-a" data-deck-native="text" data-deck-editability="required">다음 시범 누락률 목표</div>
+<div class="txt white bold" style="left:92px;top:303px;font-size:58px" data-deck-id="s4-b" data-deck-native="text" data-deck-editability="required">0.2% 이하</div>
+<div class="txt white body" style="left:92px;top:409px;width:484px" data-deck-id="s4-c" data-deck-native="text" data-deck-editability="required">비결제 서비스에 한해 30일 연장<br>결제 서비스 확대 보류</div>
+<div class="box" style="left:628px;top:230px;width:588px;height:355px"></div>
+<div class="txt label" style="left:656px;top:257px" data-deck-id="s4-d" data-deck-native="text" data-deck-editability="required">아직 정하지 않은 사항</div>
+<div class="txt body" style="left:656px;top:310px;width:530px" data-deck-id="s4-e" data-deck-native="text" data-deck-editability="required">추가 예산<br>담당자<br>확대 일정</div>
+<div class="rule"></div><div class="foot" data-deck-id="s4-f" data-deck-native="text" data-deck-editability="required">출처 · 로그 수집 경로 전환 시범 결과 회의 메모</div><div class="page" data-deck-id="s4-p" data-deck-native="text" data-deck-editability="required">04</div>
+</section></body></html>

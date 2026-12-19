@@ -1,4 +1,4 @@
 interface:
   display_name: "Editable Presentation Studio"
   short_description: "Create faithful editable PowerPoint and native Google Slides"
-  default_prompt: "Use $create-editable-presentations to analyze my source or idea, design the storyline, author the canonical HTML/CSS deck, and deliver a faithful editable PowerPoint or directly created native Google Slides deck with target-specific QA."
+  default_prompt: "Use $create-editable-presentations to analyze my source or idea and plan the story. For ordinary Korean or English business briefs use guided authoring. Check the claims, requested count and rendered slides. Deliver the requested editable PowerPoint or direct native Google Slides with target-specific QA."

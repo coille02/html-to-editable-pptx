@@ -1,948 +1,118 @@
-<!DOCTYPE html>
-<html lang="ko" class="theme-light">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>2026 Q2 경영 운영 리뷰 | 90일 인프라 최적화 승인안</title>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; }
-
-    :root {
-      --slide-w: 1280px;
-      --slide-h: 720px;
-      --canvas: #dce2e6;
-      --paper: #f6f5f1;
-      --surface: #fffdfa;
-      --surface-2: #edf2f1;
-      --ink: #0b1f33;
-      --muted: #5e6c78;
-      --line: #cfd7d8;
-      --teal: #0e7c78;
-      --teal-soft: #e7f4f1;
-      --coral: #d96552;
-      --coral-soft: #f9ebe7;
-      --slate: #4d6073;
-      --slate-soft: #edf1f5;
-      --amber: #b57816;
-      --amber-soft: #fbf1dc;
-      --font-ko: Pretendard, "Noto Sans KR", "Malgun Gothic", Arial, sans-serif;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: var(--canvas);
-      color: var(--ink);
-      font-family: var(--font-ko);
-    }
-
-    body {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 28px;
-      padding: 28px;
-    }
-
-    h1, h2, h3, h4, p { margin: 0; }
-    [data-pptx-line] { display: block; }
-
-    .slide {
-      width: var(--slide-w);
-      height: var(--slide-h);
-      position: relative;
-      overflow: hidden;
-      background: var(--paper);
-      border: 1px solid rgba(11, 31, 51, 0.12);
-      box-shadow: 0 16px 42px rgba(11, 31, 51, 0.12);
-    }
-
-    .slide::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 0;
-      height: 8px;
-      background: var(--ink);
-    }
-
-    .slide::after {
-      content: "";
-      position: absolute;
-      width: 240px;
-      height: 240px;
-      right: -150px;
-      top: -150px;
-      border: 38px solid rgba(14, 124, 120, 0.07);
-      border-radius: 50%;
-      pointer-events: none;
-    }
-
-    .eyebrow {
-      position: absolute;
-      left: 64px;
-      top: 42px;
-      min-width: 220px;
-      height: 27px;
-      padding: 0 13px;
-      border-radius: 14px;
-      background: var(--ink);
-      color: #ffffff;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 11px;
-      line-height: 1;
-      font-weight: 800;
-      letter-spacing: 1.1px;
-      white-space: nowrap;
-    }
-
-    .slide-title {
-      position: absolute;
-      left: 64px;
-      top: 87px;
-      width: 1152px;
-      font-size: 38px;
-      line-height: 1.16;
-      font-weight: 850;
-      letter-spacing: -1.25px;
-      color: var(--ink);
-    }
-
-    .takeaway {
-      position: absolute;
-      left: 66px;
-      top: 145px;
-      width: 1120px;
-      font-size: 17px;
-      line-height: 1.42;
-      font-weight: 500;
-      letter-spacing: -0.2px;
-      color: var(--muted);
-    }
-
-    .footer {
-      position: absolute;
-      left: 64px;
-      right: 64px;
-      bottom: 18px;
-      min-height: 26px;
-      padding-top: 8px;
-      border-top: 1px solid var(--line);
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 24px;
-      color: #6d7881;
-      font-size: 10.5px;
-      line-height: 1.35;
-    }
-
-    .source-note {
-      width: 1050px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .page-num {
-      width: 36px;
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-      font-weight: 800;
-      color: var(--ink);
-    }
-
-    /* Slide 1: approval summary */
-    .s1-layout {
-      position: absolute;
-      left: 64px;
-      top: 211px;
-      width: 1152px;
-      height: 404px;
-      display: grid;
-      grid-template-columns: 720px 408px;
-      gap: 24px;
-    }
-
-    .metric-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-      height: 404px;
-    }
-
-    .metric-card {
-      position: relative;
-      height: 404px;
-      padding: 26px 24px;
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      background: var(--surface);
-    }
-
-    .metric-card.growth {
-      background: var(--teal-soft);
-      border-color: #acd7d1;
-    }
-
-    .metric-card.margin {
-      background: var(--coral-soft);
-      border-color: #efc4bb;
-    }
-
-    .metric-card.churn {
-      background: var(--slate-soft);
-      border-color: #c9d3dc;
-    }
-
-    .metric-chip {
-      min-width: 55px;
-      height: 26px;
-      padding: 0 10px;
-      border-radius: 13px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: #ffffff;
-      font-size: 11px;
-      line-height: 1;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-    }
-
-    .growth .metric-chip { background: var(--teal); }
-    .margin .metric-chip { background: var(--coral); }
-    .churn .metric-chip { background: var(--slate); }
-
-    .metric-value {
-      display: block;
-      margin-top: 67px;
-      font-size: 55px;
-      line-height: 1;
-      font-weight: 850;
-      letter-spacing: -2px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .growth .metric-value { color: var(--teal); }
-    .margin .metric-value { color: var(--coral); }
-    .churn .metric-value {
-      color: var(--slate);
-      font-size: 49px;
-      letter-spacing: -1.4px;
-    }
-
-    .metric-label {
-      display: block;
-      margin-top: 18px;
-      font-size: 19px;
-      line-height: 1.25;
-      font-weight: 800;
-      letter-spacing: -0.5px;
-    }
-
-    .metric-context {
-      position: absolute;
-      left: 24px;
-      right: 24px;
-      bottom: 27px;
-      font-size: 13px;
-      line-height: 1.5;
-      color: var(--muted);
-    }
-
-    .decision-panel {
-      position: relative;
-      height: 404px;
-      padding: 28px 30px;
-      border: 1px solid var(--ink);
-      border-radius: 18px;
-      background: var(--ink);
-      color: #ffffff;
-    }
-
-    .decision-chip {
-      min-width: 88px;
-      height: 27px;
-      padding: 0 12px;
-      border-radius: 14px;
-      background: var(--teal);
-      color: #ffffff;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 11px;
-      line-height: 1;
-      font-weight: 850;
-      letter-spacing: 0.7px;
-    }
-
-    .decision-title {
-      margin-top: 19px;
-      width: 334px;
-      font-size: 28px;
-      line-height: 1.22;
-      font-weight: 850;
-      letter-spacing: -0.8px;
-      color: #ffffff;
-    }
-
-    .decision-copy {
-      margin-top: 20px;
-      width: 334px;
-      font-size: 14px;
-      line-height: 1.72;
-      color: #cbd6dd;
-    }
-
-    .decision-ask {
-      position: absolute;
-      left: 30px;
-      right: 30px;
-      bottom: 29px;
-      height: 52px;
-      border-radius: 12px;
-      background: #ffffff;
-      color: var(--ink);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 16px;
-      line-height: 1;
-      font-weight: 850;
-      letter-spacing: -0.2px;
-    }
-
-    /* Slide 2: operating diagnosis and native chart */
-    .s2-layout {
-      position: absolute;
-      left: 64px;
-      top: 211px;
-      width: 1152px;
-      height: 404px;
-      display: grid;
-      grid-template-columns: 760px 368px;
-      gap: 24px;
-    }
-
-    .chart-panel {
-      position: relative;
-      height: 404px;
-      padding: 24px 28px 20px;
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      background: var(--surface);
-    }
-
-    .chart-title {
-      width: 650px;
-      font-size: 19px;
-      line-height: 1.3;
-      font-weight: 850;
-      letter-spacing: -0.4px;
-    }
-
-    .delta-chart {
-      position: relative;
-      width: 704px;
-      height: 277px;
-      margin-top: 13px;
-      padding: 12px 4px 8px;
-      border-top: 1px solid #e0e5e5;
-      border-bottom: 1px solid #e0e5e5;
-    }
-
-    .delta-row {
-      height: 126px;
-      display: grid;
-      grid-template-columns: 194px 1fr;
-      gap: 20px;
-      align-items: center;
-    }
-
-    .delta-meta strong,
-    .delta-meta span {
-      display: block;
-    }
-
-    .delta-meta strong {
-      font-size: 16px;
-      line-height: 1.25;
-      font-weight: 800;
-      color: var(--ink);
-    }
-
-    .delta-meta span {
-      margin-top: 7px;
-      font-size: 11px;
-      line-height: 1.2;
-      color: var(--muted);
-      letter-spacing: 0.2px;
-    }
-
-    .delta-plot {
-      position: relative;
-      height: 58px;
-      border-radius: 8px;
-      background: #eef2f2;
-      overflow: hidden;
-    }
-
-    .zero-line {
-      position: absolute;
-      left: 16.667%;
-      top: 6px;
-      bottom: 6px;
-      width: 1px;
-      background: #7c8993;
-      z-index: 2;
-    }
-
-    .delta-bar {
-      position: absolute;
-      top: 15px;
-      height: 28px;
-      border-radius: 6px;
-    }
-
-    .delta-bar.positive {
-      left: 16.667%;
-      width: 60%;
-      background: var(--teal);
-    }
-
-    .delta-bar.negative {
-      left: 6.667%;
-      width: 10%;
-      background: var(--coral);
-    }
-
-    .delta-value {
-      position: absolute;
-      top: 15px;
-      height: 28px;
-      display: flex;
-      align-items: center;
-      font-size: 14px;
-      line-height: 1;
-      font-weight: 850;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .delta-value.positive {
-      left: calc(76.667% + 10px);
-      color: var(--teal);
-    }
-
-    .delta-value.negative {
-      right: calc(93.333% + 8px);
-      color: var(--coral);
-    }
-
-    .chart-unit-note {
-      position: absolute;
-      left: 28px;
-      right: 28px;
-      bottom: 18px;
-      font-size: 11px;
-      line-height: 1.4;
-      color: var(--muted);
-    }
-
-    .signal-stack {
-      height: 404px;
-      display: grid;
-      grid-template-rows: repeat(3, 1fr);
-      gap: 12px;
-    }
-
-    .signal-card {
-      position: relative;
-      min-height: 126px;
-      padding: 18px 20px;
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      background: var(--surface);
-    }
-
-    .signal-card.customer { background: var(--teal-soft); border-color: #acd7d1; }
-    .signal-card.driver { background: var(--coral-soft); border-color: #efc4bb; }
-    .signal-card.reading { background: var(--amber-soft); border-color: #ead29f; }
-
-    .signal-chip {
-      min-width: 48px;
-      height: 23px;
-      padding: 0 9px;
-      border-radius: 12px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: #ffffff;
-      font-size: 10px;
-      line-height: 1;
-      font-weight: 850;
-      letter-spacing: 0.4px;
-    }
-
-    .customer .signal-chip { background: var(--teal); }
-    .driver .signal-chip { background: var(--coral); }
-    .reading .signal-chip { background: var(--amber); }
-
-    .signal-title {
-      margin-top: 10px;
-      width: 320px;
-      font-size: 16px;
-      line-height: 1.25;
-      font-weight: 850;
-      letter-spacing: -0.35px;
-    }
-
-    .signal-body {
-      margin-top: 6px;
-      width: 320px;
-      font-size: 12px;
-      line-height: 1.4;
-      color: var(--muted);
-    }
-
-    /* Slide 3: roadmap, editable table, approval gate */
-    .timeline {
-      position: absolute;
-      left: 64px;
-      top: 207px;
-      width: 1152px;
-      height: 132px;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 24px;
-    }
-
-    .timeline-rail {
-      position: absolute;
-      left: 84px;
-      right: 84px;
-      top: 31px;
-      height: 2px;
-      background: #9cacb3;
-      z-index: 0;
-    }
-
-    .phase-card {
-      position: relative;
-      z-index: 1;
-      height: 132px;
-      padding: 18px 20px;
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      background: var(--surface);
-    }
-
-    .phase-card.p1 { background: var(--teal-soft); border-color: #acd7d1; }
-    .phase-card.p2 { background: var(--slate-soft); border-color: #c9d3dc; }
-    .phase-card.p3 { background: var(--amber-soft); border-color: #ead29f; }
-
-    .phase-range {
-      min-width: 74px;
-      height: 25px;
-      padding: 0 10px;
-      border-radius: 13px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: #ffffff;
-      font-size: 11px;
-      line-height: 1;
-      font-weight: 850;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .p1 .phase-range { background: var(--teal); }
-    .p2 .phase-range { background: var(--slate); }
-    .p3 .phase-range { background: var(--amber); }
-
-    .phase-title {
-      margin-top: 19px;
-      width: 330px;
-      font-size: 17px;
-      line-height: 1.34;
-      font-weight: 850;
-      letter-spacing: -0.35px;
-    }
-
-    .s3-bottom {
-      position: absolute;
-      left: 64px;
-      top: 362px;
-      width: 1152px;
-      height: 258px;
-      display: grid;
-      grid-template-columns: 760px 368px;
-      gap: 24px;
-    }
-
-    .open-panel {
-      position: relative;
-      height: 258px;
-      padding: 18px 20px 20px;
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      background: var(--surface);
-    }
-
-    .open-panel-title {
-      width: 690px;
-      font-size: 16px;
-      line-height: 1.3;
-      font-weight: 850;
-      letter-spacing: -0.25px;
-    }
-
-    .input-table {
-      width: 720px;
-      margin-top: 13px;
-      table-layout: fixed;
-      border-collapse: collapse;
-      border: 1px solid #cbd4d6;
-      font-size: 12.5px;
-      line-height: 1.25;
-      color: var(--ink);
-    }
-
-    .input-table col:nth-child(1) { width: 25%; }
-    .input-table col:nth-child(2) { width: 20%; }
-    .input-table col:nth-child(3) { width: 55%; }
-
-    .input-table th,
-    .input-table td {
-      height: 37px;
-      padding: 8px 11px;
-      border: 1px solid #cbd4d6;
-      text-align: left;
-      vertical-align: middle;
-    }
-
-    .input-table th {
-      background: var(--surface-2);
-      color: var(--ink);
-      font-weight: 850;
-    }
-
-    .input-table td:nth-child(2) {
-      color: var(--coral);
-      font-weight: 850;
-    }
-
-    .approval-panel {
-      position: relative;
-      height: 258px;
-      padding: 24px 24px;
-      border: 1px solid var(--ink);
-      border-radius: 16px;
-      background: var(--ink);
-      color: #ffffff;
-    }
-
-    .approval-chip {
-      min-width: 84px;
-      height: 25px;
-      padding: 0 10px;
-      border-radius: 13px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--teal);
-      color: #ffffff;
-      font-size: 10px;
-      line-height: 1;
-      font-weight: 850;
-      letter-spacing: 0.7px;
-    }
-
-    .approval-title {
-      margin-top: 18px;
-      width: 310px;
-      font-size: 27px;
-      line-height: 1.2;
-      font-weight: 850;
-      letter-spacing: -0.8px;
-      color: #ffffff;
-    }
-
-    .approval-rule {
-      width: 320px;
-      height: 1px;
-      margin-top: 21px;
-      background: #4b5c6c;
-    }
-
-    .approval-note {
-      margin-top: 17px;
-      width: 310px;
-      font-size: 13px;
-      line-height: 1.5;
-      color: #cbd6dd;
-    }
-
-    @page {
-      size: 13.333333in 7.5in;
-      margin: 0;
-    }
-
-    @media print {
-      html, body {
-        margin: 0 !important;
-        padding: 0 !important;
-        background: #ffffff !important;
-      }
-
-      body { display: block; }
-
-      .slide {
-        width: 13.333333in !important;
-        height: 7.5in !important;
-        border: 0;
-        box-shadow: none;
-        break-after: page;
-        page-break-after: always;
-        overflow: hidden !important;
-      }
-
-      .slide:last-child {
-        break-after: auto;
-        page-break-after: auto;
-      }
-
-      * {
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
-    }
-  </style>
-</head>
-<body>
-  <section class="slide" data-pptx-slide aria-label="90일 인프라 최적화 프로그램 승인 제안">
-    <div class="eyebrow" data-deck-id="s1-eyebrow" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="4" data-pptx-valign="mid">EXECUTIVE DECISION · 2026 Q2</div>
-    <h1 class="slide-title" data-deck-id="s1-title" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
-      <span data-pptx-line>90일 인프라 최적화 프로그램 승인을 제안합니다</span>
-    </h1>
-    <p class="takeaway" data-deck-id="s1-takeaway" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">
-      반복매출 +18%에도 클라우드 비용 상승으로 매출총이익률이 3%p 하락했습니다.
-    </p>
-
-    <div class="s1-layout">
-      <div class="metric-grid" data-qa-spacing-ok="true">
-        <div class="metric-card growth" data-deck-id="s1-growth-card" data-deck-native="shape" data-deck-editability="preferred">
-          <span class="metric-chip" data-deck-id="s1-growth-chip" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="3" data-pptx-valign="mid">성장</span>
-          <strong class="metric-value" data-deck-id="s1-growth-value" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">+18%</strong>
-          <span class="metric-label" data-deck-id="s1-growth-label" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">반복매출</span>
-          <p class="metric-context" data-deck-id="s1-growth-context" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
-            <span data-pptx-line>전년 동기 대비</span>
-          </p>
-        </div>
-
-        <div class="metric-card margin" data-deck-id="s1-margin-card" data-deck-native="shape" data-deck-editability="preferred">
-          <span class="metric-chip" data-deck-id="s1-margin-chip" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="3" data-pptx-valign="mid">수익성</span>
-          <strong class="metric-value" data-deck-id="s1-margin-value" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">−3%p</strong>
-          <span class="metric-label" data-deck-id="s1-margin-label" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">매출총이익률</span>
-          <p class="metric-context" data-deck-id="s1-margin-context" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
-            <span data-pptx-line>클라우드 비용 상승</span>
-          </p>
-        </div>
-
-        <div class="metric-card churn" data-deck-id="s1-churn-card" data-deck-native="shape" data-deck-editability="preferred">
-          <span class="metric-chip" data-deck-id="s1-churn-chip" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="3" data-pptx-valign="mid">고객</span>
-          <strong class="metric-value" data-deck-id="s1-churn-value" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">개선</strong>
-          <span class="metric-label" data-deck-id="s1-churn-label" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">엔터프라이즈 이탈</span>
-          <p class="metric-context" data-deck-id="s1-churn-context" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
-            <span data-pptx-line>전분기 대비</span>
-            <span data-pptx-line>절대 이탈률 미제공</span>
-          </p>
-        </div>
-      </div>
-
-      <div class="decision-panel" data-deck-id="s1-decision-panel" data-deck-native="shape" data-deck-editability="preferred">
-        <span class="decision-chip" data-deck-id="s1-decision-chip" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="4" data-pptx-valign="mid">승인 요청</span>
-        <h2 class="decision-title" data-deck-id="s1-decision-title" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
-          <span data-pptx-line>90일 인프라</span>
-          <span data-pptx-line>최적화 프로그램</span>
-        </h2>
-        <p class="decision-copy" data-deck-id="s1-decision-copy" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
-          <span data-pptx-line>1–30일 · 비용 기준선과 빠른 절감</span>
-          <span data-pptx-line>31–60일 · 워크로드 최적화</span>
-          <span data-pptx-line>61–90일 · 효과 검증과 운영 표준화</span>
-        </p>
-        <div class="decision-ask" data-deck-id="s1-decision-ask" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="7" data-pptx-valign="mid">경영진 승인 요청</div>
-      </div>
-    </div>
-
-    <div class="footer">
-      <span class="source-note" data-deck-id="s1-source" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">출처: 사용자 제공 메모(2026 Q2) · 미제공: 절감 목표액, 예산, 담당자 이름, 절대 이탈률</span>
-      <span class="page-num" data-deck-id="s1-page" data-deck-native="text" data-deck-editability="preferred" data-pptx-margin-pt="0">01</span>
-    </div>
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+<title>클라우드 비용 상승으로 매출총이익률이 하락했습니다</title><style>* { box-sizing: border-box; }
+:root {
+  --ink: #10283c; --teal: #007368; --muted: #405a6b; --rule: #bfd0d6;
+  --paper: #fcfdfb; --light: #e8f4f1;
+}
+body { margin: 0; background: #d9e0e2; font-family: Arial, sans-serif; }
+:lang(ko) { font-family: Pretendard, "Noto Sans KR", "Malgun Gothic", Arial, sans-serif; word-break: keep-all; }
+.slide {
+  position: relative; width: 1280px; height: 720px; overflow: hidden;
+  background: var(--paper); color: var(--ink); margin: 0 auto 24px;
+  line-height: 1.35; font-variant-numeric: tabular-nums;
+}
+h1, p { margin: 0; text-wrap: balance; }
+[data-pptx-line] { display: block; white-space: nowrap; }
+header, footer, main, .note, .note-mark { position: absolute; left: 68px; right: 68px; }
+header { top: 44px; }
+.label { font-size: 19px; font-weight: 700; color: var(--teal); }
+h1 { margin-top: 14px; font-size: 45px; font-weight: 700; line-height: 1.24; }
+footer { bottom: 24px; display: flex; align-items: center; justify-content: space-between; gap: 24px; color: var(--muted); }
+.source-note { font-size: 15px; max-width: 1000px; }
+.page-num { font-size: 16px; font-weight: 700; }
+.rule { height: 2px; background: var(--rule); }
+.foot-rule { position: absolute; left: 68px; right: 68px; bottom: 62px; }
+main { top: 211px; height: 316px; display: grid; align-content: center; }
+.note-mark { top: 566px; width: 5px; height: 55px; background: var(--teal); }
+.note { left: 94px; top: 556px; height: 76px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; }
+.note p { font-size: 24px; line-height: 1.36; font-weight: 700; }
+.lead { background: #10283c; color: white; --teal: #72ebca; --muted: #c2d6e2; --rule: #486172; }
+.lead .lead-rule { position: absolute; left: 68px; right: 68px; top: 100px; }
+.lead main { top: 128px; bottom: 105px; height: auto; grid-template-columns: 670px 414px; gap: 60px; align-items: center; }
+.lead h1 { font-size: 56px; margin: 0; line-height: 1.24; }
+.lead .body { font-size: 25px; line-height: 1.52; margin-top: 32px; color: #d6e6ef; text-wrap: pretty; }
+.focal { text-align: center; }
+.focal .value { font-size: 120px; color: var(--teal); line-height: 1.28; }
+.caption { font-size: 23px; font-weight: 700; margin-top: 12px; }
+.metrics main, .steps main { grid-template-columns: repeat(var(--n), minmax(0,1fr)); column-gap: 38px; align-items: start; }
+.metric .rule { margin-bottom: 24px; height: 4px; background: var(--teal); }
+.topic { font-size: 25px; font-weight: 700; }
+.value { font-weight: 700; font-size: 76px; color: var(--teal); margin: 8px 0; white-space: nowrap; }
+.detail { font-size: 22px; line-height: 1.46; color: var(--muted); text-wrap: pretty; }
+.steps .period { font-size: 28px; font-weight: 700; color: var(--teal); }
+.steps .track { position: relative; height: 22px; margin: 22px 0 24px; }
+.track .rule { position: absolute; top: 10px; left: 0; right: -38px; background: #81b6ab; }
+.step:last-child .track .rule { right: 0; }
+.dot { position: absolute; top: 1px; left: 0; width: 20px; height: 20px; border-radius: 50%; background: var(--teal); }
+.steps .detail { margin-top: 14px; }
+.actions main { align-content: stretch; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(var(--n), minmax(0, 1fr)); }
+.action { display: grid; grid-template-columns: 300px minmax(0, 1fr); align-items: center; gap: 36px; position: relative; }
+.action .rule { position: absolute; left: 0; top: 0; right: 0; }
+.action .topic { color: var(--teal); }
+.action .detail { color: var(--ink); font-size: 23px; }
+.actions[data-size="4"] .detail { font-size: 21px; }
+.closing { background: #e8f4f1; --rule: #94bdb6; }
+.closing header { right: 738px; }
+.closing h1 { margin-top: 86px; font-size: 46px; }
+.closing main { left: 608px; top: 114px; height: 402px; }
+.closing .action { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 7px; }
+.closing .topic { font-size: 23px; }
+.closing .detail { font-size: 21px; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 22px; }
+th, td { height: 62px; padding: 8px 16px; line-height: 1.25; text-align: left; vertical-align: middle; border: 1px solid #c9d9dc; }
+th { color: white; background: #16394d; font-weight: 700; }
+td { background: white; }
+td:first-child { font-weight: 700; }
+td:last-child { background: var(--light); color: #00554e; font-weight: 700; }
+table[data-rows="6"] :is(td, th) { height: 51px; font-size: 20px; }
+table.paired :is(th, td):not(:first-child) { text-align: center; }
+table.paired td { height: 101px; font-size: 26px; }
+table.paired td:not(:first-child) { font-size: 40px; font-weight: 700; }
+table.paired[data-rows="4"] td { height: 80px; font-size: 24px; }
+table.paired[data-rows="4"] td:not(:first-child) { font-size: 34px; }
+table.paired.comparison td:not(:first-child) { font-size: 30px; }
+@page { size: 13.333333in 7.5in; margin: 0; }
+@media print {
+  body { background: white; }
+  .slide { margin: 0; break-after: page; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .slide:last-child { break-after: auto; }
+}
+</style></head>
+<body><section class="slide lead" data-pptx-slide="" data-size="0" aria-label="클라우드 비용 상승으로 매출총이익률이 하락했습니다">
+    <header><p class="label" data-deck-id="s1-label" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">인프라 비용 검토</span></p></header>
+    <div class="rule lead-rule" data-deck-id="s1-lead-rule" data-deck-native="shape" data-deck-editability="preferred"></div>
+    <main style="--n:1"><div><h1 class="title" data-deck-id="s1-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="3" data-pptx-text-mode="lines"><span data-pptx-line="">클라우드 비용 상승으로</span><span data-pptx-line="">매출총이익률이</span><span data-pptx-line="">하락했습니다</span></h1><p class="body" data-deck-id="s1-body" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="4" data-pptx-text-mode="lines"><span data-pptx-line="">경영진은 인프라 최적화 계획의 승인을 요청했습니다. 어떤</span><span data-pptx-line="">비용부터 줄일지 정하고 실제 절감 효과를 확인하는 계획입니다.</span></p></div>
+      <div class="focal"><p class="value" data-deck-id="s1-value" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">3%p</span></p><p class="caption" data-deck-id="s1-caption" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">매출총이익률 하락 폭</span></p></div></main>
+
+    <div class="rule foot-rule" data-deck-id="s1-footer-rule" data-deck-native="shape" data-deck-editability="preferred"></div>
+    <footer><p class="source-note" data-deck-id="s1-source" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">2026년 2분기 실적과 인프라 최적화 제안 메모</span></p><p class="page-num" data-deck-id="s1-page" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">01 / 03</span></p></footer>
   </section>
+<section class="slide metrics" data-pptx-slide="" data-size="2" aria-label="반복매출이 늘고 기업 고객 이탈 지표도 개선됐습니다">
+    <header><p class="label" data-deck-id="s2-label" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">2026 Q2 실적</span></p><h1 class="title" data-deck-id="s2-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">반복매출이 늘고 기업 고객 이탈 지표도 개선됐습니다</span></h1></header>
 
-  <section class="slide" data-pptx-slide aria-label="핵심 지표 변화와 운영 진단">
-    <div class="eyebrow" data-deck-id="s2-eyebrow" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="4" data-pptx-valign="mid">OPERATING SIGNALS · 2026 Q2</div>
-    <h1 class="slide-title" data-deck-id="s2-title" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
-      <span data-pptx-line>성장·이탈 개선에도 클라우드 비용이 수익성을 압박합니다</span>
-    </h1>
-    <p class="takeaway" data-deck-id="s2-takeaway" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">
-      제공된 수치와 방향성만으로 보면, 성장 모멘텀과 수익성 압력이 동시에 나타납니다.
-    </p>
-
-    <div class="s2-layout">
-      <div class="chart-panel" data-deck-id="s2-chart-panel" data-deck-native="shape" data-deck-editability="preferred">
-        <h2 class="chart-title" data-deck-id="s2-chart-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">보고된 핵심 지표 변화</h2>
-        <div
-          class="delta-chart"
-          data-deck-id="s2-delta-chart"
-          data-deck-native="chart"
-          data-deck-editability="required"
-          data-pptx-preview-native="true"
-          data-qa-native-container-ok="true"
-          data-qa-overlap-ok="true"
-          data-pptx-chart='{"type":"bar","labels":["반복매출 증가율 (YoY, %)","매출총이익률 변화 (YoY, %p)"],"series":[{"name":"보고된 변화","values":[18,-3]}],"title":"보고된 핵심 지표 변화","showLegend":false,"showValue":true,"showCategoryName":true,"chartColors":["0E7C78","D96552"],"options":{"varyColors":true}}'>
-          <div class="delta-row">
-            <div class="delta-meta">
-              <strong>반복매출</strong>
-              <span>전년 동기 대비 · %</span>
-            </div>
-            <div class="delta-plot">
-              <div class="zero-line"></div>
-              <div class="delta-bar positive"></div>
-              <div class="delta-value positive">+18%</div>
-            </div>
-          </div>
-          <div class="delta-row">
-            <div class="delta-meta">
-              <strong>매출총이익률</strong>
-              <span>전년 동기 대비 · %p</span>
-            </div>
-            <div class="delta-plot">
-              <div class="zero-line"></div>
-              <div class="delta-bar negative"></div>
-              <div class="delta-value negative">−3%p</div>
-            </div>
-          </div>
-        </div>
-        <p class="chart-unit-note" data-deck-id="s2-chart-unit-note" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">주의: %와 %p는 단위가 다르므로 두 막대의 크기를 직접 비교하지 않습니다.</p>
-      </div>
-
-      <div class="signal-stack" data-qa-spacing-ok="true">
-        <div class="signal-card customer" data-deck-id="s2-customer-card" data-deck-native="shape" data-deck-editability="preferred">
-          <span class="signal-chip" data-deck-id="s2-customer-chip" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="3" data-pptx-valign="mid">고객</span>
-          <h2 class="signal-title" data-deck-id="s2-customer-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">엔터프라이즈 고객 이탈 개선</h2>
-          <p class="signal-body" data-deck-id="s2-customer-body" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">전분기 대비 · 절대 이탈률 미제공</p>
-        </div>
-
-        <div class="signal-card driver" data-deck-id="s2-driver-card" data-deck-native="shape" data-deck-editability="preferred">
-          <span class="signal-chip" data-deck-id="s2-driver-chip" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="3" data-pptx-valign="mid">원인</span>
-          <h2 class="signal-title" data-deck-id="s2-driver-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">클라우드 비용 상승</h2>
-          <p class="signal-body" data-deck-id="s2-driver-body" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">매출총이익률 3%p 하락의 명시된 원인</p>
-        </div>
-
-        <div class="signal-card reading" data-deck-id="s2-reading-card" data-deck-native="shape" data-deck-editability="preferred">
-          <span class="signal-chip" data-deck-id="s2-reading-chip" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="3" data-pptx-valign="mid">해석</span>
-          <h2 class="signal-title" data-deck-id="s2-reading-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">방향성은 제시, 기준선은 미제공</h2>
-          <p class="signal-body" data-deck-id="s2-reading-body" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">제공된 수치·단위·비교 기간 안에서만 판단</p>
-        </div>
-      </div>
-    </div>
-
-    <div class="footer">
-      <span class="source-note" data-deck-id="s2-source" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">출처: 사용자 제공 메모 · 가정 없음 · 차트는 제공된 +18%와 −3%p만 사용</span>
-      <span class="page-num" data-deck-id="s2-page" data-deck-native="text" data-deck-editability="preferred" data-pptx-margin-pt="0">02</span>
-    </div>
+    <main style="--n:2"><div class="metric"><div class="rule" data-deck-id="s2-item-1-rule" data-deck-native="shape" data-deck-editability="preferred"></div>
+        <p class="topic" data-deck-id="s2-item-1-label" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">반복매출 증가율</span></p><p class="value" data-deck-id="s2-item-1-value" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">18%</span></p>
+        <p class="detail" data-deck-id="s2-item-1-detail" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="3" data-pptx-text-mode="lines"><span data-pptx-line="">전년 동기와 비교한 증가율입니다.</span></p></div>
+<div class="metric"><div class="rule" data-deck-id="s2-item-2-rule" data-deck-native="shape" data-deck-editability="preferred"></div>
+        <p class="topic" data-deck-id="s2-item-2-label" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">기업 고객 이탈</span></p><p class="value" data-deck-id="s2-item-2-value" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">개선</span></p>
+        <p class="detail" data-deck-id="s2-item-2-detail" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="3" data-pptx-text-mode="lines"><span data-pptx-line="">전 분기보다 나아졌지만 메모에는 실제 이탈률이 없습니다.</span></p></div></main>
+    <div class="note-mark" data-deck-id="s2-note-mark" data-deck-native="shape" data-deck-editability="preferred"></div><div class="note"><p class="" data-deck-id="s2-note" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">매출총이익률 하락 폭은 확인됐지만 비교 기준 기간은 메모에 없습니다.</span></p></div>
+    <div class="rule foot-rule" data-deck-id="s2-footer-rule" data-deck-native="shape" data-deck-editability="preferred"></div>
+    <footer><p class="source-note" data-deck-id="s2-source" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">2026년 2분기 실적과 인프라 최적화 제안 메모</span></p><p class="page-num" data-deck-id="s2-page" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">02 / 03</span></p></footer>
   </section>
+<section class="slide steps" data-pptx-slide="" data-size="3" aria-label="90일 인프라 최적화 계획의 승인을 요청합니다">
+    <header><p class="label" data-deck-id="s3-label" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">승인 요청</span></p><h1 class="title" data-deck-id="s3-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">90일 인프라 최적화 계획의 승인을 요청합니다</span></h1></header>
 
-  <section class="slide" data-pptx-slide aria-label="90일 실행 로드맵과 승인 조건">
-    <div class="eyebrow" data-deck-id="s3-eyebrow" data-deck-native="shape text" data-deck-editability="preferred" data-pptx-margin-pt="4" data-pptx-valign="mid">90-DAY ACTION PLAN</div>
-    <h1 class="slide-title" data-deck-id="s3-title" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
-      <span data-pptx-line>비용 기준선에서 운영 표준화까지 90일로 연결합니다</span>
-    </h1>
-    <p class="takeaway" data-deck-id="s3-takeaway" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">
-      3개 30일 구간의 단계는 제시됐으며, 목표액·예산·담당자는 착수 시 확정이 필요합니다.
-    </p>
-
-    <div class="timeline" data-qa-spacing-ok="true">
-      <div class="timeline-rail" data-deck-id="s3-timeline-rail" data-deck-native="shape" data-deck-editability="preferred"></div>
-
-      <div class="phase-card p1" data-deck-id="s3-phase1-card" data-deck-native="shape" data-deck-editability="preferred">
-        <span class="phase-range" data-deck-id="s3-phase1-range" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="3" data-pptx-valign="mid">1–30일</span>
-        <h2 class="phase-title" data-deck-id="s3-phase1-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">비용 기준선과 빠른 절감</h2>
-      </div>
-
-      <div class="phase-card p2" data-deck-id="s3-phase2-card" data-deck-native="shape" data-deck-editability="preferred">
-        <span class="phase-range" data-deck-id="s3-phase2-range" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="3" data-pptx-valign="mid">31–60일</span>
-        <h2 class="phase-title" data-deck-id="s3-phase2-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">워크로드 최적화</h2>
-      </div>
-
-      <div class="phase-card p3" data-deck-id="s3-phase3-card" data-deck-native="shape" data-deck-editability="preferred">
-        <span class="phase-range" data-deck-id="s3-phase3-range" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="3" data-pptx-valign="mid">61–90일</span>
-        <h2 class="phase-title" data-deck-id="s3-phase3-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">효과 검증과 운영 표준화</h2>
-      </div>
-    </div>
-
-    <div class="s3-bottom">
-      <div class="open-panel" data-deck-id="s3-open-panel" data-deck-native="shape" data-deck-editability="preferred">
-        <h2 class="open-panel-title" data-deck-id="s3-open-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">착수 시 확정이 필요한 입력</h2>
-        <table class="input-table" data-deck-id="s3-open-inputs-table" data-deck-native="table" data-deck-editability="required" data-pptx-table-mode="native" data-pptx-preview-native="true">
-          <colgroup>
-            <col><col><col>
-          </colgroup>
-          <thead>
-            <tr>
-              <th>미제공 정보</th>
-              <th>현재 상태</th>
-              <th>승인 시 처리 원칙 (가정)</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>절감 목표액</td>
-              <td>미제공</td>
-              <td>착수 시 목표 정의</td>
-            </tr>
-            <tr>
-              <td>예산</td>
-              <td>미제공</td>
-              <td>승인 범위·한도 확정</td>
-            </tr>
-            <tr>
-              <td>담당자 이름</td>
-              <td>미제공</td>
-              <td>책임자 지정</td>
-            </tr>
-            <tr>
-              <td>절대 이탈률</td>
-              <td>미제공</td>
-              <td>기준선 확인</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="approval-panel" data-deck-id="s3-approval-panel" data-deck-native="shape" data-deck-editability="preferred">
-        <span class="approval-chip" data-deck-id="s3-approval-chip" data-deck-native="shape text" data-deck-editability="required" data-pptx-margin-pt="3" data-pptx-valign="mid">APPROVAL</span>
-        <h2 class="approval-title" data-deck-id="s3-approval-title" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
-          <span data-pptx-line>90일 프로그램</span>
-          <span data-pptx-line>승인</span>
-        </h2>
-        <div class="approval-rule" data-deck-id="s3-approval-rule" data-deck-native="shape" data-deck-editability="preferred"></div>
-        <p class="approval-note" data-deck-id="s3-approval-note" data-deck-native="text" data-deck-editability="required" data-pptx-text-mode="lines" data-pptx-margin-pt="0">
-          <span data-pptx-line>가정: 미제공 항목은 프로그램</span>
-          <span data-pptx-line>착수 시 정의·확정</span>
-        </p>
-      </div>
-    </div>
-
-    <div class="footer">
-      <span class="source-note" data-deck-id="s3-source" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0">출처: 사용자 제공 메모 · 가정: 미제공 항목은 프로그램 착수 시 정의·확정</span>
-      <span class="page-num" data-deck-id="s3-page" data-deck-native="text" data-deck-editability="preferred" data-pptx-margin-pt="0">03</span>
-    </div>
-  </section>
-</body>
-</html>
+    <main style="--n:3"><div class="step"><p class="period" data-deck-id="s3-item-1-period" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">1~30일</span></p>
+        <div class="track"><div class="rule" data-deck-id="s3-item-1-link" data-deck-native="shape" data-deck-editability="preferred"></div><div class="dot" data-deck-id="s3-item-1-dot" data-deck-native="shape" data-deck-editability="preferred" data-pptx-shape="ellipse"></div></div>
+        <p class="topic" data-deck-id="s3-item-1-action" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">기준 비용 산정</span></p><p class="detail" data-deck-id="s3-item-1-detail" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="3" data-pptx-text-mode="lines"><span data-pptx-line="">현재 비용을 파악하고 바로 줄일 수</span><span data-pptx-line="">있는 항목부터 조정합니다.</span></p></div>
+<div class="step"><p class="period" data-deck-id="s3-item-2-period" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">31~60일</span></p>
+        <div class="track"><div class="rule" data-deck-id="s3-item-2-link" data-deck-native="shape" data-deck-editability="preferred"></div><div class="dot" data-deck-id="s3-item-2-dot" data-deck-native="shape" data-deck-editability="preferred" data-pptx-shape="ellipse"></div></div>
+        <p class="topic" data-deck-id="s3-item-2-action" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">워크로드 최적화</span></p><p class="detail" data-deck-id="s3-item-2-detail" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="3" data-pptx-text-mode="lines"><span data-pptx-line="">서비스별 워크로드에 맞게 인프라</span><span data-pptx-line="">사용량을 조정합니다.</span></p></div>
+<div class="step"><p class="period" data-deck-id="s3-item-3-period" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">61~90일</span></p>
+        <div class="track"><div class="rule" data-deck-id="s3-item-3-link" data-deck-native="shape" data-deck-editability="preferred"></div><div class="dot" data-deck-id="s3-item-3-dot" data-deck-native="shape" data-deck-editability="preferred" data-pptx-shape="ellipse"></div></div>
+        <p class="topic" data-deck-id="s3-item-3-action" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">절감 효과 검증</span></p><p class="detail" data-deck-id="s3-item-3-detail" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="3" data-pptx-text-mode="lines"><span data-pptx-line="">절감 효과를 확인하고 운영 절차를</span><span data-pptx-line="">표준화합니다.</span></p></div></main>
+    <div class="note-mark" data-deck-id="s3-note-mark" data-deck-native="shape" data-deck-editability="preferred"></div><div class="note"><p class="" data-deck-id="s3-note" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">절감 목표액과 예산, 담당자는 메모에 명시되지 않았습니다.</span></p></div>
+    <div class="rule foot-rule" data-deck-id="s3-footer-rule" data-deck-native="shape" data-deck-editability="preferred"></div>
+    <footer><p class="source-note" data-deck-id="s3-source" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">2026년 2분기 실적과 인프라 최적화 제안 메모</span></p><p class="page-num" data-deck-id="s3-page" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">03 / 03</span></p></footer>
+  </section></body></html>

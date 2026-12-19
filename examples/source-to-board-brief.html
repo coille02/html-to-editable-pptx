@@ -1,681 +1,158 @@
-﻿<!DOCTYPE html>
-<html lang="en" class="theme-light">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Northstar Commerce Board Brief</title>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; }
-    :root {
-      --slide-w: 1280px;
-      --slide-h: 720px;
-      --bg: #eef3f7;
-      --surface: #ffffff;
-      --surface-2: #f7fafc;
-      --line: rgba(19, 34, 53, 0.13);
-      --text: #132235;
-      --muted: #5f6f83;
-      --accent: #146c94;
-      --accent-2: #b45309;
-      --green: #16815f;
-      --red: #c2415d;
-      --amber: #b7791f;
-      --blue-soft: #dff0f7;
-      --amber-soft: #fff2d8;
-      --green-soft: #def4ec;
-      --font: "Aptos", "Segoe UI", Arial, sans-serif;
-    }
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--font);
-    }
-    body {
-      display: grid;
-      place-items: center;
-      gap: 24px;
-      padding: 24px;
-    }
-    h1, h2, h3, p { margin: 0; }
-    [data-pptx-line] { display: block; }
-    .slide {
-      width: var(--slide-w);
-      height: var(--slide-h);
-      position: relative;
-      overflow: hidden;
-      background:
-        linear-gradient(90deg, rgba(20, 108, 148, 0.055) 1px, transparent 1px),
-        linear-gradient(rgba(20, 108, 148, 0.055) 1px, transparent 1px),
-        linear-gradient(135deg, #ffffff 0%, #f7fafc 62%, #edf6f4 100%);
-      background-size: 40px 40px, 40px 40px, auto;
-      border: 1px solid var(--line);
-    }
-    .slide::after {
-      content: "";
-      position: absolute;
-      right: -120px;
-      bottom: -170px;
-      width: 420px;
-      height: 420px;
-      border-radius: 999px;
-      background: radial-gradient(circle, rgba(20, 108, 148, 0.16), transparent 68%);
-      pointer-events: none;
-    }
-    .kicker {
-      position: absolute;
-      left: 72px;
-      top: 56px;
-      font-size: 14px;
-      font-weight: 800;
-      color: var(--accent);
-      text-transform: uppercase;
-    }
-    .slide-title {
-      position: absolute;
-      left: 72px;
-      top: 86px;
-      width: 880px;
-      font-size: 40px;
-      line-height: 1.1;
-      font-weight: 820;
-      letter-spacing: 0;
-    }
-    .takeaway {
-      position: absolute;
-      left: 74px;
-      top: 184px;
-      width: 820px;
-      font-size: 18px;
-      line-height: 1.36;
-      color: var(--muted);
-    }
-    .footer {
-      position: absolute;
-      left: 72px;
-      right: 72px;
-      bottom: 24px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 24px;
-      font-size: 11px;
-      color: var(--muted);
-      border-top: 1px solid var(--line);
-      padding-top: 10px;
-    }
-    .source-note { width: 860px; }
-    .page-num { font-variant-numeric: tabular-nums; }
-    .hero-title {
-      position: absolute;
-      left: 76px;
-      top: 118px;
-      width: 760px;
-      font-size: 56px;
-      line-height: 1.05;
-      font-weight: 850;
-      letter-spacing: 0;
-    }
-    .hero-subtitle {
-      position: absolute;
-      left: 80px;
-      top: 328px;
-      width: 670px;
-      font-size: 24px;
-      line-height: 1.44;
-      color: var(--muted);
-    }
-    .hero-panel {
-      position: absolute;
-      right: 82px;
-      top: 108px;
-      width: 340px;
-      height: 430px;
-      border-radius: 18px;
-      border: 1px solid var(--line);
-      background: rgba(255, 255, 255, 0.84);
-      box-shadow: 0 24px 70px rgba(19, 34, 53, 0.11);
-    }
-    .hero-panel strong {
-      position: absolute;
-      left: 34px;
-      top: 48px;
-      font-size: 58px;
-      color: var(--accent);
-    }
-    .hero-panel span {
-      position: absolute;
-      left: 38px;
-      top: 124px;
-      width: 250px;
-      font-size: 19px;
-      line-height: 1.35;
-      color: var(--muted);
-    }
-    .pill {
-      position: absolute;
-      left: 34px;
-      width: 270px;
-      height: 54px;
-      border-radius: 12px;
-      background: var(--surface-2);
-      border: 1px solid var(--line);
-      padding: 16px 18px;
-      font-size: 16px;
-      font-weight: 750;
-    }
-    .pill.one { top: 218px; }
-    .pill.two { top: 288px; }
-    .pill.three { top: 358px; }
-    .card-row {
-      position: absolute;
-      left: 72px;
-      top: 220px;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 20px;
-      width: 1136px;
-    }
-    .summary-card {
-      height: 292px;
-      border-radius: 16px;
-      padding: 28px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      box-shadow: 0 18px 50px rgba(19, 34, 53, 0.07);
-    }
-    .summary-card .num {
-      display: block;
-      font-size: 46px;
-      line-height: 1;
-      font-weight: 830;
-      color: var(--accent);
-    }
-    .summary-card h3 {
-      margin-top: 18px;
-      font-size: 22px;
-      line-height: 1.2;
-    }
-    .summary-card p {
-      margin-top: 16px;
-      font-size: 17px;
-      line-height: 1.42;
-      color: var(--muted);
-    }
-    .chart-wrap {
-      position: absolute;
-      left: 74px;
-      top: 216px;
-      width: 690px;
-      height: 330px;
-      padding: 28px 30px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-    }
-    .bar-row {
-      display: grid;
-      grid-template-columns: 88px 1fr 70px;
-      align-items: center;
-      gap: 16px;
-      height: 78px;
-      font-size: 17px;
-    }
-    .track {
-      height: 26px;
-      border-radius: 999px;
-      background: #e8eef4;
-      overflow: hidden;
-    }
-    .fill {
-      height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, var(--accent), #2aa6a1);
-    }
-    .side-callout {
-      position: absolute;
-      right: 82px;
-      top: 226px;
-      width: 360px;
-      height: 132px;
-      border-radius: 16px;
-      padding: 24px;
-      background: var(--blue-soft);
-      border: 1px solid rgba(20, 108, 148, 0.24);
-    }
-    .side-callout.second { top: 382px; background: var(--green-soft); }
-    .side-callout strong {
-      display: block;
-      font-size: 32px;
-      color: var(--accent);
-    }
-    .side-callout span {
-      display: block;
-      margin-top: 10px;
-      font-size: 17px;
-      line-height: 1.35;
-      color: var(--text);
-    }
-    .funnel {
-      position: absolute;
-      left: 84px;
-      top: 220px;
-      width: 590px;
-      height: 298px;
-    }
-    .funnel-step {
-      position: relative;
-      height: 66px;
-      margin-bottom: 18px;
-      border-radius: 14px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      padding: 20px 24px;
-      box-shadow: 0 12px 36px rgba(19, 34, 53, 0.06);
-    }
-    .funnel-step span {
-      position: absolute;
-      right: 24px;
-      top: 18px;
-      font-size: 24px;
-      color: var(--accent);
-      font-weight: 820;
-    }
-    .funnel-step.small { width: 430px; }
-    .funnel-step.medium { width: 500px; }
-    .insight-panel {
-      position: absolute;
-      right: 84px;
-      top: 226px;
-      width: 416px;
-      height: 278px;
-      border-radius: 16px;
-      padding: 28px;
-      background: var(--amber-soft);
-      border: 1px solid rgba(180, 83, 9, 0.22);
-    }
-    .insight-panel h3 {
-      font-size: 28px;
-      line-height: 1.12;
-      color: var(--accent-2);
-    }
-    .insight-panel p {
-      margin-top: 18px;
-      font-size: 20px;
-      line-height: 1.42;
-      color: #50320c;
-    }
-    table {
-      border-collapse: collapse;
-      table-layout: fixed;
-      width: 100%;
-      font-size: 17px;
-    }
-    .risk-table {
-      position: absolute;
-      left: 76px;
-      top: 214px;
-      width: 760px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      overflow: hidden;
-    }
-    th, td {
-      border-bottom: 1px solid var(--line);
-      padding: 17px 18px;
-      text-align: left;
-      vertical-align: top;
-    }
-    th {
-      color: var(--muted);
-      font-size: 13px;
-      text-transform: uppercase;
-      letter-spacing: 0;
-      background: #f3f7fa;
-    }
-    tr:last-child td { border-bottom: 0; }
-    .risk-box {
-      position: absolute;
-      right: 84px;
-      top: 236px;
-      width: 310px;
-      height: 230px;
-      border-radius: 16px;
-      padding: 28px;
-      background: #fff7ed;
-      border: 1px solid rgba(183, 121, 31, 0.28);
-    }
-    .risk-box strong {
-      display: block;
-      font-size: 56px;
-      color: var(--amber);
-      line-height: 1;
-    }
-    .risk-box span {
-      display: block;
-      margin-top: 18px;
-      font-size: 19px;
-      line-height: 1.35;
-    }
-    .plan-grid {
-      position: absolute;
-      left: 72px;
-      top: 216px;
-      width: 1136px;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 18px;
-    }
-    .plan-card {
-      min-height: 236px;
-      border-radius: 16px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      padding: 26px;
-    }
-    .plan-card .week {
-      font-size: 15px;
-      font-weight: 820;
-      color: var(--accent);
-    }
-    .plan-card h3 {
-      margin-top: 14px;
-      font-size: 25px;
-      line-height: 1.18;
-    }
-    .plan-card p {
-      margin-top: 14px;
-      font-size: 17px;
-      line-height: 1.38;
-      color: var(--muted);
-    }
-    .ask {
-      position: absolute;
-      left: 72px;
-      bottom: 82px;
-      width: 1136px;
-      height: 74px;
-      border-radius: 14px;
-      background: #132235;
-      color: white;
-      padding: 22px 26px;
-      font-size: 22px;
-      font-weight: 760;
-    }
-    .source-list {
-      position: absolute;
-      left: 78px;
-      top: 230px;
-      width: 760px;
-      display: grid;
-      gap: 14px;
-    }
-    .source-item {
-      padding: 20px 22px;
-      border-radius: 14px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      font-size: 18px;
-      line-height: 1.36;
-    }
-    .method-box {
-      position: absolute;
-      right: 82px;
-      top: 214px;
-      width: 320px;
-      height: 250px;
-      border-radius: 16px;
-      background: var(--surface-2);
-      border: 1px solid var(--line);
-      padding: 26px;
-    }
-    .method-box h3 {
-      font-size: 24px;
-    }
-    .method-box p {
-      margin-top: 14px;
-      font-size: 17px;
-      line-height: 1.4;
-      color: var(--muted);
-    }
-    @page {
-      size: 13.333333in 7.5in;
-      margin: 0;
-    }
-    @media print {
-      body {
-        margin: 0 !important;
-        padding: 0 !important;
-        display: block;
-        background: white;
-      }
-      .slide {
-        width: 13.333333in !important;
-        height: 7.5in !important;
-        break-after: page;
-        page-break-after: always;
-        border: 0;
-        overflow: hidden !important;
-      }
-      .slide:last-child {
-        break-after: auto;
-        page-break-after: auto;
-      }
-      * {
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
-    }
-  </style>
-</head>
-<body>
-  <section class="slide" data-pptx-slide aria-label="Title">
-    <div class="kicker" data-pptx-native="text">Board Brief | April 2026</div>
-    <h1 class="hero-title" data-pptx-native="text" data-pptx-text-mode="lines">
-      <span data-pptx-line>Northstar has healthier</span>
-      <span data-pptx-line>growth, but onboarding</span>
-      <span data-pptx-line>is the constraint</span>
-    </h1>
-    <p class="hero-subtitle" data-pptx-native="text">Fictional sample deck generated from operating review notes and metrics.</p>
-    <div class="hero-panel" data-pptx-editability="background-only">
-      <strong data-pptx-native="text">$26.1M</strong>
-      <span data-pptx-native="text">Q1 2026 ARR after 42% year-over-year growth</span>
-      <div class="pill one" data-pptx-native="shape text" data-pptx-margin-pt="10">NRR rose to 116%</div>
-      <div class="pill two" data-pptx-native="shape text" data-pptx-margin-pt="10">Conversion held at 21%</div>
-      <div class="pill three" data-pptx-native="shape text" data-pptx-margin-pt="10">90-day sprint proposed</div>
-    </div>
-    <div class="footer">
-      <span class="source-note" data-deck-id="s1-source" data-deck-native="text" data-deck-editability="required">Source: Fictional operating review, Apr 2026</span>
-      <span class="page-num" data-pptx-native="text">1</span>
-    </div>
-  </section>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>Fund onboarding before buying more traffic</title><style>* { box-sizing: border-box; }
+:root {
+  --ink: #10283c; --teal: #007368; --muted: #405a6b; --rule: #bfd0d6;
+  --paper: #fcfdfb; --light: #e8f4f1;
+}
+body { margin: 0; background: #d9e0e2; font-family: Arial, sans-serif; }
+:lang(ko) { font-family: Pretendard, "Noto Sans KR", "Malgun Gothic", Arial, sans-serif; word-break: keep-all; }
+.slide {
+  position: relative; width: 1280px; height: 720px; overflow: hidden;
+  background: var(--paper); color: var(--ink); margin: 0 auto 24px;
+  line-height: 1.35; font-variant-numeric: tabular-nums;
+}
+h1, p { margin: 0; text-wrap: balance; }
+[data-pptx-line] { display: block; white-space: nowrap; }
+header, footer, main, .note, .note-mark { position: absolute; left: 68px; right: 68px; }
+header { top: 44px; }
+.label { font-size: 19px; font-weight: 700; color: var(--teal); }
+h1 { margin-top: 14px; font-size: 45px; font-weight: 700; line-height: 1.24; }
+footer { bottom: 24px; display: flex; align-items: center; justify-content: space-between; gap: 24px; color: var(--muted); }
+.source-note { font-size: 15px; max-width: 1000px; }
+.page-num { font-size: 16px; font-weight: 700; }
+.rule { height: 2px; background: var(--rule); }
+.foot-rule { position: absolute; left: 68px; right: 68px; bottom: 62px; }
+main { top: 211px; height: 316px; display: grid; align-content: center; }
+.note-mark { top: 566px; width: 5px; height: 55px; background: var(--teal); }
+.note { left: 94px; top: 556px; height: 76px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; }
+.note p { font-size: 24px; line-height: 1.36; font-weight: 700; }
+.lead { background: #10283c; color: white; --teal: #72ebca; --muted: #c2d6e2; --rule: #486172; }
+.lead .lead-rule { position: absolute; left: 68px; right: 68px; top: 100px; }
+.lead main { top: 128px; bottom: 105px; height: auto; grid-template-columns: 670px 414px; gap: 60px; align-items: center; }
+.lead h1 { font-size: 56px; margin: 0; line-height: 1.24; }
+.lead .body { font-size: 25px; line-height: 1.52; margin-top: 32px; color: #d6e6ef; text-wrap: pretty; }
+.focal { text-align: center; }
+.focal .value { font-size: 120px; color: var(--teal); line-height: 1.28; }
+.caption { font-size: 23px; font-weight: 700; margin-top: 12px; }
+.metrics main, .steps main { grid-template-columns: repeat(var(--n), minmax(0,1fr)); column-gap: 38px; align-items: start; }
+.metric .rule { margin-bottom: 24px; height: 4px; background: var(--teal); }
+.topic { font-size: 25px; font-weight: 700; }
+.value { font-weight: 700; font-size: 76px; color: var(--teal); margin: 8px 0; white-space: nowrap; }
+.detail { font-size: 22px; line-height: 1.46; color: var(--muted); text-wrap: pretty; }
+.steps .period { font-size: 28px; font-weight: 700; color: var(--teal); }
+.steps .track { position: relative; height: 22px; margin: 22px 0 24px; }
+.track .rule { position: absolute; top: 10px; left: 0; right: -38px; background: #81b6ab; }
+.step:last-child .track .rule { right: 0; }
+.dot { position: absolute; top: 1px; left: 0; width: 20px; height: 20px; border-radius: 50%; background: var(--teal); }
+.steps .detail { margin-top: 14px; }
+.actions main { align-content: stretch; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(var(--n), minmax(0, 1fr)); }
+.action { display: grid; grid-template-columns: 300px minmax(0, 1fr); align-items: center; gap: 36px; position: relative; }
+.action .rule { position: absolute; left: 0; top: 0; right: 0; }
+.action .topic { color: var(--teal); }
+.action .detail { color: var(--ink); font-size: 23px; }
+.actions[data-size="4"] .detail { font-size: 21px; }
+.closing { background: #e8f4f1; --rule: #94bdb6; }
+.closing header { right: 738px; }
+.closing h1 { margin-top: 86px; font-size: 46px; }
+.closing main { left: 608px; top: 114px; height: 402px; }
+.closing .action { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 7px; }
+.closing .topic { font-size: 23px; }
+.closing .detail { font-size: 21px; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 22px; }
+th, td { height: 62px; padding: 8px 16px; line-height: 1.25; text-align: left; vertical-align: middle; border: 1px solid #c9d9dc; }
+th { color: white; background: #16394d; font-weight: 700; }
+td { background: white; }
+td:first-child { font-weight: 700; }
+td:last-child { background: var(--light); color: #00554e; font-weight: 700; }
+table[data-rows="6"] :is(td, th) { height: 51px; font-size: 20px; }
+table.paired :is(th, td):not(:first-child) { text-align: center; }
+table.paired td { height: 101px; font-size: 26px; }
+table.paired td:not(:first-child) { font-size: 40px; font-weight: 700; }
+table.paired[data-rows="4"] td { height: 80px; font-size: 24px; }
+table.paired[data-rows="4"] td:not(:first-child) { font-size: 34px; }
+table.paired.comparison td:not(:first-child) { font-size: 30px; }
+@page { size: 13.333333in 7.5in; margin: 0; }
+@media print {
+  body { background: white; }
+  .slide { margin: 0; break-after: page; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .slide:last-child { break-after: auto; }
+}
+</style></head>
+<body><section class="slide lead" data-pptx-slide="" data-size="0" aria-label="Fund onboarding before buying more traffic">
+    <header><p class="label" data-deck-id="s1-label" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">Northstar Commerce / Board decision</span></p></header>
+    <div class="rule lead-rule" data-deck-id="s1-lead-rule" data-deck-native="shape" data-deck-editability="preferred"></div>
+    <main style="--n:1"><div><h1 class="title" data-deck-id="s1-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="3" data-pptx-text-mode="lines"><span data-pptx-line="">Fund onboarding before</span><span data-pptx-line="">buying more traffic</span></h1><p class="body" data-deck-id="s1-body" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="4" data-pptx-text-mode="lines"><span data-pptx-line="">Management proposes moving funds from acquisition</span><span data-pptx-line="">experiments into setup automation, integration capacity and</span><span data-pptx-line="">customer education.</span></p></div>
+      <div class="focal"><p class="value" data-deck-id="s1-value" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">$420K</span></p><p class="caption" data-deck-id="s1-caption" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">Proposed 90-day reallocation</span></p></div></main>
 
-  <section class="slide" data-pptx-slide aria-label="Executive Summary">
-    <div class="kicker" data-pptx-native="text">Executive Summary</div>
-    <h2 class="slide-title" data-pptx-native="text">Growth quality improved, but setup friction limits the next step-change</h2>
-    <p class="takeaway" data-pptx-native="text">The board decision is whether to fund onboarding automation before increasing acquisition spend.</p>
-    <div class="card-row">
-      <div class="summary-card" data-pptx-editability="background-only">
-        <span class="num" data-pptx-native="text">42%</span>
-        <h3 data-pptx-native="text">ARR grew year over year</h3>
-        <p data-pptx-native="text">Expansion ARR now contributes 34% of new quarterly ARR.</p>
-      </div>
-      <div class="summary-card" data-pptx-editability="background-only">
-        <span class="num" data-pptx-native="text">116%</span>
-        <h3 data-pptx-native="text">Net revenue retention</h3>
-        <p data-pptx-native="text">Enterprise accounts expanded faster than logo churn.</p>
-      </div>
-      <div class="summary-card" data-pptx-editability="background-only">
-        <span class="num" data-pptx-native="text">21%</span>
-        <h3 data-pptx-native="text">Trial-to-paid conversion</h3>
-        <p data-pptx-native="text">First-14-day setup complexity is still the bottleneck.</p>
-      </div>
-    </div>
-    <div class="footer">
-      <span class="source-note" data-deck-id="s2-source" data-deck-native="text" data-deck-editability="required">Source: Fictional metrics table and management notes</span>
-      <span class="page-num" data-pptx-native="text">2</span>
-    </div>
+    <div class="rule foot-rule" data-deck-id="s1-footer-rule" data-deck-native="shape" data-deck-editability="preferred"></div>
+    <footer><p class="source-note" data-deck-id="s1-source" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">Northstar Commerce, fictional board materials, April 2026</span></p><p class="page-num" data-deck-id="s1-page" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">01 / 06</span></p></footer>
   </section>
+<section class="slide table" data-pptx-slide="" data-size="0" aria-label="Recurring revenue grew 42% year over year as retention improved">
+    <header><p class="label" data-deck-id="s2-label" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">Revenue quality</span></p><h1 class="title" data-deck-id="s2-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">Recurring revenue grew 42% year</span><span data-pptx-line="">over year as retention improved</span></h1></header>
 
-  <section class="slide" data-pptx-slide aria-label="Revenue Quality">
-    <div class="kicker" data-pptx-native="text">Evidence 1 | Revenue Quality</div>
-    <h2 class="slide-title" data-pptx-native="text">Retention and pipeline both moved in the right direction</h2>
-    <p class="takeaway" data-pptx-native="text" data-pptx-text-mode="lines">
-      <span data-pptx-line>The company is not demand-constrained; expansion and late-stage pipeline both improved.</span>
-    </p>
-    <div class="chart-wrap" data-pptx-native="chart" data-pptx-chart='{"type":"bar","labels":["ARR","NRR","Pipeline"],"series":[{"name":"Q1 2026","values":[26.1,116,14.9]}],"title":"Q1 2026 growth indicators","showLegend":false,"showValue":true}'>
-      <div class="bar-row">
-        <strong data-pptx-native="text">ARR</strong>
-        <div class="track"><div class="fill" style="width: 88%;"></div></div>
-        <span data-pptx-native="text">$26.1M</span>
-      </div>
-      <div class="bar-row">
-        <strong data-pptx-native="text">NRR</strong>
-        <div class="track"><div class="fill" style="width: 78%;"></div></div>
-        <span data-pptx-native="text">116%</span>
-      </div>
-      <div class="bar-row">
-        <strong data-pptx-native="text">Pipeline</strong>
-        <div class="track"><div class="fill" style="width: 82%;"></div></div>
-        <span data-pptx-native="text">$14.9M</span>
-      </div>
-    </div>
-    <div class="side-callout">
-      <strong data-pptx-native="text">34%</strong>
-      <span data-pptx-native="text">of new quarterly ARR came from expansion</span>
-    </div>
-    <div class="side-callout second">
-      <strong data-pptx-native="text">2</strong>
-      <span data-pptx-native="text">large retail groups entered late stage</span>
-    </div>
-    <div class="footer">
-      <span class="source-note" data-deck-id="s3-source" data-deck-native="text" data-deck-editability="required">Source: Fictional operating metrics, Q1 2026</span>
-      <span class="page-num" data-pptx-native="text">3</span>
-    </div>
+    <main style="--n:1"><table class="data" data-deck-id="s2-table" data-deck-native="table" data-deck-editability="required" data-rows="5" data-pptx-table-mode="native" data-pptx-preview-native="true">
+      <colgroup><col style="width:28%"><col style="width:24%"><col style="width:24%"><col style="width:24%"></colgroup>
+      <thead><tr><th>Metric</th><th>Q1 2025</th><th>Q4 2025</th><th>Q1 2026</th></tr></thead>
+      <tbody><tr><td>Annual recurring revenue</td><td>$18.4M</td><td>$23.8M</td><td>$26.1M</td></tr>
+<tr><td>Net revenue retention</td><td>108%</td><td>112%</td><td>116%</td></tr>
+<tr><td>Gross logo retention</td><td>91%</td><td>92%</td><td>93%</td></tr>
+<tr><td>Sales-qualified pipeline</td><td>$9.8M</td><td>$12.7M</td><td>$14.9M</td></tr></tbody></table></main>
+    <div class="note-mark" data-deck-id="s2-note-mark" data-deck-native="shape" data-deck-editability="preferred"></div><div class="note"><p class="" data-deck-id="s2-note" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">Expansion accounts for 34% of new quarterly ARR. Small business churn remains a risk.</span></p></div>
+    <div class="rule foot-rule" data-deck-id="s2-footer-rule" data-deck-native="shape" data-deck-editability="preferred"></div>
+    <footer><p class="source-note" data-deck-id="s2-source" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">Northstar Commerce, fictional board materials, April 2026</span></p><p class="page-num" data-deck-id="s2-page" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">02 / 06</span></p></footer>
   </section>
+<section class="slide metrics" data-pptx-slide="" data-size="3" aria-label="Complex setup in the first 14 days limits paid conversion">
+    <header><p class="label" data-deck-id="s3-label" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">Trial conversion</span></p><h1 class="title" data-deck-id="s3-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">Complex setup in the first 14</span><span data-pptx-line="">days limits paid conversion</span></h1></header>
 
-  <section class="slide" data-pptx-slide aria-label="Conversion Bottleneck">
-    <div class="kicker" data-pptx-native="text">Evidence 2 | Conversion</div>
-    <h2 class="slide-title" data-pptx-native="text">Trial volume is useful, but first-14-day setup slows paid conversion</h2>
-    <p class="takeaway" data-pptx-native="text" data-pptx-text-mode="lines">
-      <span data-pptx-line>Conversion improved only three points from Q1 2025 to Q1 2026 despite stronger pipeline.</span>
-    </p>
-    <div class="funnel">
-      <div class="funnel-step" data-pptx-native="shape text" data-pptx-margin-pt="10">Sales qualified pipeline <span>$14.9M</span></div>
-      <div class="funnel-step medium" data-pptx-native="shape text" data-pptx-margin-pt="10">Active trials <span>Healthy</span></div>
-      <div class="funnel-step small" data-pptx-native="shape text" data-pptx-margin-pt="10">Trial-to-paid <span>21%</span></div>
-    </div>
-    <div class="insight-panel">
-      <h3 data-pptx-native="text">The constraint is activation, not awareness</h3>
-      <p data-pptx-native="text">Management notes point to setup complexity during the first 14 days as the recurring friction.</p>
-    </div>
-    <div class="footer">
-      <span class="source-note" data-deck-id="s4-source" data-deck-native="text" data-deck-editability="required">Source: Fictional management notes and conversion metrics</span>
-      <span class="page-num" data-pptx-native="text">4</span>
-    </div>
+    <main style="--n:3"><div class="metric"><div class="rule" data-deck-id="s3-item-1-rule" data-deck-native="shape" data-deck-editability="preferred"></div>
+        <p class="topic" data-deck-id="s3-item-1-label" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">Previous quarter</span></p><p class="value" data-deck-id="s3-item-1-value" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">20%</span></p>
+        <p class="detail" data-deck-id="s3-item-1-detail" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="3" data-pptx-text-mode="lines"><span data-pptx-line="">Q4 2025 trial-to-paid rate</span></p></div>
+<div class="metric"><div class="rule" data-deck-id="s3-item-2-rule" data-deck-native="shape" data-deck-editability="preferred"></div>
+        <p class="topic" data-deck-id="s3-item-2-label" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">Latest quarter</span></p><p class="value" data-deck-id="s3-item-2-value" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">21%</span></p>
+        <p class="detail" data-deck-id="s3-item-2-detail" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="3" data-pptx-text-mode="lines"><span data-pptx-line="">Q1 2026 trial-to-paid rate</span></p></div>
+<div class="metric"><div class="rule" data-deck-id="s3-item-3-rule" data-deck-native="shape" data-deck-editability="preferred"></div>
+        <p class="topic" data-deck-id="s3-item-3-label" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">Proposed target</span></p><p class="value" data-deck-id="s3-item-3-value" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">25%</span></p>
+        <p class="detail" data-deck-id="s3-item-3-detail" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="3" data-pptx-text-mode="lines"><span data-pptx-line="">Goal for the 90-day plan</span></p></div></main>
+    <div class="note-mark" data-deck-id="s3-note-mark" data-deck-native="shape" data-deck-editability="preferred"></div><div class="note"><p class="" data-deck-id="s3-note" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">Management reports enough trial demand. The proposed</span><span data-pptx-line="">investment would help more customers complete setup.</span></p></div>
+    <div class="rule foot-rule" data-deck-id="s3-footer-rule" data-deck-native="shape" data-deck-editability="preferred"></div>
+    <footer><p class="source-note" data-deck-id="s3-source" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">Northstar Commerce, fictional board materials, April 2026</span></p><p class="page-num" data-deck-id="s3-page" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">03 / 06</span></p></footer>
   </section>
+<section class="slide actions" data-pptx-slide="" data-size="3" aria-label="Two enterprise pilots depend on the same integrations team">
+    <header><p class="label" data-deck-id="s4-label" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">Delivery risk</span></p><h1 class="title" data-deck-id="s4-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">Two enterprise pilots depend</span><span data-pptx-line="">on the same integrations team</span></h1></header>
 
-  <section class="slide" data-pptx-slide aria-label="Risk and Capacity">
-    <div class="kicker" data-pptx-native="text">Evidence 3 | Operating Risk</div>
-    <h2 class="slide-title" data-pptx-native="text">The same integrations team supports both conversion and enterprise pilots</h2>
-    <p class="takeaway" data-pptx-native="text" data-pptx-text-mode="lines">
-      <span data-pptx-line>A narrow capacity pool creates concentration risk just as two large pilots enter late stage.</span>
-    </p>
-    <div class="risk-table">
-      <table data-pptx-native="table" data-pptx-table-mode="native" data-pptx-preview-native="true">
-        <colgroup>
-          <col style="width: 30%;">
-          <col style="width: 34%;">
-          <col style="width: 36%;">
-        </colgroup>
-        <thead>
-          <tr>
-            <th>Area</th>
-            <th>Signal</th>
-            <th>Implication</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Enterprise pilots</td>
-            <td>Two late-stage groups</td>
-            <td>Need integration capacity</td>
-          </tr>
-          <tr>
-            <td>Implementation</td>
-            <td>Tickets remain high</td>
-            <td>Setup friction persists</td>
-          </tr>
-          <tr>
-            <td>Support</td>
-            <td>Response time fell to 3.6h</td>
-            <td>Routing changes worked</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <div class="risk-box">
-      <strong data-pptx-native="text">1</strong>
-      <span data-pptx-native="text">shared team carries the biggest execution risk</span>
-    </div>
-    <div class="footer">
-      <span class="source-note" data-deck-id="s5-source" data-deck-native="text" data-deck-editability="required">Source: Fictional management notes, Apr 2026</span>
-      <span class="page-num" data-pptx-native="text">5</span>
-    </div>
+    <main style="--n:3"><div class="action"><div class="rule" data-deck-id="s4-item-1-rule" data-deck-native="shape" data-deck-editability="preferred"></div>
+        <p class="topic" data-deck-id="s4-item-1-topic" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">Shared capacity</span></p><p class="detail" data-deck-id="s4-item-1-detail" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">Both late-stage pilots need the same specialists. A delay could affect</span><span data-pptx-line="">both deliveries.</span></p></div>
+<div class="action"><div class="rule" data-deck-id="s4-item-2-rule" data-deck-native="shape" data-deck-editability="preferred"></div>
+        <p class="topic" data-deck-id="s4-item-2-topic" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">Support response</span></p><p class="detail" data-deck-id="s4-item-2-detail" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">First response improved from 4.2h in Q4 2025 to 3.6h in Q1 2026 after routing</span><span data-pptx-line="">and hiring changes.</span></p></div>
+<div class="action"><div class="rule" data-deck-id="s4-item-3-rule" data-deck-native="shape" data-deck-editability="preferred"></div>
+        <p class="topic" data-deck-id="s4-item-3-topic" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">Implementation</span></p><p class="detail" data-deck-id="s4-item-3-detail" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">Implementation tickets remain high. Faster support replies alone do not resolve</span><span data-pptx-line="">setup complexity.</span></p></div></main>
+    <div class="note-mark" data-deck-id="s4-note-mark" data-deck-native="shape" data-deck-editability="preferred"></div><div class="note"><p class="" data-deck-id="s4-note" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">Protect integration capacity for both pilots while the onboarding work proceeds.</span></p></div>
+    <div class="rule foot-rule" data-deck-id="s4-footer-rule" data-deck-native="shape" data-deck-editability="preferred"></div>
+    <footer><p class="source-note" data-deck-id="s4-source" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">Northstar Commerce, fictional board materials, April 2026</span></p><p class="page-num" data-deck-id="s4-page" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">04 / 06</span></p></footer>
   </section>
+<section class="slide table" data-pptx-slide="" data-size="0" aria-label="The 90-day plan addresses setup and delivery together">
+    <header><p class="label" data-deck-id="s5-label" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">Proposed use of funds</span></p><h1 class="title" data-deck-id="s5-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">The 90-day plan addresses</span><span data-pptx-line="">setup and delivery together</span></h1></header>
 
-  <section class="slide" data-pptx-slide aria-label="Recommendation">
-    <div class="kicker" data-pptx-native="text">Recommendation | 90-day Plan</div>
-    <h2 class="slide-title" data-pptx-native="text">Approve a focused onboarding sprint before increasing paid acquisition</h2>
-    <p class="takeaway" data-pptx-native="text" data-pptx-text-mode="lines">
-      <span data-pptx-line>The proposed shift targets the conversion bottleneck while protecting enterprise delivery.</span>
-    </p>
-    <div class="plan-grid">
-      <div class="plan-card" data-pptx-editability="background-only">
-        <span class="week" data-pptx-native="text">Weeks 1-4</span>
-        <h3 data-pptx-native="text" data-pptx-text-mode="lines"><span data-pptx-line>Automate setup path</span></h3>
-        <p data-pptx-native="text">Reduce first-14-day friction with guided integration steps.</p>
-      </div>
-      <div class="plan-card" data-pptx-editability="background-only">
-        <span class="week" data-pptx-native="text">Weeks 5-8</span>
-        <h3 data-pptx-native="text" data-pptx-text-mode="lines"><span data-pptx-line>Add integration capacity</span></h3>
-        <p data-pptx-native="text">Protect two late-stage enterprise pilots from delivery delays.</p>
-      </div>
-      <div class="plan-card" data-pptx-editability="background-only">
-        <span class="week" data-pptx-native="text">Weeks 9-12</span>
-        <h3 data-pptx-native="text" data-pptx-text-mode="lines"><span data-pptx-line>Scale customer education</span></h3>
-        <p data-pptx-native="text">Turn repeat setup issues into reusable enablement content.</p>
-      </div>
-    </div>
-    <div class="ask" data-pptx-native="shape text" data-pptx-margin-pt="12">Ask: shift $420K from acquisition experiments to onboarding, integrations, and education.</div>
-    <div class="footer">
-      <span class="source-note" data-deck-id="s6-source" data-deck-native="text" data-deck-editability="required">Source: Fictional proposed ask and management recommendation</span>
-      <span class="page-num" data-pptx-native="text">6</span>
-    </div>
+    <main style="--n:1"><table class="data" data-deck-id="s5-table" data-deck-native="table" data-deck-editability="required" data-rows="4" data-pptx-table-mode="native" data-pptx-preview-native="true">
+      <colgroup><col style="width:36%"><col style="width:32%"><col style="width:32%"></colgroup>
+      <thead><tr><th>Workstream</th><th>Problem</th><th>Proposed response</th></tr></thead>
+      <tbody><tr><td>Onboarding</td><td>Complex first steps</td><td>Automate setup</td></tr>
+<tr><td>Integration capacity</td><td>Shared specialists</td><td>Reserve pilot capacity</td></tr>
+<tr><td>Customer education</td><td>Setup friction</td><td>Guide trial users</td></tr></tbody></table></main>
+    <div class="note-mark" data-deck-id="s5-note-mark" data-deck-native="shape" data-deck-editability="preferred"></div><div class="note"><p class="" data-deck-id="s5-note" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">Management requested a combined budget. The allocation across workstreams remains open.</span></p></div>
+    <div class="rule foot-rule" data-deck-id="s5-footer-rule" data-deck-native="shape" data-deck-editability="preferred"></div>
+    <footer><p class="source-note" data-deck-id="s5-source" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">Northstar Commerce, fictional board materials, April 2026</span></p><p class="page-num" data-deck-id="s5-page" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">05 / 06</span></p></footer>
   </section>
+<section class="slide actions closing" data-pptx-slide="" data-size="3" aria-label="Approve the $420K shift and protect both pilots">
+    <header><p class="label" data-deck-id="s6-label" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">Board request</span></p><h1 class="title" data-deck-id="s6-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="5" data-pptx-text-mode="lines"><span data-pptx-line="">Approve the</span><span data-pptx-line="">$420K shift and</span><span data-pptx-line="">protect both pilots</span></h1></header>
 
-  <section class="slide" data-pptx-slide aria-label="Sources and Assumptions">
-    <div class="kicker" data-pptx-native="text">Appendix | Sources</div>
-    <h2 class="slide-title" data-pptx-native="text">Source notes and assumptions</h2>
-    <p class="takeaway" data-pptx-native="text" data-pptx-text-mode="lines">
-      <span data-pptx-line>This example demonstrates source-grounded deck generation with fictional sample data.</span>
-    </p>
-    <div class="source-list">
-      <div class="source-item" data-pptx-native="shape text" data-pptx-margin-pt="10" data-pptx-valign="mid">Fictional operating review notes dated April 2026.</div>
-      <div class="source-item" data-pptx-native="shape text" data-pptx-margin-pt="10" data-pptx-valign="mid">Fictional Q1 2025, Q4 2025, and Q1 2026 metrics table.</div>
-      <div class="source-item" data-pptx-native="shape text" data-pptx-margin-pt="10" data-pptx-valign="mid">Assumption: trial demand remains sufficient during the 90-day sprint.</div>
-      <div class="source-item" data-pptx-native="shape text" data-pptx-margin-pt="10" data-pptx-valign="mid">Open question: final integration staffing plan is not specified in the sample source.</div>
-    </div>
-    <div class="method-box">
-      <h3 data-pptx-native="text">Editability choices</h3>
-      <p data-pptx-native="text">Titles, metrics, labels, table cells, and recommendation text are native. Decorative CSS remains rasterized.</p>
-    </div>
-    <div class="footer">
-      <span class="source-note" data-deck-id="s7-source" data-deck-native="text" data-deck-editability="required">Source: Fictional sample source-to-board-brief.md</span>
-      <span class="page-num" data-pptx-native="text">7</span>
-    </div>
-  </section>
-</body>
-</html>
+    <main style="--n:3"><div class="action"><div class="rule" data-deck-id="s6-item-1-rule" data-deck-native="shape" data-deck-editability="preferred"></div>
+        <p class="topic" data-deck-id="s6-item-1-topic" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">Funding</span></p><p class="detail" data-deck-id="s6-item-1-detail" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">Redirect acquisition experiment funds for the proposed 90-day</span><span data-pptx-line="">program.</span></p></div>
+<div class="action"><div class="rule" data-deck-id="s6-item-2-rule" data-deck-native="shape" data-deck-editability="preferred"></div>
+        <p class="topic" data-deck-id="s6-item-2-topic" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">Outcome</span></p><p class="detail" data-deck-id="s6-item-2-detail" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">Raise trial-to-paid conversion from 21% to a target of 25%.</span></p></div>
+<div class="action"><div class="rule" data-deck-id="s6-item-3-rule" data-deck-native="shape" data-deck-editability="preferred"></div>
+        <p class="topic" data-deck-id="s6-item-3-topic" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">Delivery</span></p><p class="detail" data-deck-id="s6-item-3-detail" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">Keep both enterprise pilots on track while setup changes roll out.</span></p></div></main>
+    <div class="note-mark" data-deck-id="s6-note-mark" data-deck-native="shape" data-deck-editability="preferred"></div><div class="note"><p class="" data-deck-id="s6-note" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" data-pptx-text-mode="lines"><span data-pptx-line="">Before launch, ask management to confirm the budget split and who will own each workstream.</span></p></div>
+    <div class="rule foot-rule" data-deck-id="s6-footer-rule" data-deck-native="shape" data-deck-editability="preferred"></div>
+    <footer><p class="source-note" data-deck-id="s6-source" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">Northstar Commerce, fictional board materials, April 2026</span></p><p class="page-num" data-deck-id="s6-page" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" data-pptx-text-mode="lines"><span data-pptx-line="">06 / 06</span></p></footer>
+  </section></body></html>

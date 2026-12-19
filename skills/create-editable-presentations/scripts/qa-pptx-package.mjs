@@ -6,9 +6,11 @@ import JSZip from 'jszip';
 function usage(message = '') {
   if (message) console.error(`\n${message}\n`);
   console.error(`Usage:
-  node scripts/qa-pptx-package.mjs <deck.pptx>
+  node scripts/qa-pptx-package.mjs <deck.pptx> [--require-text-audit]
 
 Checks:
+  - slide text against a Chromium snapshot in the companion manifest when available
+    --require-text-audit fails if that snapshot is missing
   - duplicate numeric p:cNvPr ids within each slide
   - missing [Content_Types].xml Override parts
   - missing or unsafe internal relationship targets (External targets are ignored)
@@ -20,10 +22,10 @@ Checks:
 function parseArgs(argv) {
   if (argv.includes('-h') || argv.includes('--help')) usage();
   const positional = argv.filter((arg) => !arg.startsWith('--'));
-  const unknown = argv.filter((arg) => arg.startsWith('--'));
+  const unknown = argv.filter((arg) => arg.startsWith('--') && arg !== '--require-text-audit');
   if (unknown.length) usage(`Unknown option: ${unknown[0]}`);
   if (positional.length !== 1) usage('Expected exactly one PPTX path.');
-  return positional[0];
+  return { input: path.resolve(positional[0]), requireAudit: argv.includes('--require-text-audit') };
 }
 
 function xmlDecode(value = '') {
@@ -85,8 +87,97 @@ function formatError(error) {
   return `  [${error.code}] ${error.location}: ${error.message}`;
 }
 
+async function readBrowserText(input) {
+  const companion = path.join(path.dirname(input), path.parse(input).name + '.manifest.json');
+  let manifest;
+  try {
+    manifest = JSON.parse(await readFile(companion, 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }
+  if (!manifest.slides?.some(slide => Object.hasOwn(slide, 'browserText'))) return null;
+  return manifest.slides.map(slide => slide.browserText);
+}
+
+function slideText(xml) {
+  // Runs can split a single word. Only line and paragraph breaks separate words.
+  const tokens = xml.matchAll(/<a:t\b[^>]*>([\s\S]*?)<\/a:t>|<\/a:p>|<a:br\b[^>]*>/g);
+  return Array.from(tokens, m => m[1] === undefined ? '\n' : xmlDecode(m[1])).join('').trimEnd();
+}
+
+function sameCellPosition(cell, part) {
+  if (cell.row !== part.row || cell.col !== part.col) return false;
+  // Native tables carry their own grid. For boxy text also check the actual
+  // translation, since moving a shape leaves its authored name unchanged.
+  if (part.offset === undefined || cell.x === undefined || cell.y === undefined) return true;
+  if (!part.offset) return false;
+  return ['x', 'y'].every(axis => {
+    const value = attribute(part.offset, axis);
+    return value !== null && Math.abs(Number(value) - cell[axis] * 914400) <= 1;
+  });
+}
+
+function checkBrowserText(xml, reference, slidePath, errors) {
+  if (!Array.isArray(reference)) {
+    addError(errors, 'text.snapshot', slidePath, 'Missing browser text for slide.');
+    return;
+  }
+  const actual = new Map();
+  const normalize = text => text.normalize('NFC').trim().replace(/\s+/gu, ' ');
+  for (const match of xml.matchAll(/<p:(sp|graphicFrame)\b[^>]*>([\s\S]*?)<\/p:\1>/g)) {
+    const shape = match[2];
+    const props = shape.match(/<p:cNvPr\b[^>]*>/)?.[0] ?? '';
+    if (/^(1|true)$/i.test(attribute(props, 'hidden')?.trim())) continue;
+    const name = attribute(props, 'name');
+    const boxy = name?.match(/%r(\d+)c(\d+)$/);
+    const encodedId = boxy ? name.slice(0, boxy.index) : name;
+    const id = encodedId?.replace(/%([0-9a-f]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+    const parts = actual.get(id) ?? [];
+    if (/<a:tbl\b/.test(shape)) {
+      // OOXML includes a slot for every covered cell in a merge.
+      const rows = shape.match(/<a:tr\b[^>]*>[\s\S]*?<\/a:tr>/g) ?? [];
+      for (const [row, tr] of rows.entries()) {
+        const cells = tr.match(/<a:tc\b[^>]*?(?:\/>|>[\s\S]*?<\/a:tc>)/g) ?? [];
+        for (const [col, tc] of cells.entries()) {
+          const text = slideText(tc);
+          if (text.trim()) parts.push({ row, col, text });
+        }
+      }
+    } else {
+      const text = slideText(shape);
+      if (text.trim()) parts.push(boxy ? {
+        row: Number(boxy[1]), col: Number(boxy[2]), text,
+        offset: shape.match(/<a:off\b[^>]*>/)?.[0] ?? null,
+      } : { text });
+    }
+    if (parts.length) actual.set(id, parts);
+  }
+  for (const { id, text, cells, caption } of reference) {
+    const all = actual.get(id) ?? [];
+    // Earlier manifests stored only the nonempty cell strings.
+    const grid = cells && typeof cells[0] !== 'string';
+    const parts = grid ? all.filter(part => part.row !== undefined) : all;
+    const extra = grid ? all.filter(part => part.row === undefined).map(part => part.text).join('') : '';
+    const expected = cells?.filter(cell => typeof cell === 'string' || cell.text.trim());
+    const matches = expected
+      ? normalize(caption ?? '') === normalize(extra)
+      && expected.length === parts.length && expected.every((cell, i) => {
+        const part = parts[i];
+        if (typeof cell === 'string') return normalize(cell) === normalize(part.text);
+        return sameCellPosition(cell, part) && normalize(cell.text) === normalize(part.text);
+      })
+      : normalize(parts.map(part => part.text).join('')) === normalize(text);
+    if (!id || !matches) {
+      addError(errors, 'text.mismatch', slidePath, 'Visible text differs for ' + (id || 'unannotated content') + '.');
+    }
+    actual.delete(id);
+  }
+  for (const id of actual.keys()) addError(errors, 'text.mismatch', slidePath, 'Unexpected text in ' + id + '.');
+}
+
 async function main() {
-  const input = path.resolve(parseArgs(process.argv.slice(2)));
+  const { input, requireAudit } = parseArgs(process.argv.slice(2));
   let zip;
   try {
     zip = await JSZip.loadAsync(await readFile(input));
@@ -109,9 +200,21 @@ async function main() {
     .filter((name) => /^ppt\/slides\/slide\d+\.xml$/i.test(name))
     .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }));
 
+  const browserText = await readBrowserText(input);
+  if (browserText && browserText.length !== slidePaths.length) {
+    addError(errors, 'text.slide-count', 'presentation', 'Browser and PPTX slide counts differ.');
+  }
+  if (!browserText && requireAudit) {
+    addError(errors, 'text.snapshot', 'presentation', 'Export again with the editable profile and keep the companion manifest.');
+  }
+
   let numericIdCount = 0;
   for (const slidePath of slidePaths) {
     const xml = await zip.file(slidePath).async('string');
+    if (browserText) {
+      const index = Number(slidePath.match(/slide(\d+)\.xml$/i)[1]) - 1;
+      checkBrowserText(xml, browserText[index], slidePath, errors);
+    }
     const seen = new Map();
     const tags = xml.match(/<p:cNvPr\b[^>]*>/gi) ?? [];
     for (const tag of tags) {
@@ -260,6 +363,7 @@ async function main() {
   }
 
   console.log(`PPTX package QA passed: ${input}`);
+  console.log(browserText ? '  Browser text matched on all slides (' + browserText.length + ').' : '  Browser text not checked (no snapshot).');
   console.log(`  slides=${slidePaths.length} cNvPr=${numericIdCount} overrides=${overrideCount} internalRels=${internalRelationshipCount} editableCharts=${editableChartCount} chartWorkbooks=${chartWorkbookCount}`);
 }
 

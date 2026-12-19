@@ -9,6 +9,7 @@ Use `AGENTS.md` and `skills/create-editable-presentations/SKILL.md` as the sourc
 ## Authoring
 
 - Analyze source material and design the storyline before writing slides.
+- For ordinary Korean or English business briefs, follow `skills/create-editable-presentations/references/guided-authoring.md`. Write the conclusions and evidence in JSON, then run `node scripts/build-brief.mjs brief.json path/to/deck.html --source=notes.txt --expected-slides=4`. Keep the original notes separate. Use custom HTML for required charts, diagrams, branding or other complex visuals.
 - Author one fixed `1280x720` HTML/CSS deck with `@page { size: 13.333333in 7.5in; margin: 0; }`.
 - Use stable `data-deck-id`, `data-deck-native`, and `data-deck-editability="required|preferred|visual"`; legacy `data-pptx-*` aliases remain supported.
 - Preserve every visible user-facing string as native editable text, table text, or chart text in the primary PPTX.
@@ -17,9 +18,10 @@ Use `AGENTS.md` and `skills/create-editable-presentations/SKILL.md` as the sourc
 
 ## QA and delivery
 
+Verify claims and units against the source, run HTML QA and inspect screenshots. Use the requested slide count in both commands. Omit `--expected-slides` if unspecified and `--source` for an idea without notes. Conversion-only QA can omit `--strict`.
+
 ```bash
-node scripts/qa-html-deck.mjs path/to/deck.html
-node scripts/qa-html-deck.mjs path/to/deck.html --screenshots=dist/full-render
+node scripts/qa-html-deck.mjs path/to/deck.html --strict --expected-slides=4 --screenshots=dist/full-render
 ```
 
 Primary editable PowerPoint:

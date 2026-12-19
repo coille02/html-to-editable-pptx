@@ -9,8 +9,12 @@ The HTML/CSS deck and its Chromium render are the canonical visual reference. Ex
 Run:
 
 ```bash
-node scripts/qa-html-deck.mjs path/to/deck.html
+node scripts/qa-html-deck.mjs path/to/deck.html --strict --expected-slides=6 --screenshots=dist/full-render
 ```
+
+Use the requested count, including cover and appendices. Omit the count flag for an open brief. Strict mode checks for empty main text, missing stable IDs, clipped or overlapping text, explicit lines that wrap again and main text below 18px. Fix each named object and rerun. Legacy conversion can use compatibility mode by omitting `--strict`.
+
+For guided decks, first run `build-brief.mjs` with the original text as `--source`. Check each `[review]` suggestion against the original. A numeric match does not establish the correct subject or meaning. Cross-check actuals, targets, assumptions, missing data and the exact decision by reading the original alongside the slides.
 
 The script checks:
 
@@ -20,6 +24,7 @@ The script checks:
 - `@page` exists.
 - No lorem ipsum or TODO text appears.
 - Every visible DOM/SVG text node on a non-decorative slide is covered by a native text, table, or chart object; readable raster text is a blocker.
+- In line mode, wrap each visible phrase in exactly one line marker. Strict QA flags mixed marked and unmarked text and nested markers as `pptx.line-coverage`. Compatibility exports preserve the text in a single editable box and warn about the layout change.
 - Possible text-box collisions between visible rendered text elements.
 - Text that extends outside a visible chip, card, badge, button, or panel even when CSS `overflow` is `visible`.
 - Visible child elements that overflow a parent panel, card, or bounded container.
@@ -69,6 +74,9 @@ Inspect these screenshots for right-edge clipping, missing panels, and column ov
 ## Content QA
 
 - The deck answers the user's actual request.
+- The opening names the subject. Each headline adds evidence or a conclusion. Read them aloud in order.
+- The closing request distinguishes what is already known from what still needs approval. Compare current and target values side by side where relevant.
+- Evidence retains the correct population and denominator. A change in storage use alone cannot establish money spent.
 - Audience and decision context are clear.
 - Every slide has one main takeaway.
 - Claims are supported by source material or marked as assumptions.
@@ -118,8 +126,12 @@ Export:
 ```bash
 node scripts/export-html-editable-deck.mjs path/to/deck.html dist --profile=powerpoint-editable --theme=light
 node scripts/qa-export-manifest.mjs dist/deck.hybrid.manifest.json
-node scripts/qa-pptx-package.mjs dist/deck.hybrid.pptx
+node scripts/qa-pptx-package.mjs dist/deck.hybrid.pptx --require-text-audit
 ```
+
+Keep the companion manifest next to the PPTX. The editable export records Chromium text independently of the native entries. Package QA checks visible shape text, table captions and the row and column of each nonempty cell, preserving gaps in native and boxy tables. It also checks boxy text positions against the measured cell coordinates. Old manifests without cell coordinates support only ordered content checks. Re-export to enable position checks. For a legacy package without a snapshot, omit `--require-text-audit` to allow structural checks.
+
+Write visible table values directly in the cells. The exporters ignore `data-pptx-text` overrides on `td`, `th` and `caption`. In-flow CSS strings such as a minus sign in `::before` can become editable text. If `pptx.generated-text` flags a counter or separately positioned label, author it as an explicit text element and rerun QA. Keep private drafts out of the HTML. Hiding text with CSS does not guarantee redaction across formats. Check spacing, line breaks, chart values and layout in the rendered files.
 
 Create a separate compatibility copy only when needed:
 
