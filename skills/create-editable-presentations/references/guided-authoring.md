@@ -40,7 +40,9 @@ This is a format example. Replace **all** example facts. `lang` is `ko` or `en`.
 | `steps` | `items` of exactly 3 triples `[period, action, detail]` and `note` | Only for a real sequence |
 | `actions` | `items` of 2–4 pairs `[topic, detail]` and `note` | Risks and tradeoffs, or decision and next actions |
 
-**For two observed periods or a before/after comparison**, use a table with `"compare": true` when the same population and units are comparable. Supply the earlier observation first, then the later one. Never use it for targets, different groups, unverified figures or unrelated columns. Example fragment
+**For two observed periods or a before/after comparison**, use a table with `"compare": true` when the same population and units are comparable. Supply the earlier observation first, then the later one. Never use it for targets, different groups, unverified figures or unrelated columns.
+
+Names such as `Plan B` and `Target group` can identify the same cohort over time. A goal such as `전년 목표` still requires a plain table. Check the direction of change against the original wording. An explicit transition such as `from 120 to 100` determines order even if a value recurs. If both directions appear or the source just lists the numbers, verify the order yourself.
 
 ```json
 { "kind": "table", "compare": true,

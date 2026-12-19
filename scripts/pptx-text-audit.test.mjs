@@ -64,13 +64,13 @@ test('package QA rejects omitted, duplicated and substituted slide text despite 
     await assert.rejects(audit('--require-text-audit'), /text\.mismatch.*figures/);
   }
   await checkCellBoundaries(zip, original);
+  // Keep writes to the shared deck and manifest in the parent. Node 24.0–24.2 returns undefined from t.test().
   async function checkMutation(label, xml, id) {
-    await t.test(label, async () => {
-      assert.notEqual(xml, original);
-      zip.file(slide, xml);
-      await writeFile(path.join(cwd, file), await zip.generateAsync({ type: 'nodebuffer' }));
-      await assert.rejects(audit('--require-text-audit'), new RegExp('text\\.mismatch.*' + id));
-    });
+    t.diagnostic(label);
+    assert.notEqual(xml, original, label);
+    zip.file(slide, xml);
+    await writeFile(path.join(cwd, file), await zip.generateAsync({ type: 'nodebuffer' }));
+    await assert.rejects(audit('--require-text-audit'), new RegExp('text\\.mismatch.*' + id), label);
   }
   for (const hidden of ['1', 'true']) {
     await checkMutation('hidden title ' + hidden, original.replace('name="title"', `name="title" hidden="${hidden}"`), 'title');
@@ -91,21 +91,21 @@ test('package QA rejects omitted, duplicated and substituted slide text despite 
   const boxySlide = await boxy.file(slide).async('string');
   assert.doesNotMatch(boxySlide, /<a:tbl>/);
   await checkCellBoundaries(boxy, boxySlide);
-  await t.test('boxy value moved by coordinates alone', async () => {
-    const moved = boxySlide.replace(/name="figures%r6c1"[\s\S]*?<a:off x="\d+"/, p => p.replace(/x="\d+"$/, 'x="0"'));
-    assert.notEqual(moved, boxySlide);
-    boxy.file(slide, moved);
-    await writeFile(path.join(cwd, file), await boxy.generateAsync({ type: 'nodebuffer' }));
-    await assert.rejects(audit('--require-text-audit'), /text\.mismatch.*figures/);
-  });
-  await t.test('boxy value moved into blank cell', async () => {
-    const moved = html.replace('table-mode="native"', 'table-mode="boxy"')
-      .replace('<td></td><td>45%</td>', '<td>45%</td><td></td>');
-    await writeFile(path.join(cwd, 'moved.html'), moved);
-    await run('export-html-editable-deck', 'moved.html', '.', '--format=pptx', '--profile=powerpoint-editable');
-    await writeFile(path.join(cwd, file), await readFile(path.join(cwd, 'moved.hybrid.pptx')));
-    await assert.rejects(audit('--require-text-audit'), /text\.mismatch.*figures/);
-  });
+
+  t.diagnostic('boxy value moved by coordinates alone');
+  const movedSlide = boxySlide.replace(/name="figures%r6c1"[\s\S]*?<a:off x="\d+"/, p => p.replace(/x="\d+"$/, 'x="0"'));
+  assert.notEqual(movedSlide, boxySlide);
+  boxy.file(slide, movedSlide);
+  await writeFile(path.join(cwd, file), await boxy.generateAsync({ type: 'nodebuffer' }));
+  await assert.rejects(audit('--require-text-audit'), /text\.mismatch.*figures/);
+
+  t.diagnostic('boxy value moved into blank cell');
+  const movedHtml = html.replace('table-mode="native"', 'table-mode="boxy"')
+    .replace('<td></td><td>45%</td>', '<td>45%</td><td></td>');
+  await writeFile(path.join(cwd, 'moved.html'), movedHtml);
+  await run('export-html-editable-deck', 'moved.html', '.', '--format=pptx', '--profile=powerpoint-editable');
+  await writeFile(path.join(cwd, file), await readFile(path.join(cwd, 'moved.hybrid.pptx')));
+  await assert.rejects(audit('--require-text-audit'), /text\.mismatch.*figures/);
 
   // Check the rendered source independently of the exporter's chosen text.
   await writeFile(path.join(cwd, 'view.html'), html.replace('id="detail"', 'id="detail" data-pptx-text="계획"'));

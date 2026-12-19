@@ -3,13 +3,14 @@ import { access, readFile } from 'node:fs/promises';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { chromium } from 'playwright';
+import { launchChromium, parseDeviceScaleFactor } from './browser-options.mjs';
 import { createLineInspector, prepareDeckPage, readDeckText, splitOption } from './deck-page.mjs';
 
 const DEFAULTS = {
   selector: '[data-pptx-slide]',
   width: 1280,
   height: 720,
+  deviceScaleFactor: 1,
   maxWords: 130,
   strict: false,
   expectedSlides: null,
@@ -27,6 +28,7 @@ Options:
   --selector="[data-pptx-slide]"  Slide selector. Default: [data-pptx-slide]
   --width=1280                    Expected slide width in CSS px
   --height=720                    Expected slide height in CSS px
+  --device-scale-factor=1|2|3     PNG pixels per CSS pixel. Default: 1
   --max-words=130                 Warn when a slide exceeds this word count
   --strict                        Fail on layout errors, missing native IDs, wrapped
                                   line spans, empty or undersized main text (<18px)
@@ -63,6 +65,7 @@ function parseArgs(argv) {
     if (key === 'selector') opts.selector = value;
     else if (key === 'width') opts.width = Number(value);
     else if (key === 'height') opts.height = Number(value);
+    else if (key === 'device-scale-factor') opts.deviceScaleFactor = parseDeviceScaleFactor(value, usage);
     else if (key === 'strict') {
       if (!['true', 'false'].includes(value)) usage('--strict must be true or false.');
       opts.strict = value === 'true';
@@ -174,9 +177,9 @@ async function addPdfPreviewCss(page, opts) {
 }
 
 async function inspectHtml(inputPath, opts) {
-  const browser = await chromium.launch();
+  const browser = await launchChromium();
   try {
-    const page = await browser.newPage({ viewport: { width: opts.width, height: opts.height } });
+    const page = await browser.newPage({ viewport: { width: opts.width, height: opts.height }, deviceScaleFactor: opts.deviceScaleFactor });
     await page.goto(pathToFileURL(inputPath).href, { waitUntil: 'load' });
     await prepareDeckPage(page);
 

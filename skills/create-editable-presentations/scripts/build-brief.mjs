@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { chromium } from 'playwright';
+import { launchChromium } from './browser-options.mjs';
 import { compareRows, reviewBrief, validateBrief } from './brief-validation.mjs';
 
 const escape = (s) => s.trim().replace(/\s+/g, ' ').replaceAll('&', '&amp;')
@@ -126,7 +126,7 @@ export async function buildBrief(brief, { sourceText, expectedSlides } = {}) {
   const markup = `<!doctype html><html lang="${brief.lang}"><head><meta charset="utf-8">
 <title>${escape(brief.slides[0].title)}</title><style>${css}</style></head>
 <body>${brief.slides.map((s, i) => renderSlide(s, i, brief)).join('\n')}</body></html>`;
-  const browser = await chromium.launch();
+  const browser = await launchChromium();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     await page.setContent(markup);

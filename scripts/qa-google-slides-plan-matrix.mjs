@@ -4,7 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { launchChromium } from '../skills/create-editable-presentations/scripts/browser-options.mjs';
 import { buildGoogleSlidesPlan } from '../skills/create-editable-presentations/scripts/export-html-google-slides-plan.mjs';
 import { inspectGoogleSlidesPlan } from '../skills/create-editable-presentations/scripts/qa-google-slides-plan.mjs';
 
@@ -226,7 +226,7 @@ async function inspectPlanMutation(outputRoot, id, sourcePlan, mutate) {
 async function main() {
   const outputRoot = parseArgs(process.argv.slice(2));
   await mkdir(outputRoot, { recursive: true });
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchChromium();
   try {
     await runMatrix(outputRoot, browser);
   } finally {

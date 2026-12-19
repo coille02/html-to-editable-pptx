@@ -3,6 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { inflateSync } from 'node:zlib';
+import { DEVICE_SCALE_FACTORS } from './browser-options.mjs';
 
 const VALID_OBJECT_ID = /^[A-Za-z0-9_][A-Za-z0-9_\-:]{4,49}$/;
 const GOOGLE_SLIDES_MIME = 'application/vnd.google-apps.presentation';
@@ -151,6 +152,39 @@ function collectBatches(plan) {
   const setup = plan.execution?.setupBatches || [];
   const slides = (plan.slides || []).flatMap((slide) => slide.batches || []);
   return [...setup, ...slides];
+}
+
+function tableEdge(index, defaultSize, sizes) {
+  let edge = index * defaultSize;
+  for (const [i, size] of sizes) {
+    if (i < index) edge += size - defaultSize;
+  }
+  return edge;
+}
+
+function validateTableText(tables, textBoxes, errors) {
+  const normalize = (text) => text.trim().replace(/\s+/g, ' ');
+  for (const box of textBoxes.values()) box.text = normalize(box.text);
+  for (const [tableId, table] of tables) {
+    const boxes = [...textBoxes].filter(([, box]) => box.pageObjectId === table.pageObjectId);
+    if (!boxes.length) continue;
+    const left = (index) => table.x + tableEdge(index, table.columnWidth, table.widths);
+    const top = (index) => table.y + tableEdge(index, table.rowHeight, table.heights);
+    for (const { rowIndex, columnIndex, text: rawText } of table.cells.values()) {
+      const text = normalize(rawText);
+      if (!text) continue;
+      const span = table.merges.get(`${rowIndex},${columnIndex}`);
+      const x1 = left(columnIndex);
+      const x2 = left(columnIndex + (span?.columnSpan || 1));
+      const y1 = top(rowIndex);
+      const y2 = top(rowIndex + (span?.rowSpan || 1));
+      for (const [boxId, box] of boxes) {
+        if (box.text === text && box.centerX >= x1 && box.centerX < x2 && box.centerY >= y1 && box.centerY < y2) {
+          errors.push(`Text box ${boxId} duplicates table ${tableId} cell [${rowIndex}, ${columnIndex}].`);
+        }
+      }
+    }
+  }
 }
 
 async function isFile(filePath) {
@@ -317,6 +351,11 @@ export async function inspectGoogleSlidesPlan(planPath) {
     errors.push(`Expected target page aspect ratio does not match ${page.width}x${page.height}pt.`);
   }
   const canonicalViewport = plan.canonicalDesign?.viewport || {};
+  const { deviceScaleFactor = 1 } = plan.canonicalDesign || {};
+  if (!DEVICE_SCALE_FACTORS.includes(deviceScaleFactor)) errors.push('canonicalDesign.deviceScaleFactor must be 1, 2, or 3.');
+  if (![canonicalViewport.width, canonicalViewport.height].every((n) => Number.isInteger(n) && n > 0)) {
+    errors.push('The canonical viewport must have positive integer dimensions in CSS pixels.');
+  }
   const canonicalAspect = Number(canonicalViewport.width) / Number(canonicalViewport.height);
   if (Number.isFinite(canonicalAspect) && canonicalAspect > 0 && Math.abs(pageAspect - canonicalAspect) / canonicalAspect > 0.000001) {
     errors.push(`Materialized target page ${page.width}x${page.height}pt does not match the canonical HTML viewport aspect ratio.`);
@@ -338,6 +377,8 @@ export async function inspectGoogleSlidesPlan(planPath) {
 
   const created = new Set();
   const slideIds = new Set();
+  const tables = new Map();
+  const textBoxes = new Map();
   const batches = collectBatches(plan);
   const referencedLocalImages = new Map();
   let requestCount = 0;
@@ -404,6 +445,14 @@ export async function inspectGoogleSlidesPlan(planPath) {
         const transform = elementProperties.transform || {};
         const x = Number(transform.translateX);
         const y = Number(transform.translateY);
+        if (key === 'createTable') {
+          tables.set(id, {
+            pageObjectId, x, y, columnWidth: width / payload.columns, rowHeight: height / payload.rows,
+            widths: new Map(), heights: new Map(), merges: new Map(), cells: new Map(),
+          });
+        } else if (key === 'createShape' && payload.shapeType === 'TEXT_BOX') {
+          textBoxes.set(id, { pageObjectId, centerX: x + width / 2, centerY: y + height / 2, text: '' });
+        }
         if (elementProperties.size?.width?.unit !== 'PT' || elementProperties.size?.height?.unit !== 'PT') errors.push(`${key} ${id} size must use PT units.`);
         if (transform.unit !== 'PT') errors.push(`${key} ${id} transform must use PT units.`);
         if (![width, height, x, y].every(Number.isFinite)) errors.push(`${key} ${id} has non-finite geometry.`);
@@ -411,6 +460,27 @@ export async function inspectGoogleSlidesPlan(planPath) {
         const tolerance = 1;
         if (x < -tolerance || y < -tolerance || x + width > page.width + tolerance || y + height > page.height + tolerance) {
           errors.push(`${key} ${id} is outside the expected ${page.width}x${page.height}pt page.`);
+        }
+      }
+      const table = tables.get(id);
+      if (table && key === 'updateTableColumnProperties' && Array.isArray(payload.columnIndices)) {
+        for (const i of payload.columnIndices) table.widths.set(i, magnitude(payload.tableColumnProperties?.columnWidth));
+      } else if (table && key === 'updateTableRowProperties' && Array.isArray(payload.rowIndices)) {
+        for (const i of payload.rowIndices) table.heights.set(i, magnitude(payload.tableRowProperties?.minRowHeight));
+      } else if (table && key === 'mergeTableCells' && payload.tableRange?.location) {
+        const { rowIndex, columnIndex } = payload.tableRange.location;
+        table.merges.set(`${rowIndex},${columnIndex}`, payload.tableRange);
+      } else if (key === 'insertText' && typeof payload?.text === 'string') {
+        let target = textBoxes.get(id);
+        if (table && payload.cellLocation) {
+          const { rowIndex, columnIndex } = payload.cellLocation;
+          const location = `${rowIndex},${columnIndex}`;
+          if (!table.cells.has(location)) table.cells.set(location, { rowIndex, columnIndex, text: '' });
+          target = table.cells.get(location);
+        }
+        if (target) {
+          const i = payload.insertionIndex ?? 0;
+          target.text = target.text.slice(0, i) + payload.text + target.text.slice(i);
         }
       }
     }
@@ -424,6 +494,7 @@ export async function inspectGoogleSlidesPlan(planPath) {
     }
   }
 
+  validateTableText(tables, textBoxes, errors);
   const plannedSlideIds = new Set((plan.slides || []).map((slide) => slide.slideObjectId));
   for (const id of plannedSlideIds) {
     if (!slideIds.has(id)) errors.push(`Planned slide ${id} is not created by setupBatches.`);
@@ -440,6 +511,21 @@ export async function inspectGoogleSlidesPlan(planPath) {
     if (assetPaths.has(assetPath) && asset.role !== 'native-image') warnings.push(`Asset path is repeated: ${assetPath}.`);
     assetPaths.add(assetPath);
     if (!await isFile(assetPath)) errors.push(`Asset file is missing: ${assetPath}.`);
+    else if (asset.role !== 'transparent-visual-underlay' && (plan.canonicalDesign?.deviceScaleFactor !== undefined || asset.pixelSize !== undefined)) {
+      const { width, height } = asset.pixelSize || {};
+      if (![width, height].every((n) => Number.isInteger(n) && n > 0)) {
+        errors.push(`Asset ${assetPath} has missing or invalid pixelSize.`);
+      } else {
+        try {
+          const png = await inspectRgbaPng(assetPath);
+          if (png.width !== width || png.height !== height) {
+            errors.push(`Asset ${assetPath} is ${png.width}x${png.height}, expected ${width}x${height}.`);
+          }
+        } catch (error) {
+          errors.push(`Could not inspect asset PNG ${assetPath}: ${error instanceof Error ? error.message : error}`);
+        }
+      }
+    }
     if (!referencedLocalImages.has(assetPath)) errors.push(`Asset is not referenced by a local createImage request: ${assetPath}.`);
     if ((referencedLocalImages.get(assetPath) || 0) > 1) errors.push(`Asset is referenced by multiple local createImage requests: ${assetPath}.`);
   }
@@ -473,9 +559,10 @@ export async function inspectGoogleSlidesPlan(planPath) {
     if (!await isFile(path.resolve(underlay.path))) continue;
     try {
       const png = await inspectRgbaPng(path.resolve(underlay.path));
-      const viewport = plan.canonicalDesign?.viewport || {};
-      if (png.width !== viewport.width || png.height !== viewport.height) {
-        errors.push(`Underlay ${underlay.path} is ${png.width}x${png.height}, expected ${viewport.width}x${viewport.height}.`);
+      const expectedWidth = canonicalViewport.width * deviceScaleFactor;
+      const expectedHeight = canonicalViewport.height * deviceScaleFactor;
+      if (png.width !== expectedWidth || png.height !== expectedHeight) {
+        errors.push(`Underlay ${underlay.path} is ${png.width}x${png.height}, expected ${expectedWidth}x${expectedHeight}.`);
       }
       if (!png.alphaSupported) {
         errors.push(`Underlay ${underlay.path} must be a non-interlaced 8-bit RGB or RGBA PNG.`);
