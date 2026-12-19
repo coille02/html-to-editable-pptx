@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-import { chromium } from 'playwright';
 import pptxgen from 'pptxgenjs';
 import JSZip from 'jszip';
 import { mkdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { DEVICE_SCALE_FACTORS, launchChromium, parseDeviceScaleFactor } from './browser-options.mjs';
 import { createLineInspector, prepareDeckPage, readDeckText, splitOption, waitForDeckRender } from './deck-page.mjs';
 
 const DEFAULT_VIEWPORT = { width: 1280, height: 720 };
@@ -141,6 +141,7 @@ Options:
   --selector="CSS"                Default: ${DEFAULT_SELECTOR}
   --width=1280                     Chromium CSS-px viewport width
   --height=720                     Chromium CSS-px viewport height
+  --device-scale-factor=1|2|3      PNG pixels per CSS pixel. Default: 1
   --pptx-width=13.333333           PPTX width in inches
   --pptx-height=7.5                PPTX height in inches
   --text-mode=box|lines            Default text mode for native text. Per-element override: data-pptx-text-mode
@@ -176,6 +177,7 @@ function parseArgs(argv) {
     selector: DEFAULT_SELECTOR,
     width: DEFAULT_VIEWPORT.width,
     height: DEFAULT_VIEWPORT.height,
+    deviceScaleFactor: 1,
     pptxWidth: DEFAULT_PPTX_SIZE.width,
     pptxHeight: DEFAULT_PPTX_SIZE.height,
     textMode: 'box',
@@ -205,6 +207,7 @@ function parseArgs(argv) {
     else if (key === 'selector') opts.selector = rawValue;
     else if (key === 'width') opts.width = Number(rawValue);
     else if (key === 'height') opts.height = Number(rawValue);
+    else if (key === 'device-scale-factor') opts.deviceScaleFactor = parseDeviceScaleFactor(rawValue, usage);
     else if (key === 'pptx-width') opts.pptxWidth = Number(rawValue);
     else if (key === 'pptx-height') opts.pptxHeight = Number(rawValue);
     else if (key === 'text-mode') opts.textMode = rawValue;
@@ -998,12 +1001,25 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
       return 'top';
     }
 
-    function tableCellOptions(cell) {
+    function tableCellStyle(cell, text) {
+      const style = styleOf(cell);
+      // An absorbed text marker can supply the font for the entire cell.
+      // A partial highlight must never style its siblings.
+      const marker = text && Array.from(cell.querySelectorAll(nativeSelector)).findLast(
+        node => visibleBox(node) && parseTypes(node).includes('text') && textOf(node) === text);
+      if (marker) {
+        const emphasis = styleOf(marker);
+        for (const key of ['bold', 'italic', 'fontFace', 'fontSizePt', 'lineHeightPt', 'color', 'colorAlpha', 'letterSpacingPt']) {
+          style[key] = emphasis[key];
+        }
+        style.underline ||= emphasis.underline;
+      }
+      return style;
+    }
+
+    function tableCellOptions(cell, style) {
       const cs = getStyle(cell);
       const fill = parseColor(cs.backgroundColor);
-      const textColor = parseColor(inspectLines.textColor(cell));
-      const weightRaw = cs.fontWeight || '400';
-      const weightNum = Number(weightRaw);
       const pad = paddingPt(cs);
       const explicitMargin = explicitMarginAttr(cell);
       const explicitMarginPt = explicitMargin !== null ? Number(explicitMargin) : NaN;
@@ -1011,12 +1027,12 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
         ? [explicitMarginPt, explicitMarginPt, explicitMarginPt, explicitMarginPt].map((n) => round(n, 3))
         : [pad.topPt, pad.rightPt, pad.bottomPt, pad.leftPt].map((n) => round(n || 0, 3));
       return {
-        bold: cell.tagName.toLowerCase() === 'th' || weightRaw === 'bold' || (Number.isFinite(weightNum) && weightNum >= 600),
-        italic: cs.fontStyle === 'italic',
-        underline: cs.textDecorationLine && cs.textDecorationLine.includes('underline'),
-        fontFace: firstFont(cs.fontFamily),
-        fontSize: pxToPt(cs.fontSize),
-        color: textColor ? textColor.hex : undefined,
+        bold: cell.tagName.toLowerCase() === 'th' || style.bold,
+        italic: style.italic,
+        underline: style.underline,
+        fontFace: style.fontFace,
+        fontSize: style.fontSizePt,
+        color: style.color,
         fill: fill ? { color: fill.hex, transparency: opacityToTransparency(cs.opacity, fill.alpha) } : undefined,
         border: ['top', 'right', 'bottom', 'left'].map((side) => borderSide(cs, side)),
         align: ['center', 'right', 'justify'].includes(cs.textAlign) ? cs.textAlign : 'left',
@@ -1102,20 +1118,23 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
       const rowH = normalizedLengths(rowBoundaries, tableBox.h);
       const ownerByCell = new Map(owners.map((owner) => [owner.cell, owner]));
 
+      const contentByCell = new Map();
       const data = rows.map((tr) => Array.from(tr.cells || []).map((cell) => {
         const placement = ownerByCell.get(cell) || { rowSpan: spanValue(cell, 'rowspan', 0, rows.length), colSpan: spanValue(cell, 'colspan', 0, rows.length) };
-        const options = tableCellOptions(cell);
+        const text = textOf(cell);
+        const style = tableCellStyle(cell, text);
+        const options = tableCellOptions(cell, style);
+        contentByCell.set(cell, { text, options, style });
         if (placement.colSpan > 1) options.colspan = placement.colSpan;
         if (placement.rowSpan > 1) options.rowspan = placement.rowSpan;
         return {
-          text: textOf(cell),
+          text,
           options,
         };
       }));
 
       const cells = owners.map((owner) => {
-        const options = tableCellOptions(owner.cell);
-        const style = styleOf(owner.cell);
+        const { text, options, style } = contentByCell.get(owner.cell);
         style.pptxAlign = options.align;
         style.pptxValign = options.valign;
         style.borderSides = options.border;
@@ -1125,7 +1144,7 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
           rowSpan: owner.rowSpan,
           colSpan: owner.colSpan,
           box: relBox(owner.cell),
-          text: textOf(owner.cell),
+          text,
           tag: owner.cell.tagName.toLowerCase(),
           style,
         };
@@ -1277,12 +1296,8 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
       markRasterFallback(el, reasons);
     }
 
-    const candidateRecords = candidates.map((el, order) => ({
-      el,
-      order,
-      identity: objectIdentityFor(el, order),
-    }));
-    const objectIdByElement = new Map(candidateRecords.map(({ el, identity }) => [el, identity.id]));
+    const objectByElement = new Map();
+    const editableTables = new Map();
     // Read Chromium's rendered selections independently of textOf and the emitted entries.
     // An element with display:contents has no box to which opacity can apply.
     function browserTextSnapshot() {
@@ -1298,8 +1313,8 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
           if (!inspectLines.rendered(node.parentElement)) continue;
           let owner, cell;
           for (let el = node.parentElement; el && el !== slide; el = el.parentElement) {
-            if (!owner && objectIdByElement.has(el)) {
-              const types = parseTypes(el);
+            if (!owner && objectByElement.has(el)) {
+              const types = objectByElement.get(el).requestedTypes;
               if (types.includes('chart')) continue nodes;
               if (types.includes('table')) cell = node.parentElement.closest('td,th');
               if (types.includes('text') || types.includes('table')) owner = el;
@@ -1344,7 +1359,7 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
         if (saved) selection.addRange(saved);
       }
       return Array.from(groups, ([owner, parts]) => {
-        const id = objectIdByElement.get(owner) ?? null;
+        const id = objectByElement.get(owner)?.id ?? null;
         if (parts.has(undefined)) return { id, text: parts.get(undefined) };
         const { owners } = buildTableGrid(Array.from(owner.rows));
         const cells = owners.map(({ cell, row, col }) => {
@@ -1355,20 +1370,32 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
         return { id, cells, caption: parts.get(null) };
       });
     }
-    const browserText = auditText ? browserTextSnapshot() : undefined;
     function ancestorObjectIdsFor(el) {
       const ids = [];
       for (let ancestor = el.parentElement; ancestor && ancestor !== slide; ancestor = ancestor.parentElement) {
-        const ancestorObjectId = objectIdByElement.get(ancestor);
+        const ancestorObjectId = objectByElement.get(ancestor)?.id;
         if (ancestorObjectId) ids.push(ancestorObjectId);
       }
       return ids;
     }
 
-    candidateRecords.forEach(({ el, order, identity }) => {
-      const types = parseTypes(el);
-      const style = styleOf(el);
+    candidates.forEach((el, order) => {
+      const identity = objectIdentityFor(el, order);
+      let types = parseTypes(el);
       const priority = editPriority(el);
+      // The table already paints the cell fill behind its text. A second
+      // filled shape would cover the text. Keep independent graphics.
+      const cellFill = types.includes('shape') && el.matches('td,th') && parseColor(getStyle(el).backgroundColor)?.alpha > 0;
+      const table = (types.includes('text') || cellFill) && editableTables.get(el.closest('table'));
+      if (table && el.localName !== 'caption') {
+        const caption = objectByElement.get(el.closest('caption'));
+        const owner = caption?.requestedTypes.includes('text') ? caption : table;
+        if (priority === 'required') owner.priority = 'required';
+        addObjectReasons(owner, [`Includes ${cellFill ? 'cell styling' : 'text'} from ${identity.id}.`]);
+        types = types.filter(type => type !== 'text' && !(cellFill && type === 'shape'));
+        if (!types.length) return;
+      }
+      const style = styleOf(el);
       const objectId = identity.id;
       const ancestorObjectIds = ancestorObjectIdsFor(el);
       const textMode = el.getAttribute('data-pptx-text-mode') || defaultTextMode;
@@ -1391,6 +1418,8 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
         ancestorObjectIds,
       };
       objects.push(object);
+      objectByElement.set(el, object);
+      el.setAttribute('data-target-capture-index', String(order));
       const policy = explicitEditability(el);
       if (priority === 'visual') {
         object.decision = 'background-only';
@@ -1478,11 +1507,15 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
         if (type === 'text' && textMode === 'lines') {
           entries.push(...lineEntries(el, order + (typeIdx / 100), type, objectId, ancestorObjectIds));
         } else {
-          if (type === 'table' && !previewSafeBackground && el.caption && visibleBox(el.caption)
-            && !objectIdByElement.has(el.caption) && textOf(el.caption)) {
-            entries.push(baseEntry(el.caption, 'text', order, el, null, {
-              objectId, ancestorObjectIds, partId: 'table-caption',
-            }));
+          if (type === 'table' && !previewSafeBackground) {
+            editableTables.set(el, object);
+            const caption = el.caption;
+            if (caption && visibleBox(caption) && textOf(caption)
+              && !(caption.matches(nativeSelector) && parseTypes(caption).includes('text'))) {
+              entries.push(baseEntry(caption, 'text', order, el, null, {
+                objectId, ancestorObjectIds, partId: 'table-caption',
+              }));
+            }
           }
           entries.push(baseEntry(el, type, order + (typeIdx / 100), el, style, {
             objectId,
@@ -1586,7 +1619,7 @@ async function harvestManifest(page, opts, index, inspectLines, auditText = fals
         background: parseColor(slideStyle.backgroundColor),
       },
       theme,
-      browserText,
+      browserText: auditText ? browserTextSnapshot() : undefined,
       objects,
       entries,
       warnings,
@@ -1635,6 +1668,8 @@ export async function harvestHtmlDeckForTarget(rawOpts, {
     previewSafe: false,
     ...rawOpts,
   };
+  const { deviceScaleFactor = 1 } = opts;
+  if (!DEVICE_SCALE_FACTORS.includes(deviceScaleFactor)) throw new Error('deviceScaleFactor must be 1, 2, or 3.');
   opts.inputHtml = path.resolve(opts.inputHtml);
   await assertReadable(opts.inputHtml);
   if (!imageDir) throw new Error('harvestHtmlDeckForTarget requires imageDir.');
@@ -1647,9 +1682,9 @@ export async function harvestHtmlDeckForTarget(rawOpts, {
   opts.failClosedTransforms = failClosedTransforms === true;
   // Matrix and batch callers may reuse Chromium, but each deck owns an
   // isolated page/context, including on navigation or preparation failure.
-  const browser = sharedBrowser ?? await chromium.launch({ headless: true });
+  const browser = sharedBrowser ?? await launchChromium();
   try {
-    const page = await browser.newPage({ viewport: { width: opts.width, height: opts.height }, deviceScaleFactor: 1 });
+    const page = await browser.newPage({ viewport: { width: opts.width, height: opts.height }, deviceScaleFactor });
     try {
       await loadPage(page, opts);
       if (transparentBackground) {
@@ -1689,13 +1724,6 @@ export async function harvestHtmlDeckForTarget(rawOpts, {
       for (let index = 0; index < slideCount; index += 1) {
         await setCurrentSlide(page, opts.selector, index);
         const manifest = await harvestManifest(page, opts, index, inspectLines);
-
-        await page.evaluate(({ selector, nativeSelector, index, inspectLines }) => {
-          const slide = Array.from(document.querySelectorAll(selector))[index];
-          Array.from(slide.querySelectorAll(nativeSelector))
-            .filter(inspectLines.visibleBox)
-            .forEach((element, captureIndex) => element.setAttribute('data-target-capture-index', String(captureIndex)));
-        }, { selector: opts.selector, nativeSelector: NATIVE_SELECTOR, index, inspectLines });
 
         const keepAuthoredIds = manifest.objects
           .filter((object) => object.requestedTypes?.some((type) => keepTypes.has(String(type).toLowerCase())))
@@ -1742,12 +1770,14 @@ export async function harvestHtmlDeckForTarget(rawOpts, {
           const assetName = `${String(index + 1).padStart(2, '0')}-${safeBaseName(`${entry.objectId}-${entry.partId || entry.type}`)}-${entry.type}.png`;
           const assetPath = path.join(resolvedImageDir, assetName);
           try {
-            await page.locator('[data-target-capture-active="true"]').screenshot({
+            const png = await page.locator('[data-target-capture-active="true"]').screenshot({
               path: assetPath,
               animations: 'disabled',
               omitBackground: true,
             });
             entry.targetAsset = assetPath;
+            // Playwright rounds fractional element edges before applying the device scale.
+            entry.pixelSize = { width: png.readUInt32BE(16), height: png.readUInt32BE(20) };
             entry.targetAssetRole = entry.type === 'image' ? 'native-image' : `${entry.type}-raster-fallback`;
             if (rasterTypes.has(String(entry.type).toLowerCase())) {
               await page.evaluate(({ selector, index, captureIndex }) => {
@@ -1833,6 +1863,7 @@ export async function harvestHtmlDeckForTarget(rawOpts, {
       return {
         input: opts.inputHtml,
         viewport: { width: opts.width, height: opts.height },
+        deviceScaleFactor,
         sourcePage: { widthIn: opts.pptxWidth, heightIn: opts.pptxHeight },
         slides,
       };
@@ -2463,7 +2494,7 @@ function finalizeManifestObjects(manifest, opts) {
 }
 
 async function exportPptx(browser, opts, baseName, outPptx, imageDir, manifestPath) {
-  const page = await browser.newPage({ viewport: { width: opts.width, height: opts.height }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width: opts.width, height: opts.height }, deviceScaleFactor: opts.deviceScaleFactor });
   await loadPage(page, opts);
   const slideCount = await countSlides(page, opts.selector);
   await mkdir(imageDir, { recursive: true });
@@ -2544,6 +2575,7 @@ async function exportPptx(browser, opts, baseName, outPptx, imageDir, manifestPa
       bgNative: opts.bgNative,
       previewSafe: opts.previewSafe,
       viewport: { width: opts.width, height: opts.height },
+      deviceScaleFactor: opts.deviceScaleFactor,
       pptx: { width: opts.pptxWidth, height: opts.pptxHeight },
       coordinateModel: 'xIn=(elementRect.left-slideRect.left)/slideRect.width*pptxWidth; yIn=(elementRect.top-slideRect.top)/slideRect.height*pptxHeight',
       summary: summarizeObjects(manifests.flatMap((manifest) => manifest.objects || [])),
@@ -2571,7 +2603,7 @@ export async function runCli(argv = process.argv.slice(2)) {
   const imageDir = path.join(opts.outDir, `${baseName}-${opts.mode}-slides-png`);
   const manifestPath = path.join(opts.outDir, `${baseName}.${opts.mode}.manifest.json`);
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchChromium();
   try {
     if (opts.format === 'all' || opts.format === 'pdf') {
       const count = await exportPdf(browser, opts, outPdf);

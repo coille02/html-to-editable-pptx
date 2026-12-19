@@ -6,7 +6,8 @@ import { compareRows, reviewBrief, validateBrief } from '../skills/create-editab
 test('target and forecast columns stay visible without being presented as observed changes', () => {
   for (const header of ['다음 분기 목표', '전망치', 'Q3 target', 'Forecast',
     '목표(안)', '목표(3분기)', '예상 실적', '예상 결과', '3분기(전망)', 'Forecast (Q4)', 'Target Q3', 'Target (proposed)', 'Q3 (forecast)',
-    '목표 인원', '3분기 목표 인원', '예상 매출', 'Target headcount', 'Projected revenue']) {
+    '전년 목표', '목표 인원', '3분기 목표 인원', '예상 매출', 'Target headcount', 'Projected revenue',
+    'Plan B forecast', 'Target group estimate', 'Plan A projections', 'Target group 예상', 'Q4 estimates']) {
     const rows = [['Metric', 'Current', header], ['Rate', '10%', '15%'], ['Count', '200', '300']];
     const table = { kind: 'table', label: 'Status', title: 'Next quarter', rows, note: 'Review the goal' };
     const check = (compare) => validateBrief({ lang: 'en', source: 'Notes', slides: [{ ...table, compare }] });
@@ -19,6 +20,15 @@ test('target and forecast columns stay visible without being presented as observ
   assert.doesNotThrow(() => compareRows(actuals, 'ko'));
   actuals[0] = ['Metric', 'Target attainment', 'Forecast accuracy'];
   assert.doesNotThrow(() => compareRows(actuals, 'en'));
+});
+
+test('a named plan or target group can label observed columns', () => {
+  for (const [earlier, later] of [['Before', 'Plan B'], ['Before', 'Target group'],
+    ['Plan B before', 'Plan B after'], ['Target group before', 'Target group after'],
+    ['Active plans before', 'Active plans after']]) {
+    const rows = [['Metric', earlier, later], ['Rate', '10%', '15%'], ['Count', '200', '300']];
+    assert.equal(compareRows(rows, 'en')[1][3], '+5 pp', later);
+  }
 });
 
 test('pilot comparisons keep the original order even when the table rephrases the time labels', async () => {
@@ -56,22 +66,44 @@ test('headcounts of people who reached a target are observed results', () => {
   }
 });
 
-test('explicit transitions establish source order while mere mentions and repeated values do not', () => {
+test('period labels can include numbers between repeated observations', () => {
+  const rows = structuredClone(comparison.rows);
+  rows[0] = ['Metric', 'Q1', 'Q2'];
+  const source = 'Requests Q1: 100, Q2: 120. Errors 5%, 3%.';
+  assert.doesNotThrow(() => checkComparison({ rows }, source + ' Requests then fell from 120 to 100.'));
+  rows[1] = ['Requests', '120', '100'];
+  assert.throws(() => checkComparison({ rows }, source + ' Peak: 120.'), /reversed/);
+  assert.doesNotThrow(() => checkComparison({ rows }, 'Q1: 100, 110. Q2: 120, 130. Peak: 120. Errors 5%, 3%.'));
+});
+
+test('explicit transitions establish order even when an endpoint is repeated', () => {
   assert.doesNotThrow(() => checkComparison({}));
   const rows = structuredClone(comparison.rows);
   rows[1] = ['Requests', '120', '100'];
-  for (const source of [englishNotes, '변경 전 100, 변경 후 120. 오류 5%, 3%.', '기존 100에서 변경 후 120으로. 오류 5%, 3%.',
+  for (const source of [englishNotes, englishNotes + ' Peak: 120.', '변경 전 100, 변경 후 120. 오류 5%, 3%.', '기존 100에서 변경 후 120으로. 오류 5%, 3%.',
+    'Peak: 120. Requests rose from 100 to 120. Errors: 5%, 3%.',
+    '기존 100에서 120으로 늘었다. 최고 120. 오류 5%, 3%.',
+    'Requests 100 → 120. Peak: 120. Errors: 5%, 3%.',
     'Requests before: 100, after: 120. Errors fell from 5% to 3%.',
     'Requests before: 100; after: 120. Errors fell from 5% to 3%.',
     'Before: 100 requests. After: 120 requests. Errors fell from 5% to 3%.']) {
     assert.doesNotThrow(() => checkComparison({}, source));
     assert.throws(() => checkComparison({ rows }, source), /slide 1\.rows\[1\].*reversed/);
   }
-  for (const source of ['Requests: 100, 120. Errors: 5%, 3%.', englishNotes + ' Peak: 120.',
+  for (const source of ['Requests: 100, 120. Errors: 5%, 3%.', 'Requests: 100, 120. Peak: 120. Errors: 5%, 3%.',
+    'Requests fell from 120 to 100. Requests then rose from 100 to 120. Errors: 5%, 3%.',
     'Requests range from 100 to 120. Errors: 5%, 3%.', 'Requests varied from 100 to 120. Errors: 5%, 3%.',
     'Requests fluctuated from 100 to 120. Errors: 5%, 3%.']) {
     assert.doesNotThrow(() => checkComparison({ rows }, source));
   }
+});
+
+test('a repeated peak never authorizes reversing a stated decline', () => {
+  const source = 'Requests fell from 120 to 100 at peak 120. Errors fell from 5% to 3%.';
+  const rows = structuredClone(comparison.rows);
+  rows[1] = ['Requests', '120', '100'];
+  assert.doesNotThrow(() => checkComparison({ rows }, source));
+  assert.throws(() => checkComparison({}, source), /slide 1\.rows\[1\].*reversed/);
 });
 
 test('signed observations cannot be paired with the opposite direction', () => {
@@ -108,6 +140,53 @@ test('English wording must agree with observed and calculated changes', () => {
   const source = englishNotes + ' Costs declined by 8%.';
   assert.throws(() => checkComparison({ note: 'Costs increased 8%' }, source), /slide 1\.note.*direction/);
   assert.doesNotThrow(() => checkComparison({ note: 'An 8% decrease in costs' }, source));
+});
+
+test('Korean verbs keep the direction of observed and calculated changes', () => {
+  const source = englishNotes + ' 매출은 8% 축소됐습니다. 비용은 7% 확대됐습니다.';
+  for (const verb of ['커졌습니다', '확대됐습니다']) {
+    assert.throws(() => checkComparison({ note: '매출은 8% ' + verb }, source), /note.*direction/);
+    assert.doesNotThrow(() => checkComparison({ note: '비용은 7% ' + verb }, source));
+  }
+  for (const verb of ['떨어졌습니다', '축소됐습니다']) {
+    assert.throws(() => checkComparison({ note: '비용은 7% ' + verb }, source), /note.*direction/);
+    assert.throws(() => checkComparison({ title: '요청은 20% ' + verb }), /title.*20%/);
+    assert.doesNotThrow(() => checkComparison({ note: '매출은 8% ' + verb }, source));
+  }
+});
+
+test('a change noun can introduce a comparison period without losing its direction', () => {
+  const up = 'Costs recorded a 5% increase from last year.';
+  const down = 'Costs recorded a 5% decline from last year.';
+  const increase = 'Requests 100, 120. Errors 3%. Costs rose by 5% year over year.';
+  const decrease = 'Requests 100, 120. Errors 3%. Costs fell by 5% year over year.';
+  assert.throws(() => checkComparison({ note: up }, decrease), /note.*direction/);
+  assert.throws(() => checkComparison({ note: down }, increase), /note.*direction/);
+  assert.doesNotThrow(() => checkComparison({ note: up }, increase));
+  assert.doesNotThrow(() => checkComparison({ note: down }, decrease));
+  assert.doesNotThrow(() => checkComparison({ note: 'Costs 5% rose by 2%.' }, decrease + ' Costs rose by 2%.'));
+  assert.doesNotThrow(() => checkComparison({ note: 'Costs 5% fell from 7%.' }, increase + ' Costs were 7%.'));
+});
+
+test('English changes agree on both sides of the figure and preserve endpoints', () => {
+  const source = 'Requests rose from 100 to 120. Errors 5% fell to 3%.';
+  for (const note of ['Error rate 5% rose.', 'Error rate rose by 5%.', 'Errors 5% increased.',
+    'Errors have risen by 5%.', 'Errors grew 5%.', 'Errors were climbing by 5%.']) {
+    assert.throws(() => checkComparison({ note }, source), /note.*direction/, note);
+  }
+  for (const note of ['Errors 5% fell to 3%.', 'Errors fell from 5% to 3%.', 'Errors 5% declined.',
+    'Errors have dropped to 3%.']) {
+    assert.doesNotThrow(() => checkComparison({ note }, source), note);
+  }
+  const increase = 'Requests 100 grew to 120. Errors 3% rose to 5%.';
+  for (const note of ['Errors 3% fell.', 'Errors 3% decreased.', 'Errors have fallen by 3%.',
+    'Errors were dropping by 3%.', 'Errors declined by 3%.']) {
+    assert.throws(() => checkComparison({ note }, increase), /note.*direction/, note);
+  }
+  for (const note of ['Revenue -5% rose to -3%.', 'Revenue +5% fell to +3%.', '수익률은 -5%에서 -3%로 커졌습니다.',
+    'The operating margin of -5% rose steadily to -3%.']) {
+    assert.doesNotThrow(() => checkComparison({ note }, englishNotes + ' ' + note), note);
+  }
 });
 
 test('source checks reject explicitly reversed changes and unambiguous before/after pairs', () => {

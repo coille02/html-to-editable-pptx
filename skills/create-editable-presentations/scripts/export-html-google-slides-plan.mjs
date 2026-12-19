@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { parseDeviceScaleFactor } from './browser-options.mjs';
 import { harvestHtmlDeckForTarget } from './export-html-editable-deck.mjs';
 import { splitOption } from './deck-page.mjs';
 
@@ -31,6 +32,7 @@ Options:
                                     Require true plus explicit chart source attributes. Default: false
   --page-width-pt=720               Target Slides page width in points. Set with --page-height-pt
   --page-height-pt=405              Target Slides page height in points. Set with --page-width-pt
+  --device-scale-factor=1|2|3      PNG pixels per CSS pixel. Default: 1
   --title="Deck title"             Default: input filename
   --selector="CSS"                 Default: ${DEFAULT_SELECTOR}
   --max-requests=40                Maximum raw Slides requests per planned batch
@@ -80,6 +82,7 @@ function parseArgs(argv) {
     }
     else if (key === 'page-width-pt') opts.pageWidthPt = Number(rawValue);
     else if (key === 'page-height-pt') opts.pageHeightPt = Number(rawValue);
+    else if (key === 'device-scale-factor') opts.deviceScaleFactor = parseDeviceScaleFactor(rawValue, usage);
     else if (key === 'title') opts.title = rawValue;
     else if (key === 'selector') opts.selector = rawValue;
     else if (key === 'max-requests') opts.maxRequests = Number(rawValue);
@@ -1125,6 +1128,7 @@ function buildSlidePlan(slide, harvest, opts, usedIds, assets, globalWarnings, g
         role: result.assetRole || 'native-image',
         path: result.assetPath,
         mimeType: 'image/png',
+        pixelSize: entry.pixelSize,
         deckId: entry.objectId,
       });
     }
@@ -1265,6 +1269,7 @@ export async function buildGoogleSlidesPlan(opts, { browser } = {}) {
     theme: opts.theme,
     width: opts.width,
     height: opts.height,
+    deviceScaleFactor: opts.deviceScaleFactor,
     pptxWidth: 13.333333,
     pptxHeight: 7.5,
     textMode: opts.textMode,
@@ -1313,6 +1318,7 @@ export async function buildGoogleSlidesPlan(opts, { browser } = {}) {
     canonicalDesign: {
       renderer: 'Chromium',
       viewport: harvest.viewport,
+      deviceScaleFactor: harvest.deviceScaleFactor,
       nativeStrategy: opts.native,
       fallbackStrategy: opts.fallback,
       htmlIsSourceOfTruth: true,

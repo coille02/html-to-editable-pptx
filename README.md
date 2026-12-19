@@ -47,6 +47,10 @@ npm install
 npx playwright install chromium
 ```
 
+To use an installed Chromium or Chrome instead, set `CHROME_PATH` to its executable. The brief builder, HTML checks and both exporters share this setting. Leave it unset to use Playwright's browser.
+
+For higher-resolution PNGs, pass `--device-scale-factor=2` or `--device-scale-factor=3` to HTML QA or either exporter. The default is `1`. A 1280×720 slide produces a 3840×2160 PNG at 3× while retaining the original slide size and object coordinates. Slides plan QA checks the PNG dimensions against the recorded scale and assumes 1× for legacy plans.
+
 ## Guided authoring for shorter prompts
 
 For ordinary Korean and English business decks, give the model the original material, audience, exact count if specified, and the [guided authoring reference](skills/create-editable-presentations/references/guided-authoring.md). The model writes a short JSON brief. The builder handles comparison tables, action lists, metrics, timelines, line breaks, editable object IDs and source footers. Use custom HTML for bespoke visuals, charts, diagrams or brand requirements.
@@ -241,6 +245,8 @@ Run manifest and PPTX package QA after every primary editable export:
 node scripts/qa-export-manifest.mjs path/to/deck.hybrid.manifest.json
 node scripts/qa-pptx-package.mjs path/to/deck.hybrid.pptx --require-text-audit
 ```
+
+An editable table owns its cell text in both formats. Marking a cell or its inner span as native text does not add a second text box. Slides plan QA flags a text box that repeats a cell's full text with its center inside that cell. Repeated values in separate cells are valid.
 
 Keep the matching manifest beside the PowerPoint file. Package QA compares the saved text with the Chromium snapshot by object and by table position, including gaps left by empty cells. A hidden title, a changed numeric boundary such as `B2 5%` becoming `B 25%`, or a value moving from goal to actual fails the check. Re-export older decks to capture cell positions. With `--require-text-audit` a missing snapshot also fails. Omit this flag for structural checks on legacy files without a snapshot.
 

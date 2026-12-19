@@ -81,16 +81,20 @@ function checkKeys(value, path, required, optional = []) {
 }
 
 // Match the change itself ("fell by 20%"), not the endpoint ("fell to 20%").
-const koreanChange = /^(?:이|가|을|를|만큼)?\s*(?:(?<decline>하락|감소|단축|줄었|줄어|줄고|줄였|낮아)|상승|증가|늘었|늘어|늘고|높아|올랐)/;
-const changeBefore = /\b(?:(?<decline>falls?|fell|decrease[sd]?|decline[sd]?|drop(?:s|ped)?|reduce[sd]?|reduction|shrank|down)|rises?|rose|increase[sd]?|grows?|grew|growth|climbed|up)(?:\s+(?:by|of))?\s+$/i;
+const koreanChange = /^(?:이|가|을|를|만큼)?\s*(?:(?<decline>하락|감소|단축|축소|줄었|줄어|줄고|줄였|낮아|떨어[졌져지])|상승|증가|확대|늘었|늘어|늘고|높아|올랐|커[졌져지])/;
+const decline = String.raw`fall(?:s|en|ing)?|fell|(?:decreas|declin|reduc)(?:e[sd]?|ing)|drop(?:s|ped|ping)?|reduction|shrank|shrunk|shrink(?:s|ing)?`;
+const rise = String.raw`rises?|rose|risen|rising|increas(?:e[sd]?|ing)|grow(?:s|n|ing)?|grew|growth(?!\s+rate\b)|(?:climb|gain)(?:s|ed|ing)?`;
+const changeBefore = new RegExp(String.raw`\b(?:(?<decline>${decline}|down)|${rise}|up)(?:\s+(?:by|of))?\s+$`, 'i');
+// "5% increase from last year" names the change. In "5% rose by 2%" only 2% does.
 const changeAfter = /^\s+(?:(?<decline>fall|decrease|decline|drop|reduction|lower(?!\s+bound\b))|rise|increase|growth(?!\s+rate\b)|gain|higher)\b/i;
+const verbAfter = new RegExp(String.raw`^\s+(?:(?<decline>${decline})|${rise})\b(?!\s+(?:[a-z]+ly\s+)?(?:by|from)\b)(?:\s+(?:[a-z]+ly\s+)?to\b)?`, 'i');
 
 function changeKey({ key, line, index, after }) {
   const before = line?.slice(Math.max(0, index - 32), index);
-  const direction = koreanChange.exec(after) ?? changeBefore.exec(before) ?? changeAfter.exec(after);
+  const direction = koreanChange.exec(after) ?? changeBefore.exec(before) ?? changeAfter.exec(after) ?? verbAfter.exec(after);
   if (!direction) return key;
-  // A growth figure can be negative. "Grew by" still asserts an increase.
-  if (/^[+-]/.test(key) && /\bgrowth\b/i.test(direction[0])) return key;
+  // In "-5% growth" and "-5% rose to -3%" the sign belongs to the level.
+  if (/^[+-]/.test(key) && /\b(?:growth|to)\b/i.test(direction[0])) return key;
   const sign = direction.groups.decline ? '-' : '+';
   if (/^[+-]/.test(key)) return key[0] === sign ? key : null;
   return sign + key;
@@ -139,36 +143,61 @@ const observation = /^((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,6}))?)\s*(%|명|개|
 // A target may qualify a measure ("목표 인원"). Attainment and accuracy
 // measure observed performance against a target or forecast.
 const projectedKorean = /(?:목표(?!\s*달성\s*(?:인원|자\s*수))|예상|전망|계획|추정)(?!(?:치|안)?\s*(?:대비|달성률|달성도|이행률|정확도))/;
-const projectedEnglish = /\b(?:target|goal|forecast|projected|plan|planned|estimate|estimated)\b(?!\s+(?:attainment|achievement|completion|accuracy|errors?)\b)/i;
+const projectedEnglish = /\b(?:target|goal|forecast(?:s|ed)?|projected|projections?|plan|planned|estimate[sd]?)\b(?!\s+(?:attainment|achievement|completion|accuracy|errors?)\b)/i;
 
 function projectedColumn(value) {
-  const header = value.normalize('NFKC');
+  // Strip only the name, so "Plan B forecast" still contains a projection.
+  const header = value.normalize('NFKC').replace(/\b(?:plan\s+[a-z]|target\s+group)\b/gi, ' ');
   return projectedKorean.test(header) || projectedEnglish.test(header);
 }
 
-// Reject a reversal only where the source explicitly orders two unique
-// observations. Mention order alone is ambiguous in a narrative.
+function explicitTransition(a, b, earlier, later) {
+  if (a.line !== b.line || a.index >= b.index) return false;
+  const between = a.line.slice(a.index + a.raw.length, b.index).trim();
+  const before = a.line.slice(0, a.index).split(/[.!?。]/).at(-1);
+  const paired = between === '에서' && /^(?:으)?로/.test(b.after.trim());
+  const fromTo = /^to$/i.test(between) && /\bfrom\s*$/i.test(before) &&
+    !/\b(?:(?:rang|fluctuat)(?:e[ds]?|ing)|var(?:y|ies|ied|ying))\s+from\s*$/i.test(before);
+  const sentences = /\bbefore\s*:\s*$/i.test(before) && /^([a-z]+)?\s*\.\s*after\s*:\s*$/i.exec(between);
+  const sameMeasure = sentences && (!sentences[1] || sentences[1].toLowerCase() === b.after.trim().toLowerCase().match(/^[a-z]+/)?.[0]);
+  const beforeAfter = /(?:^|\s)(?:기존|이전|before|(?:변경|도입|전환|시범)\s*전)(?:은|는|에는?)?\s*:?\s*$/i.test(before) &&
+    /^(?:[,;·→]|에서)?\s*(?:이후|after|(?:변경|도입|전환|시범)\s*후)(?:은|는|에는?)?\s*:?$/i.test(between);
+  const labelled = earlier !== later && before.includes(earlier) && between.includes(later) &&
+    !/[.!?。]/.test(between) && !before.includes(later) && !between.includes(earlier);
+  return paired || fromTo || sameMeasure || beforeAfter || labelled || /^(?:→|->)$/.test(between);
+}
+
+// Repeating a peak does not cancel an explicit transition. If both
+// directions occur, the numbers alone cannot establish the row's order.
 function checkSourceOrder(rows, allowed, path) {
   const [, earlier, later] = rows[0].map(s => s.normalize('NFKC').trim());
+  const laterLabel = numbers(later);
+  function stated(from, to) {
+    const starts = allowed.get(from);
+    const ends = allowed.get(to);
+    if (starts.length === 1 && ends.length === 1) {
+      return explicitTransition(starts[0], ends[0], earlier, later);
+    }
+    return starts.some(a => {
+      // In "Q1: 100, Q2: 120", Q2 is also a numeric token. Skip only
+      // the later header's tokens, never intervening observations.
+      let b = a.next;
+      if (b?.key !== to) {
+        for (const token of laterLabel) {
+          if (b?.key !== token.key) return false;
+          b = b.next;
+        }
+      }
+      return b?.key === to && explicitTransition(a, b, earlier, later);
+    });
+  }
   for (const [index, row] of rows.entries()) {
     if (!index || row[1] === row[2]) continue;
-    const first = allowed.get(numbers(row[2])[0].key);
-    const second = allowed.get(numbers(row[1])[0].key);
-    if (first?.length !== 1 || second?.length !== 1) continue;
-    const [a] = first, [b] = second;
-    if (a.line !== b.line || a.index >= b.index) continue;
-    const between = a.line.slice(a.index + a.raw.length, b.index).trim();
-    const before = a.line.slice(0, a.index).split(/[.!?。]/).at(-1);
-    const paired = between === '에서' && /^(?:으)?로/.test(b.after.trim());
-    const fromTo = /^to$/i.test(between) && /\bfrom\s*$/i.test(before) &&
-      !/\b(?:(?:rang|fluctuat)(?:e[ds]?|ing)|var(?:y|ies|ied|ying))\s+from\s*$/i.test(before);
-    const sentences = /\bbefore\s*:\s*$/i.test(before) && /^([a-z]+)?\s*\.\s*after\s*:\s*$/i.exec(between);
-    const sameMeasure = sentences && (!sentences[1] || sentences[1].toLowerCase() === b.after.trim().toLowerCase().match(/^[a-z]+/)?.[0]);
-    const beforeAfter = /(?:^|\s)(?:기존|이전|before|(?:변경|도입|전환|시범)\s*전)(?:은|는|에는?)?\s*:?\s*$/i.test(before) &&
-      /^(?:[,;·→]|에서)?\s*(?:이후|after|(?:변경|도입|전환|시범)\s*후)(?:은|는|에는?)?\s*:?$/i.test(between);
-    const labelled = earlier !== later && before.includes(earlier) && between.includes(later) &&
-      !/[.!?。]/.test(between) && !before.includes(later) && !between.includes(earlier);
-    if (paired || fromTo || sameMeasure || beforeAfter || labelled) fail(`${path}[${index}]`, 'earlier and later values appear reversed in this row. Check the source.');
+    const start = numbers(row[1])[0].key;
+    const end = numbers(row[2])[0].key;
+    if (stated(end, start) && !stated(start, end)) {
+      fail(`${path}[${index}]`, 'earlier and later values appear reversed in this row. Check the source.');
+    }
   }
 }
 
@@ -260,7 +289,9 @@ export function validateBrief(brief, { sourceText, expectedSlides } = {}) {
   // signed observations. A range or unit cannot span separate list items.
   const allowed = sourceText === undefined ? null : new Map();
   for (const line of sourceText?.split(/\r\n?|\n/) ?? []) {
-    for (const token of numbers(line.replace(/^\s*[-+]\s+/, ''))) {
+    const tokens = numbers(line.replace(/^\s*[-+]\s+/, ''));
+    for (const [index, token] of tokens.entries()) {
+      token.next = tokens[index + 1];
       if (!allowed.has(token.key)) allowed.set(token.key, []);
       allowed.get(token.key).push(token);
     }
