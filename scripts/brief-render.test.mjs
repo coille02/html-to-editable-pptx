@@ -7,6 +7,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import JSZip from 'jszip';
+import { launchChromium } from '../skills/create-editable-presentations/scripts/browser-options.mjs';
 import { buildBrief } from '../skills/create-editable-presentations/scripts/build-brief.mjs';
 
 const exec = promisify(execFile);
@@ -53,6 +54,55 @@ test('Korean brief retains percentage points, ranges and the approval request', 
   const { html } = await build(t, 'generation-matrix/source-executive-ko', 'txt', 3);
   for (const text of ['3%p', '18%', '31~60일', '승인을 요청합니다']) assert.ok(html.includes(text), text);
   assert.match(html, /data-pptx-text-mode="lines"/);
+});
+
+test('a long Korean lead keeps its full heading and focal value within the grid', async (t) => {
+  const lead = {
+    kind: 'lead', label: '운영팀 제안',
+    title: '비결제 서비스의 시범 운영을 연장하고 결제 서비스 확대는 보류할 것을 제안합니다',
+    body: '비결제 서비스 12개에서 수집 지연 p95가 42초에서 17초로 줄고 누락률도 낮아졌습니다. 다만 같은 요청을 이중으로 기록해 저장 용량이 11% 늘었습니다.',
+    value: '30일', caption: '운영팀이 제안한 추가 시범 기간',
+  };
+  const html = await buildBrief({ lang: 'ko', source: '회의 메모', slides: [lead, { ...lead, title: '시범 연장 제안' }] });
+  const browser = await launchChromium();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.setContent(html);
+  for (const [field, maxLines, size] of [['title', 3, 56], ['body', 4, 25], ['value', 1, 120], ['caption', 2, 23]]) {
+    const text = page.locator(`[data-deck-id="s1-${field}"]`);
+    const lines = await text.locator('[data-pptx-line]').allTextContents();
+    assert.equal(lines.join(' '), lead[field]);
+    assert.ok(lines.length <= maxLines, field);
+    assert.equal(await text.evaluate(el => getComputedStyle(el).fontSize), size + 'px');
+    assert.ok(await text.evaluate(el => el.scrollWidth <= el.clientWidth), field);
+  }
+  const title = await page.locator('[data-deck-id="s1-title"]').boundingBox();
+  const value = await page.locator('[data-deck-id="s1-value"]').boundingBox();
+  assert.equal(title.x, 68);
+  assert.equal(value.x - (title.x + title.width), 60);
+  assert.equal(value.x + value.width, 1212);
+  assert.equal((await page.locator('[data-deck-id="s2-title"]').boundingBox()).width, 670);
+});
+
+test('a hyphenated lead fits the same unsplit words that PowerPoint receives', async () => {
+  const lead = {
+    kind: 'lead', label: 'Review', title: 'Infrastructure modernization depends on cross-functional support teams',
+    value: '$250K', caption: 'Proposed funding for the next pilot',
+    body: 'The pilot reached more customers during the expanded trial.',
+  };
+  const html = await buildBrief({ lang: 'en', source: 'Meeting notes', slides: [lead] });
+  assert.match(html, /cross-functional/);
+  assert.match(html, /\$250K/);
+});
+
+test('a three-line lead can borrow space for one unbreakable Korean word', async () => {
+  const lead = {
+    kind: 'lead', label: '보안팀 제안', title: '개인정보보호관리체계인증을 유지하려면 인력을 보강해야 합니다',
+    value: '30일', caption: '제안한 추가 점검 기간', body: '점검 항목과 대상이 늘었습니다.',
+  };
+  const html = await buildBrief({ lang: 'ko', source: '점검 결과', slides: [lead] });
+  assert.match(html, /개인정보보호관리체계인증을/);
+  assert.match(html, /30일/);
 });
 
 test('two smaller-model drafts build without hand edits and preserve key distinctions', async () => {

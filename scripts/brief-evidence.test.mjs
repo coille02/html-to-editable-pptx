@@ -34,6 +34,81 @@ test('requested approvals and proposals do not establish a decision', () => {
   assert.ok(warnings.some(w => w.includes('slide 1.title')));
 });
 
+test('a polite request can coordinate approval and deferral but cannot confirm either decision', () => {
+  const request = '시범 연장을 승인하고 결제 서비스 확대는 보류해 주세요';
+  for (const title of [
+    request, '시범 연장을 승인하고, 결제 서비스 확대는 보류하십시오',
+    '시범 연장을 승인하고 결제 서비스 확대는 보류해 주십시오',
+    '시범 연장을 승인하고 결제 서비스 확대는 보류해 주시기 바랍니다',
+  ]) {
+    assert.doesNotThrow(() => verify(pilot, { title }));
+    assert.throws(() => verify(title, { title: '시범 연장을 승인했습니다' }), /title.*decision/i);
+    assert.throws(() => verify(title, { title: '결제 서비스 확대를 보류했습니다' }), /title.*decision/i);
+  }
+  for (const title of [
+    '시범 연장을 승인했고 결제 서비스 확대는 보류해 주세요',
+    '시범 연장을 승인하고 검토를 마쳤으니 확대는 보류해 주세요',
+    '예산을 이미 승인하고 집행까지 마친 만큼 확대는 보류해 주세요',
+    '예산이 확정됐으니 ' + request,
+    '예산을 승인했고 ' + request,
+  ]) assert.throws(() => verify(pilot, { title }), /title.*decision/i, title);
+  assert.throws(() => verify('결제 서비스 확대를 보류했다.', {
+    title: '시범 연장을 승인하고 결제 서비스 확대를 보류했습니다',
+  }), /title.*decision/i);
+  assert.throws(() => verify(pilot, { title: '저장 비용이 늘어 ' + request }), /title.*cost/i);
+  assert.throws(() => verify(pilot, { title: '목표 0.2% 이하를 달성했으니 ' + request }), /title.*target/i);
+  assert.throws(() => verify(request + '\n예산은 검토 중입니다.', { title: '시범 연장을 승인했습니다' }), /decision/i);
+});
+
+test('a request stops at an intervening completed predicate, and a wish never confirms approval', () => {
+  const approved = { title: '시범 연장을 승인했습니다' };
+  for (const end of ['마쳤으므로', '끝냈으므로', '마친 만큼', '마쳤기에', '마쳤고', '마쳤는데']) {
+    const title = '시범 연장을 승인하고 검토를 ' + end + ' 확대는 보류해 주세요.';
+    assert.throws(() => verify(pilot, { title }), /title.*decision/i, title);
+    assert.doesNotThrow(() => verify(title, approved));
+  }
+  const wish = '시범 연장을 승인하고 싶지만 아직 승인하지 않았습니다.';
+  assert.throws(() => verify(wish, approved), /title.*decision/i);
+  assert.doesNotThrow(() => verify(pilot, { title: wish }));
+});
+
+test('a pending item or negation only qualifies its own decision', () => {
+  const title = '예산은 미정이고 시범 연장을 승인했습니다';
+  assert.throws(() => verify(pilot, { title }), /title.*decision/i);
+  assert.throws(() => verify(pilot, { title: '시범 연장을 승인했고 예산은 미정입니다' }), /title.*decision/i);
+  assert.doesNotThrow(() => verify(title, { title: '시범 연장을 승인했습니다' }));
+  const negative = '예산은 미정이고 시범 연장은 승인하지 않았습니다';
+  assert.doesNotThrow(() => verify(pilot, { title: negative }));
+  assert.throws(() => verify(negative, { title: '시범 연장을 승인했습니다' }), /title.*decision/i);
+});
+
+test('a deferral request qualifies only the prospective deferral in its own action detail', () => {
+  const check = (detail, topic = '보류 요청') => validateBrief(brief({
+    kind: 'actions', label: '의결 요청', title: '시범 연장 제안', note: '회의',
+    items: [['승인 요청', '시범 운영을 연장합니다.'], [topic, detail]],
+  }), { sourceText: pilot });
+  const detail = '결제 서비스로의 확대는 보류합니다.';
+  const missing = /items\[1\]\[1\].*decision/i;
+  assert.throws(() => verify('보류 요청: ' + detail, { title: '결제 서비스 확대를 보류했습니다' }), /title.*decision/i);
+  assert.throws(() => verify('- 보류 요청: ' + detail, { title: '결제 서비스 확대를 보류했습니다' }), /title.*decision/i);
+  assert.doesNotThrow(() => check(detail));
+  assert.doesNotThrow(() => check('이미 시범 연장 안건을 논의했고 ' + detail));
+  assert.throws(() => check(detail, '승인 요청'), missing);
+  for (const claim of [
+    '결제 서비스 확대를 보류했습니다.',
+    '결제 서비스 확대가 보류되었습니다.',
+    '이미 결제 서비스 확대를 보류합니다.',
+    '기존 의결대로 결제 서비스 확대를 보류합니다.',
+    '운영팀은 지난주부터 결제 서비스 확대를 보류합니다.',
+    '이사회 합의에 따라 결제 서비스 확대를 보류합니다.',
+    detail + ' 이사회 결정 사항: 예산 집행을 보류합니다.',
+    detail + ' 예산 집행을 보류합니다.',
+    '시범 연장을 승인하고 ' + detail,
+    '예산을 보류했고 ' + detail,
+    detail + ' 예산을 승인했습니다.',
+  ]) assert.throws(() => check(claim), missing, claim);
+});
+
 test('a stated target alone cannot be presented as an observed outcome', () => {
   assert.throws(() => verify(pilot, { title: '실적 0.2% 이하' }), /title.*target/i);
   assert.throws(() => verify(pilot, { value: '0.2% 이하', caption: '실제 누락률' }), /value.*target/i);

@@ -54,6 +54,66 @@ test('an explicit quarter can inherit a single reporting year without inventing 
   }
 });
 
+test('the next quarter can date a review and an undecided goal, not an observed result', () => {
+  const action = JSON.parse(fixture('library.brief.json')).slides[2];
+  const run = () => validateBrief(brief(action), { sourceText: library });
+  action.label = '2026년 4분기 검토 사항';
+  assert.doesNotThrow(() => check(library, '4분기 대기자 안내 방안 검토'));
+  action.items[2][1] = action.items[2][1].replace('다음 분기', '4분기');
+  assert.doesNotThrow(run);
+  action.items[2][1] = '4분기 시행 여부는 미정입니다.';
+  assert.doesNotThrow(run);
+  action.items[2][1] = '4분기 참석률 목표는 아직 정하지 않았습니다.';
+  assert.doesNotThrow(run);
+  for (const claim of ['4분기 참석률은 75%입니다.', '2026년 4분기 실적', '4분기 목표 75% 달성',
+    '4분기 실적을 검토 중입니다.', '4분기 참석률은 올랐고 목표는 미정입니다.', '4분기 증가했으나 목표는 미정입니다.',
+    '4분기 검토 사항. 4분기 참석률은 75%입니다.']) {
+    action.items[2][1] = claim;
+    assert.throws(run, /items\[2\]\[1\].*absent/, claim);
+  }
+  action.label = '2026년 4분기 실적';
+  assert.throws(run, /label.*absent/);
+  const table = JSON.parse(fixture('library.brief.json')).slides[1];
+  table.rows[0][2] = '4분기 검토 사항';
+  assert.throws(() => validateBrief(brief(table), { sourceText: library }), /rows\[0\]\[2\].*absent/);
+});
+
+test('a quarter reference must identify a single report and a real next-quarter plan', () => {
+  const title = '2030년 1분기 검토 안건';
+  const next = ' 다음 분기에 예산을 검토한다.';
+  const base = '2029년 4분기 보고.';
+  for (const conflict of ['2029 Q3 보고.', '2029Q3 보고.', 'Q3 2029 보고.', '2029년 제2분기 영업 보고.', '2분기 보고.']) {
+    assert.throws(() => check(base + ' ' + conflict + next, title), /absent/, conflict);
+  }
+  assert.throws(() => check(base + ' 다음 분기점은 투자자 회의다.', title), /absent/);
+  assert.throws(() => check('2029년 4분기까지 출시하는 것이 목표다.' + next, title), /absent/);
+  assert.throws(() => check('2029년 4분기 집계는 제외한다.' + next, title), /absent/);
+  assert.throws(() => check('2029년 4분기 실적은 제외한다.' + next, title), /absent/);
+  assert.doesNotThrow(() => check(base + ' 매출은 1500만원이다.' + next, title));
+});
+
+test('an inferred quarter cannot turn a settled decision or target into an open question', () => {
+  const confirmed = library.replace('시행이 확정되지 않았으며', '시행은 확정되었지만');
+  const target = library.replace('참석률 목표도 정하지 않았다.', '참석률 목표는 90%로 정했다.');
+  assert.throws(() => check(confirmed, '4분기 시행 여부는 미정입니다.'), /absent/);
+  assert.throws(() => check(target, '4분기 참석률 목표는 미정입니다.'), /absent/);
+  assert.doesNotThrow(() => check(library, '4분기 대기자 빈자리 안내 방안을 검토해 주세요'));
+});
+
+test('next quarter needs one dated reporting period and rolls over after the fourth quarter', () => {
+  const source = '2029년 4분기 보고. 2029년 4분기 실적을 집계했다. 다음 분기에는 확대를 검토한다.';
+  assert.doesNotThrow(() => check(source, '2030년 1분기 검토 안건'));
+  assert.doesNotThrow(() => check(source, '1분기 검토 사항'));
+  for (const wrong of ['2029년 1분기', '2030년 2분기', '2분기', '2030년']) {
+    assert.throws(() => check(source, wrong + ' 검토 안건'), /absent/, wrong);
+  }
+  for (const ambiguous of ['2029년 4분기 보고. 확대를 검토한다.', '4분기 보고. 다음 분기 검토.',
+    '2029년 4분기 보고. 다다음 분기 검토.', source + ' 2029년 3분기 보고.', source + ' 2028년 자료.']) {
+    assert.throws(() => check(ambiguous, '2030년 1분기 검토 안건'), /absent/, ambiguous);
+    assert.throws(() => check(ambiguous, '1분기 검토 안건'), /absent/, ambiguous);
+  }
+});
+
 test('coordinated comparison changes share the final verb only in the matched heading', () => {
   const slide = { ...JSON.parse(fixture('pilot.brief.json')).slides[1], compare: true,
     title: '수집 지연 p95는 25초, 누락률은 0.5%p 줄었습니다' };
