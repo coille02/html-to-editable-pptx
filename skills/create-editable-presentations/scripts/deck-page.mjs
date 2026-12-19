@@ -103,7 +103,7 @@ export function createLineInspector(page) {
     function rendered(el, textStyle = getComputedStyle(el)) {
       // A display:contents wrapper paints no box. Check the text's visibility
       // separately from opacity and content containment on its enclosing box.
-      if (textStyle.visibility !== 'visible' || !textPaint(el, textStyle)) return false;
+      if (textStyle.fontSize === '0px' || textStyle.visibility !== 'visible' || !textPaint(el, textStyle)) return false;
       while (el && getComputedStyle(el).display === 'contents') el = el.parentElement;
       if (!el || !painted(el)) return false;
       const style = getComputedStyle(el);
@@ -176,7 +176,7 @@ export function createLineInspector(page) {
       return { lines };
     }
     function generatedVisible(el, style) {
-      if (style.fontSize === '0px' || style.display === 'none' || style.opacity === '0') return false;
+      if (style.display === 'none' || style.opacity === '0') return false;
       if ((style.width === '0px' && style.overflowX !== 'visible') ||
         (style.height === '0px' && style.overflowY !== 'visible')) return false;
       return !emptyInset(style) && rendered(el, style);

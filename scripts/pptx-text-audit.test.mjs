@@ -75,7 +75,9 @@ test('package QA rejects omitted, duplicated and substituted slide text despite 
   for (const hidden of ['1', 'true']) {
     await checkMutation('hidden title ' + hidden, original.replace('name="title"', `name="title" hidden="${hidden}"`), 'title');
   }
-  await checkMutation('shifted numeric boundary', original.replace('Plan B2 5%', 'Plan B 25%'), 'figures');
+  const shiftedRun = original.replace(/Plan B2(<\/a:t>.*?<a:t> )5%/s, (_, boundary) => 'Plan B' + boundary + '25%');
+  assert.match(shiftedRun, /<a:t>Plan B<\/a:t>.*?<a:t> 25%<\/a:t>/s);
+  await checkMutation('shifted numeric boundary', shiftedRun, 'figures');
   const [blank, value] = original.match(/<a:tc\b[\s\S]*?<\/a:tc>/g).slice(-2);
   await checkMutation('native value moved into blank cell', original.replace(blank + value, value + blank), 'figures');
   zip.file(slide, original);

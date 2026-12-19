@@ -56,6 +56,8 @@ node scripts/qa-html-deck.mjs deck.html --strict --expected-slides=6 --screensho
 2. **Visual pass.** Read the thumbnails in sequence, then inspect every slide at full size. Check hierarchy, whitespace, contrast, broken Korean phrases, clipped labels, table alignment and repeated layouts. A failing slide needs a local edit and a rerun. Do not lower thresholds or remove native annotations to pass.
 3. **Target pass.** Inspect the actual output after export. See `references/qa-gates.md` for repairs, `references/export-css.md` for print styling and `references/troubleshooting.md` for failures. Existing conversion-only HTML can use compatibility QA without `--strict`. Inspect its warnings.
 
+For a failed guided brief, edit only the affected field. Use [bounded field repair](references/guided-authoring.md#repair-a-single-field) only with an explicitly chosen, trusted command. Keep source notes local unless the user has authorized sending them to that provider. Verify the repaired copy against the source.
+
 ## 4. Export only the requested format
 
 ### PowerPoint and PDF
@@ -69,6 +71,8 @@ node scripts/qa-pptx-package.mjs dist/deck.hybrid.pptx --require-text-audit
 Use `--format=pdf` for PDF only. Match the authored theme. The primary hybrid profile uses `preview-safe=false` and `--bg-native=hide`. Require 100% native text-character coverage, complete required objects, and native PowerPoint charts with editable workbooks. Missing chart data, raster text, unexplained fallbacks or package defects block delivery. Use native tables for row edits, boxy for precise cell geometry. Preserve unsupported text-free decoration only.
 
 Keep the matching manifest beside the PPTX. Package QA checks visible text and table cell positions against the Chromium snapshot. Inspect wrapping and spacing on every rendered PPTX slide and check actual PDF pages separately. Background PNGs omit native layers. Use `preview-fidelity` only for a separate requested compatibility copy. Image and native-only modes and `--fallback=editable` are diagnostic. Never substitute them silently.
+
+For a numbered set of full PowerPoint renders use `node scripts/qa-visual-review.mjs dist/full-render dist/powerpoint-png dist/review.html --renderer=PowerPoint`. Supply `--expected-slides=N` when known. Select the actual renderer. Use `--renderer=LibreOffice` for a local substitute and disclose that PowerPoint remains unverified. Mark differences and download the JSON record. Do not assign visual points to unreviewed output.
 
 ### Direct Google Slides
 

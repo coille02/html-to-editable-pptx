@@ -2,7 +2,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { inflateSync } from 'node:zlib';
+import { decodeCapturePng } from './capture-png.mjs';
 import { DEVICE_SCALE_FACTORS } from './browser-options.mjs';
 
 const VALID_OBJECT_ID = /^[A-Za-z0-9_][A-Za-z0-9_\-:]{4,49}$/;
@@ -238,39 +238,11 @@ export function countPngAlpha(raw, width, height, encodedWithAlpha) {
 }
 
 async function inspectRgbaPng(filePath) {
-  const buffer = await readFile(filePath);
-  const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-  if (buffer.length < 33 || !buffer.subarray(0, 8).equals(signature)) throw new Error('not a PNG');
-  let offset = 8;
-  let width = 0;
-  let height = 0;
-  let bitDepth = 0;
-  let colorType = -1;
-  let interlace = -1;
-  const compressed = [];
-  while (offset + 12 <= buffer.length) {
-    const length = buffer.readUInt32BE(offset);
-    const type = buffer.toString('ascii', offset + 4, offset + 8);
-    const data = buffer.subarray(offset + 8, offset + 8 + length);
-    if (type === 'IHDR') {
-      width = data.readUInt32BE(0);
-      height = data.readUInt32BE(4);
-      bitDepth = data[8];
-      colorType = data[9];
-      interlace = data[12];
-    } else if (type === 'IDAT') compressed.push(data);
-    offset += length + 12;
-    if (type === 'IEND') break;
-  }
-  if (!(width > 0) || !(height > 0)) throw new Error('PNG has no valid IHDR');
-  if (bitDepth !== 8 || ![2, 6].includes(colorType) || interlace !== 0) {
+  const { width, height, bitDepth, colorType, interlace, raw } = decodeCapturePng(await readFile(filePath));
+  if (!raw) {
     return { width, height, bitDepth, colorType, interlace, alphaSupported: false };
   }
-  // Chromium may encode a visually valid fully opaque screenshot as RGB
-  // (color type 2) even when omitBackground=true. Validate RGB scanlines
-  // too, but they are fully opaque without any channel reconstruction.
   const encodedWithAlpha = colorType === 6;
-  const raw = inflateSync(Buffer.concat(compressed));
   const { transparent, partial, opaque } = countPngAlpha(raw, width, height, encodedWithAlpha);
   const pixels = width * height;
   return {

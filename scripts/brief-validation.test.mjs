@@ -281,12 +281,12 @@ test('opt-in comparisons reject unmatched units, mismatched column counts and un
 const readExample = (file) => readFile(new URL('../examples/' + file, import.meta.url), 'utf8');
 const lead = {
   kind: 'lead', label: '2026 Q2', title: '인프라 최적화 프로그램 승인을 요청합니다',
-  body: '클라우드 비용 상승으로 매출총이익률이 3%p 하락했습니다.',
+  body: '매출총이익률이 3%p 하락했습니다.',
   value: '90일', caption: '프로그램 기간',
 };
 const ko = {
   lang: 'ko', source: '경영진 메모 12쪽', slides: [
-    lead,
+    { ...lead, body: '클라우드 비용 상승으로 매출총이익률이 3%p 하락했습니다.' },
     {
       kind: 'metrics', label: '실적', title: '반복매출은 늘고 수익성은 하락했습니다',
       items: [['반복매출', '18%', '전년 동기 대비 증가'], ['매출총이익률', '3%p', '하락']],

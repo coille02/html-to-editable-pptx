@@ -1,3 +1,5 @@
+import { evidenceCheck } from './brief-evidence.mjs';
+
 const fields = {
   lead: ['body', 'value', 'caption'],
   metrics: ['note', 'items'],
@@ -43,6 +45,8 @@ const quantity = String.raw`(?:[+\-]\s*)?(?:${currency}\s*[+\-]?\s*)?${amount}${
 const boundedQuantity = String.raw`(?:(?:[<>]=?|[≤≥])\s*)?${quantity}(?:\s*[~–—-]\s*${quantity})?(?:\s*(?:이하|이상|초과|미만))?`;
 const numericToken = new RegExp([datePeriod, monthPeriod, isoPeriod, quarter, percentile, boundedQuantity].join('|'), 'gu');
 
+const bounds = { '<=': '이하', '≤': '이하', '>=': '이상', '≥': '이상', '<': '미만', '>': '초과' };
+
 function numbers(text) {
   return Array.from(text.normalize('NFKC').replaceAll('−', '-').matchAll(numericToken), (match) => {
     const [raw, year, month, day, endYear, endMonth, endDay] = match;
@@ -60,20 +64,21 @@ function numbers(text) {
     }
     if (period.iso) return { raw, key: 'iso:' + period.iso + '~' + (period.isoEnd ?? '') };
     const key = raw.replace(/[\s,]/g, '').replace(/[–—]|(?<=\d)-(?=\d)/g, '~').replace(/^P/, 'p')
-      .replaceAll('퍼센트', '%').replace(/%(?:포인트|P)/g, '%p');
+      .replaceAll('퍼센트', '%').replace(/%(?:포인트|P)/g, '%p')
+      .replace(/^([<>]=?|[≤≥])(.+)$/, (_, sign, value) => value + bounds[sign]);
     const end = match.index + raw.length;
     return { raw, key, index: match.index, line: match.input, after: match.input.slice(end, end + 32) };
   });
 }
 
 function fail(path, message) {
-  throw new Error(`${path}: ${message}`);
+  throw Object.assign(new Error(`${path}: ${message}`), { briefField: path });
 }
 
 function checkKeys(value, path, required, optional = []) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) fail(path, 'provide a JSON object.');
   for (const key of Object.keys(value)) {
-    if (!required.includes(key) && !optional.includes(key)) fail(`${path}.${key}`, 'remove this unknown field.');
+    if (!required.includes(key) && !optional.includes(key)) throw new Error(`${path}.${key}: remove this unknown field.`);
   }
   for (const key of required) {
     if (!Object.hasOwn(value, key)) fail(`${path}.${key}`, 'add this required field.');
@@ -81,7 +86,7 @@ function checkKeys(value, path, required, optional = []) {
 }
 
 // Match the change itself ("fell by 20%"), not the endpoint ("fell to 20%").
-const koreanChange = /^(?:이|가|을|를|만큼)?\s*(?:(?<decline>하락|감소|단축|축소|줄었|줄어|줄고|줄였|낮아|떨어[졌져지])|상승|증가|확대|늘었|늘어|늘고|높아|올랐|커[졌져지])/;
+const koreanChange = /^(?:이|가|을|를|만큼)?\s*(?:(?:크게|대폭|소폭|급격히|다소|약간|꾸준히|빠르게|눈에\s*띄게)\s*)?(?:(?<decline>하락|감소|단축|축소|줄었|줄어|줄고|줄였|낮아|떨어[졌져지])|상승|증가|확대|늘었|늘어|늘고|높아|올랐|커[졌져지])(?!(?:하|되|들)?지\s*(?:않|못))/;
 const decline = String.raw`fall(?:s|en|ing)?|fell|(?:decreas|declin|reduc)(?:e[sd]?|ing)|drop(?:s|ped|ping)?|reduction|shrank|shrunk|shrink(?:s|ing)?`;
 const rise = String.raw`rises?|rose|risen|rising|increas(?:e[sd]?|ing)|grow(?:s|n|ing)?|grew|growth(?!\s+rate\b)|(?:climb|gain)(?:s|ed|ing)?`;
 const changeBefore = new RegExp(String.raw`\b(?:(?<decline>${decline}|down)|${rise}|up)(?:\s+(?:by|of))?\s+$`, 'i');
@@ -91,8 +96,12 @@ const verbAfter = new RegExp(String.raw`^\s+(?:(?<decline>${decline})|${rise})\b
 
 function changeKey({ key, line, index, after }) {
   const before = line?.slice(Math.max(0, index - 32), index);
-  const direction = koreanChange.exec(after) ?? changeBefore.exec(before) ?? changeAfter.exec(after) ?? verbAfter.exec(after);
+  const prefixVerb = changeBefore.exec(before);
+  const direction = koreanChange.exec(after) ?? prefixVerb ?? changeAfter.exec(after) ?? verbAfter.exec(after);
   if (!direction) return key;
+  const prefix = prefixVerb ? before.slice(0, prefixVerb.index) : before;
+  if (/\b(?:not|never|no|[a-z]+n't)\s*$/i.test(prefix) ||
+      /^(?:\s+\w+)?\s+(?:is|was|were|did|has)\s+not\b/i.test(after)) return key;
   // In "-5% growth" and "-5% rose to -3%" the sign belongs to the level.
   if (/^[+-]/.test(key) && /\b(?:growth|to)\b/i.test(direction[0])) return key;
   const sign = direction.groups.decline ? '-' : '+';
@@ -100,13 +109,153 @@ function changeKey({ key, line, index, after }) {
   return sign + key;
 }
 
-function checkText(value, path, allowed, changes) {
+const targetLabel = /(?:목표(?:치)?|\b(?:goal|target))\s*(?:는|은|로|:|is|of)?\s*$/i;
+function namesTarget({ line, index, after }) {
+  return targetLabel.test(line.slice(0, index)) || /^\s*(?:목표|\btarget\b)/i.test(after);
+}
+
+function shortenedTargets(brief, sourceText) {
+  const result = new Map();
+  const caps = new Set(sourceText.split(/\r\n?|\n/).flatMap(numbers).filter(t => /^\d+(?:\.\d+)?%이하$/.test(t.key) && namesTarget(t))
+    .map(t => t.key.slice(0, -2)));
+  if (!caps.size) return result;
+  for (const [i, slide] of brief.slides.entries()) {
+    const visit = (field, text, label = '') => {
+      if (typeof text !== 'string') return;
+      for (const t of numbers(text)) {
+        if (!caps.has(t.key)) continue;
+        if (!namesTarget(t) && !(typeof label === 'string' && targetLabel.test(label) && text.trim() === t.raw)) continue;
+        if (/실적|실제|성과|달성|기록|관측|측정|\b(?:actual|reached|achieved|measured)\b/i.test(text)) continue;
+        result.set('slide ' + (i + 1) + '.' + field, t);
+      }
+    };
+    for (const [field, value] of Object.entries(slide ?? {})) {
+      if (!Array.isArray(value)) visit(field, value, field === 'value' ? slide.caption : '');
+      else for (const [r, row] of value.entries()) {
+        if (!Array.isArray(row)) continue;
+        for (const [c, cell] of row.entries()) {
+          const label = field === 'rows' && r ? value[0]?.[c] : c ? row[0] : '';
+          visit(field + '[' + r + '][' + c + ']', cell, label);
+        }
+      }
+    }
+  }
+  return result;
+}
+
+function reportingQuarters(allowed, sourceText) {
+  const source = sourceText.normalize('NFKC');
+  const years = new Set(source.match(/(?<!\d)\d{4}(?!\d|\s*(?:명|건|개|[만억조]?원|회|대|%))/g));
+  if (years.size !== 1) return;
+  const [year] = years;
+  const dated = [1, 2, 3, 4].filter(n => allowed.has(year + '년' + n + '분기'));
+  if (!dated.length) return;
+  for (let n = 1; n <= 4; n++) {
+    const key = n + '분기';
+    const qualified = year + '년' + key;
+    const references = allowed.get(key);
+    if (references && !allowed.has(qualified) &&
+      references.every(t => !/(?:전년도?|작년|지난\s*해|내년|다음\s*해|이듬해|재작년|익년)(?:의|\s*동기(?:인|의)?)?\s*$/.test(t.line.slice(0, t.index)))) {
+      allowed.set(qualified, references);
+    }
+  }
+  const plan = /(?<!다)다음\s*분기(?=$|[\s.,:·]|에|부터|의|는)/.exec(source);
+  if (dated.length !== 1 || !plan || /Q[1-4]\b|제\s*[1-4]\s*분기/i.test(source)) return;
+  const [current] = dated;
+  const reports = [...source.slice(0, plan.index).matchAll(/(?:(\d{4})\s*년\s*)?([1-4])\s*분기\s+(?:[가-힣]+\s+){0,2}(?:보고|현황|실적)(?![^.!?。\n]*제외)/g)];
+  if (!reports.some(m => m[1] === year) || reports.some(m => Number(m[2]) !== current)) return;
+  const next = (current % 4 + 1) + '분기';
+  const keys = new Set([next, (current === 4 ? Number(year) + 1 : year) + '년' + next]);
+  return { keys, source: source.slice(plan.index) };
+}
+
+function quarterReview({ line, index, raw }, source) {
+  if (!/(?:^|[.!?。])\s*$/.test(line.slice(0, index))) return false;
+  const topic = line.slice(index + raw.length).trim().replace(/[.。]$/, '');
+  if (/^(?:[·:]\s*)?검토(?:\s*(?:안건|사항|과제))?$/.test(topic)) return true;
+  const plan = /^([가-힣]+(?:\s+(?!안내\s)[가-힣]+)?)\s+(?:안내\s+)?방안(?:을)?\s+검토(?:해\s*주세요)?$/.exec(topic);
+  if (plan) return source.includes('방안') && plan[1].split(/\s+/).every(word => source.includes(word));
+  const goal = /^(?:(?:([가-힣]+)\s+)?목표치?|(시행) 여부)(?:는|도|가)?\s*(?:아직\s*)?/.exec(topic);
+  if (!goal || (goal[1] && !source.includes(goal[1] + ' 목표'))) return false;
+  const pending = /^(?:미정|미확정)(?:입니다)?$|^(?:정하지|정해지지|확정되지)\s*않았(?:다|습니다)$/;
+  if (!pending.test(topic.slice(goal[0].length))) return false;
+  return goal[2] ? /시행(?:이|은| 여부는)?\s*(?:아직\s*)?(?:확정되지 않았|미정|미확정)/.test(source)
+    : /목표치?(?:는|도|가)?\s*(?:아직\s*)?(?:정하지 않았|정해지지 않았|미정|미확정)/.test(source);
+}
+
+const verbTo = new RegExp(String.raw`^(?:(?<decline>${decline})|${rise})(?:\s+[a-z]+ly)?\s+to$`, 'i');
+function koreanEndpoint(after) {
+  if (/^\s*(?:으)?로/.test(after)) return koreanChange.exec(after.replace(/^\s*(?:으)?로/, ''));
+}
+
+const level = new RegExp(String.raw`^([+-]?)(${currency})?([+-]?\d+(?:\.\d+)?)([^\d~]*)$`, 'u');
+function numericLevel(key) {
+  const match = level.exec(key);
+  if (!match) return;
+  const [, sign, denomination = '', amount, suffix] = match;
+  return { value: Number(sign + amount), unit: denomination + suffix };
+}
+
+function checkTransition(a, b, path, allowed) {
+  if (!b.line) return;
+  const endpoint = koreanEndpoint(b.after);
+  const between = a?.line ? a.line.slice(a.index + a.raw.length, b.index).trim() : '';
+  if (endpoint && between !== '에서') {
+    const sources = allowed.get(b.key);
+    if (sources?.every(t => {
+      const original = koreanEndpoint(t.after);
+      return original && Boolean(original.groups.decline) !== Boolean(endpoint.groups.decline);
+    })) fail(path, 'the direction of change contradicts the source endpoint.');
+  }
+  if (!a?.line) return;
+  const before = a.line.slice(0, a.index);
+  let direction;
+  if (between === '에서' && /^\s*(?:으)?로/.test(b.after)) {
+    direction = endpoint;
+  } else if (/^to$/i.test(between) && /\bfrom\s*$/i.test(before)) {
+    direction = changeBefore.exec(before.replace(/(?:[a-z]+ly\s+)?from\s*$/i, ''));
+  } else if (/^(?:→|->)$/.test(between)) {
+    direction = koreanChange.exec(b.after);
+  } else {
+    direction = verbTo.exec(between);
+    if (!direction) return;
+  }
+
+  const start = numericLevel(a.key);
+  const end = numericLevel(b.key);
+  if (!start || !end || start.unit !== end.unit) return;
+  const delta = end.value - start.value;
+  if (direction && (!delta || Boolean(direction.groups.decline) !== (delta < 0))) {
+    fail(path, 'the direction of change contradicts the two stated values.');
+  }
+  const stated = (from, to) => allowed.get(from)?.some(t => t.next?.key === to && explicitTransition(t, t.next));
+  if (stated(b.key, a.key) && !stated(a.key, b.key)) fail(path, 'the source transition is reversed.');
+}
+
+function changeInHeading(a, b, changes) {
+  if (!changes || !b?.line || !a.line) return changeKey(a);
+  const between = a.line.slice(a.index + a.raw.length, b.index);
+  if (/^\s*,\s*(?:[가-힣]+(?:\s+[가-힣]+){0,2})?\s*$/.test(between) &&
+      koreanChange.test(b.after) && changes.has(changeKey(b))) {
+    return changeKey({ ...a, after: b.after });
+  }
+  return changeKey(a);
+}
+
+function checkText(value, path, evidence, changes) {
   if (typeof value !== 'string' || !value.trim()) fail(path, 'supply non-empty text.');
   if (placeholder.test(value.trim())) fail(path, 'replace placeholder text with supported content.');
-  if (allowed) {
-    for (const token of numbers(value)) {
+  if (evidence) {
+    const { allowed, shortened, nextQuarter } = evidence;
+    const tokens = numbers(value);
+    for (const [i, token] of tokens.entries()) {
       const { raw, key } = token;
-      const directed = changeKey(token);
+      checkTransition(tokens[i - 1], token, path, allowed);
+      if (shortened.get(path)?.index === token.index && token.index !== undefined) continue;
+      if (nextQuarter?.keys.has(key) && quarterReview(token, nextQuarter.source)) continue;
+      const directed = changeInHeading(token, tokens[i + 1], changes);
+      if (/^\+\d/.test(key) && directed === key && allowed.get(key.slice(1))?.some(o =>
+        changeKey(o) === key && !/\bto\b/i.test(verbAfter.exec(o.after)?.[0]))) continue;
       if (changes?.has(directed)) continue;
       const observations = allowed.get(key);
       if (observations) {
@@ -122,7 +271,8 @@ function checkText(value, path, allowed, changes) {
   }
 }
 
-function checkRows(rows, kind, path, allowed) {
+function checkRows(rows, kind, path, evidence) {
+  if (kind !== 'actions' && evidence?.nextQuarter) evidence = { ...evidence, nextQuarter: undefined };
   const [min, max, fixedColumns] = limits[kind];
   if (!Array.isArray(rows) || rows.length < min || rows.length > max) {
     fail(path, `supply ${min === max ? min : `${min}–${max}`} rows${kind === 'table' ? ' including the header' : ''}.`);
@@ -133,7 +283,7 @@ function checkRows(rows, kind, path, allowed) {
   }
   for (const [i, row] of rows.entries()) {
     if (!Array.isArray(row) || row.length !== columns) fail(`${path}[${i}]`, `supply exactly ${columns} cells.`);
-    for (const [j, cell] of row.entries()) checkText(cell, `${path}[${i}][${j}]`, allowed);
+    for (const [j, cell] of row.entries()) checkText(cell, `${path}[${i}][${j}]`, evidence);
   }
 }
 
@@ -164,13 +314,18 @@ function explicitTransition(a, b, earlier, later) {
     /^(?:[,;·→]|에서)?\s*(?:이후|after|(?:변경|도입|전환|시범)\s*후)(?:은|는|에는?)?\s*:?$/i.test(between);
   const labelled = earlier !== later && before.includes(earlier) && between.includes(later) &&
     !/[.!?。]/.test(between) && !before.includes(later) && !between.includes(earlier);
-  return paired || fromTo || sameMeasure || beforeAfter || labelled || /^(?:→|->)$/.test(between);
+  return paired || fromTo || verbTo.test(between) || sameMeasure || beforeAfter || labelled || /^(?:→|->)$/.test(between);
 }
 
 // Repeating a peak does not cancel an explicit transition. If both
 // directions occur, the numbers alone cannot establish the row's order.
 function checkSourceOrder(rows, allowed, path) {
-  const [, earlier, later] = rows[0].map(s => s.normalize('NFKC').trim());
+  const labels = rows[0].map(s => s.normalize('NFKC').trim());
+  const inferredYear = labels.slice(1).some(label => {
+    const key = label.replace(/\s/g, '');
+    return /^\d{4}년[1-4]분기$/.test(key) && allowed.get(key)?.[0].key !== key;
+  });
+  const [, earlier, later] = inferredYear ? labels.map(s => s.replace(/^\d{4}년\s*/, '')) : labels;
   const laterLabel = numbers(later);
   function stated(from, to) {
     const starts = allowed.get(from);
@@ -260,6 +415,11 @@ export function reviewBrief(brief, { sourceText = '' } = {}) {
       warn('label/title', ko ? '원문에 금전 비용의 근거가 있는지 확인하세요. 자원 사용량과 비용을 구분하세요.'
         : 'Check the source for monetary costs. Resource use alone does not establish spending.');
     }
+    if (sourceText && /보류하고|보류해|보류를|\b(?:defer|postpone)\b/i.test(slide.title) &&
+        !/보류|연기|\b(?:defer|postpone)/i.test(sourceText)) {
+      warn('title', ko ? '원문에 없는 보류 조치입니다. 새 제안인지 확인하세요.'
+        : 'The source does not mention deferral. Label it as a new proposal if intended.');
+    }
     if (slide.kind === 'actions' && pending.test(sourceText)) {
       for (const [j, [topic, detail]] of slide.items.entries()) {
         const statements = detail.trim().split(/[.!?]+(?:\s+|$)/);
@@ -269,6 +429,10 @@ export function reviewBrief(brief, { sourceText = '' } = {}) {
         }
       }
     }
+  }
+  for (const [path, { raw }] of shortenedTargets(brief, sourceText)) {
+    messages.push(path + (ko ? ': 목표의 상한을 원문대로 표시하세요 (' + raw + ' 이하).'
+      : ': Keep the upper bound in the target (≤' + raw + ').'));
   }
   return messages;
 }
@@ -296,6 +460,9 @@ export function validateBrief(brief, { sourceText, expectedSlides } = {}) {
       allowed.get(token.key).push(token);
     }
   }
+  const checkEvidence = sourceText && evidenceCheck(sourceText, numbers);
+  const evidence = allowed && { allowed, nextQuarter: reportingQuarters(allowed, sourceText),
+    shortened: shortenedTargets(brief, sourceText) };
   const titles = new Set();
   for (const [i, slide] of brief.slides.entries()) {
     const path = `slide ${i + 1}`;
@@ -306,8 +473,8 @@ export function validateBrief(brief, { sourceText, expectedSlides } = {}) {
     checkKeys(slide, path, ['kind', ...keys], slide.kind === 'table' ? ['source', 'compare'] : ['source']);
     if (Object.hasOwn(slide, 'source')) checkText(slide.source, path + '.source');
     for (const key of keys) {
-      if (key === 'items' || key === 'rows') checkRows(slide[key], slide.kind, path + '.' + key, allowed);
-      else if (key !== 'title') checkText(slide[key], path + '.' + key, allowed);
+      if (key === 'items' || key === 'rows') checkRows(slide[key], slide.kind, path + '.' + key, evidence);
+      else if (key !== 'title') checkText(slide[key], path + '.' + key, evidence);
     }
     if (Object.hasOwn(slide, 'compare') && typeof slide.compare !== 'boolean') {
       fail(path + '.compare', 'supply true or false.');
@@ -328,10 +495,11 @@ export function validateBrief(brief, { sourceText, expectedSlides } = {}) {
         }
       }
     }
-    checkText(slide.title, path + '.title', allowed, changes);
+    checkText(slide.title, path + '.title', evidence, changes);
     const title = slide.title.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
     if (titles.has(title)) fail(path + '.title', 'replace this duplicate title with a distinct takeaway.');
     titles.add(title);
+    checkEvidence?.(slide, path, fail);
   }
   return brief;
 }

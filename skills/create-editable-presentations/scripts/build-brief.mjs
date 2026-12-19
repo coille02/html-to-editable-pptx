@@ -1,8 +1,10 @@
 #!/usr/bin/env node
+import { lstatSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { repairField } from './brief-repair.mjs';
 import { launchChromium } from './browser-options.mjs';
 import { compareRows, reviewBrief, validateBrief } from './brief-validation.mjs';
 
@@ -66,10 +68,76 @@ function renderSlide(slide, index, brief) {
 async function freezeLines() {
   await document.fonts.ready;
   const problems = [];
-  for (const slide of document.querySelectorAll('.slide')) {
+  function freezeText(el, tolerance = 1) {
+    const node = el.firstChild;
+    const range = document.createRange();
+    const lines = [];
+    let top;
+    // Word boundaries avoid splitting a Korean syllable cluster or a
+    // currency value. The style uses keep-all and collapsed whitespace.
+    for (const match of node.data.matchAll(/\S+/gu)) {
+      range.setStart(node, match.index);
+      range.setEnd(node, match.index + match[0].length);
+      const y = range.getBoundingClientRect().top;
+      if (!lines.length || Math.abs(y - top) > parseFloat(getComputedStyle(el).fontSize) / 2) {
+        lines.push([]);
+        top = y;
+      }
+      lines.at(-1).push(match[0]);
+    }
+    el.replaceChildren(...lines.map((words) => {
+      const span = document.createElement('span');
+      span.setAttribute('data-pptx-line', '');
+      span.textContent = words.join(' ');
+      return span;
+    }));
+    return lines.length > Number(el.dataset.limit) || el.scrollWidth > el.clientWidth + tolerance;
+  }
+
+  function overflows(el, tolerance = 0) {
+    const original = el.firstChild;
+    const overflow = freezeText(el, tolerance);
+    el.replaceChildren(original);
+    return overflow;
+  }
+
+  function fitLead(slide, value, floor) {
+    const title = slide.querySelector('h1');
+    if (!overflows(title, 1)) return;
+    const grid = slide.querySelector('main');
+    const body = slide.querySelector('.body');
+    const caption = slide.querySelector('.caption');
+    let low = title.clientWidth;
+    let high = low + value.clientWidth;
+    while (high - low > 1) {
+      const width = Math.floor((low + high) / 2);
+      grid.style.setProperty('--lead-width', width + 'px');
+      if (overflows(title) || overflows(body)) low = width;
+      else high = width;
+    }
+    grid.style.setProperty('--lead-width', high + 'px');
+    value.style.fontSize = floor + 'px';
+    if (overflows(caption) || overflows(value)) grid.style.removeProperty('--lead-width');
+    value.style.removeProperty('font-size');
+  }
+  for (const [i, slide] of document.querySelectorAll('.slide').entries()) {
+    const report = (el, reason, field) => {
+      const id = el.dataset.deckId;
+      if (!field) {
+        field = id.slice(id.indexOf('-') + 1);
+        const item = /^item-(\d+)-/.exec(field);
+        if (item) {
+          const cells = [...el.parentElement.querySelectorAll('[data-limit]')];
+          field = `items[${item[1] - 1}][${cells.indexOf(el)}]`;
+        }
+      }
+      problems.push({ message: `${id}: ${reason}`, field: `slide ${i + 1}.${field}` });
+    };
     const values = [...slide.querySelectorAll('.value')];
     if (values.length) {
-      const floor = slide.classList.contains('lead') ? 72 : 52;
+      const lead = slide.classList.contains('lead');
+      const floor = lead ? 72 : 52;
+      if (lead) fitLead(slide, values[0], floor);
       let size = parseFloat(getComputedStyle(values[0]).fontSize);
       while (size > floor && values.some((el) => el.scrollWidth > el.clientWidth)) {
         size -= 2;
@@ -77,44 +145,30 @@ async function freezeLines() {
       }
     }
     for (const el of slide.querySelectorAll('[data-limit]')) {
-      const node = el.firstChild;
-      const range = document.createRange();
-      const lines = [];
-      let top;
-      // Word boundaries avoid splitting a Korean syllable cluster or a
-      // currency value. The style uses keep-all and collapsed whitespace.
-      for (const match of node.data.matchAll(/\S+/gu)) {
-        range.setStart(node, match.index);
-        range.setEnd(node, match.index + match[0].length);
-        const y = range.getBoundingClientRect().top;
-        if (!lines.length || Math.abs(y - top) > parseFloat(getComputedStyle(el).fontSize) / 2) {
-          lines.push([]);
-          top = y;
-        }
-        lines.at(-1).push(match[0]);
-      }
       el.setAttribute('data-pptx-text-mode', 'lines');
-      el.replaceChildren(...lines.map((words) => {
-        const span = document.createElement('span');
-        span.setAttribute('data-pptx-line', '');
-        span.textContent = words.join(' ');
-        return span;
-      }));
-      if (lines.length > Number(el.dataset.limit) || el.scrollWidth > el.clientWidth + 1) {
-        problems.push(`${el.dataset.deckId}: shorten "${el.innerText.slice(0, 60)}" to fit ${el.dataset.limit} line(s).`);
+      if (freezeText(el)) {
+        report(el, `shorten "${el.innerText.slice(0, 60)}" to fit ${el.dataset.limit} line(s).`);
       }
     }
     const main = slide.querySelector('main').getBoundingClientRect();
     for (const el of slide.querySelectorAll('main [data-limit], main table')) {
       const box = el.getBoundingClientRect();
       if (box.top < main.top - 1 || box.bottom > main.bottom + 1) {
-        problems.push(`${el.dataset.deckId}: content exceeds its region. Shorten the copy or reorganize this slide.`);
+        report(el, 'content exceeds its region. Shorten the copy or reorganize this slide.');
       }
     }
-    for (const cell of slide.querySelectorAll('th, td')) {
-      if (cell.scrollWidth > cell.clientWidth + 1) {
-        problems.push(`${cell.closest('table').dataset.deckId}: shorten cell "${cell.innerText}".`);
-      }
+    const oversized = [...slide.querySelectorAll('th, td')].filter(cell => {
+      if (cell.scrollWidth > cell.clientWidth + 1) return true;
+      if (cell.clientHeight <= main.height) return false;
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      return range.getBoundingClientRect().height > main.height;
+    });
+    if (oversized.length === 1) {
+      const [cell] = oversized;
+      report(cell.closest('table'), `shorten cell "${cell.innerText.slice(0, 60)}".`, `rows[${cell.parentElement.rowIndex}][${cell.cellIndex}]`);
+    } else if (oversized.length > 1) {
+      report(oversized[0].closest('table'), 'shorten the overflowing cells or reorganize this slide.');
     }
   }
   return problems;
@@ -131,7 +185,11 @@ export async function buildBrief(brief, { sourceText, expectedSlides } = {}) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     await page.setContent(markup);
     const problems = await page.evaluate(freezeLines);
-    if (problems.length) throw new Error(problems.join('\n'));
+    if (problems.length) {
+      const first = problems.find(problem => !problem.field.endsWith('.table')) ?? problems[0];
+      throw Object.assign(new Error(problems.map(p => p.message).join('\n')),
+        { briefField: first.field, fieldError: first.message });
+    }
     return (await page.content()).replace(/[ \t]+$/gm, '') + '\n';
   } finally {
     await browser.close();
@@ -141,21 +199,42 @@ export async function buildBrief(brief, { sourceText, expectedSlides } = {}) {
 export async function runCli(args = process.argv.slice(2)) {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: {
     source: { type: 'string' }, 'expected-slides': { type: 'string' }, help: { type: 'boolean' },
+    'repair-command': { type: 'string' }, 'repaired-brief': { type: 'string' }, 'repair-include-source': { type: 'boolean' },
   } });
-  const usage = 'node scripts/build-brief.mjs brief.json deck.html [--source=notes.txt] [--expected-slides=4]';
+  const usage = 'node scripts/build-brief.mjs brief.json deck.html [--source=notes.txt] [--expected-slides=4] ' +
+    '[--repair-command=PATH [--repair-include-source] [--repaired-brief=new.json]]';
   if (values.help) return console.log(usage);
   const [input, output] = positionals;
   if (positionals.length !== 2 || !/\.html?$/i.test(output)) throw new Error(usage);
-  if ([input, values.source].some((f) => f !== undefined && path.resolve(f).toLowerCase() === path.resolve(output).toLowerCase())) {
-    throw new Error('Choose an output file separate from the inputs.');
+  const { 'repair-command': command, 'repaired-brief': repaired, 'repair-include-source': includeSource } = values;
+  if (command === '' || (repaired !== undefined && (!command || !/\.json$/i.test(repaired))) ||
+      (includeSource && (!command || !values.source))) throw new Error(usage);
+  const canonical = file => path.resolve(file).toLowerCase();
+  const inputs = [input, values.source, command].filter(Boolean).map(canonical);
+  for (const file of [output, repaired].filter(Boolean)) {
+    if (inputs.includes(canonical(file))) throw new Error('Choose an output file separate from the inputs.');
+    if (command && lstatSync(file, { throwIfNoEntry: false })) throw new Error(`Choose a new output file for repair. ${file} exists.`);
   }
   const brief = JSON.parse((await readFile(input, 'utf8')).replace(/^\uFEFF/, ''));
   const sourceText = values.source === undefined ? undefined : await readFile(values.source, 'utf8');
   const expectedSlides = values['expected-slides'] === undefined ? undefined : Number(values['expected-slides']);
-  const html = await buildBrief(brief, { sourceText, expectedSlides });
+  let html;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      html = await buildBrief(brief, { sourceText, expectedSlides });
+      break;
+    } catch (error) {
+      if (!command || attempt > 3 || !error.briefField) throw error;
+      repairField(brief, error, command, attempt, includeSource ? sourceText : undefined);
+    }
+  }
   for (const message of reviewBrief(brief, { sourceText })) console.warn(`[review] ${message}`);
   await mkdir(path.dirname(output), { recursive: true });
-  await writeFile(output, html, 'utf8');
+  if (repaired) {
+    await mkdir(path.dirname(repaired), { recursive: true });
+    await writeFile(repaired, JSON.stringify(brief, null, 2) + '\n', { flag: 'wx' });
+  }
+  await writeFile(output, html, { flag: command ? 'wx' : 'w' });
   if (!sourceText) console.warn('No --source input. Numeric grounding was not checked.');
   console.log(`Built ${output} (${brief.slides.length} slides). Review the claims and run qa-html-deck.mjs with --strict and --screenshots.`);
 }
