@@ -75,7 +75,7 @@ Source notes:
 
 Rules:
 
-- Give each slide one takeaway sentence.
+- Give each slide one clear takeaway. For Korean technical talks, use a short result, action or question and keep the full explanation in speaker notes.
 - Put the takeaway in the title or directly under it when possible.
 - Choose visuals that make comparison, causality, sequence, or hierarchy easier to see.
 - Avoid slide titles that are only topic labels unless the deck is an appendix.

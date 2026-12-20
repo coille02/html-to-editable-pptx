@@ -3,6 +3,7 @@ import { access, readFile } from 'node:fs/promises';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { reviewKoreanSlide } from './korean-slide-copy.mjs';
 import { launchChromium, parseDeviceScaleFactor } from './browser-options.mjs';
 import { createLineInspector, prepareDeckPage, readDeckText, splitOption } from './deck-page.mjs';
 
@@ -410,6 +411,9 @@ async function inspectHtml(inputPath, opts) {
           }
           return false;
         };
+        // Collect each visible text node once. Join manual line breaks and rich
+        // runs within the same logical block before checking Korean slide copy.
+        const copyBlocks = new Map();
         const textWalker = document.createTreeWalker(slide, NodeFilter.SHOW_TEXT);
         for (let node = textWalker.nextNode(); node; node = textWalker.nextNode()) {
           const value = String(node.nodeValue || '').replace(/\s+/g, ' ').trim();
@@ -421,6 +425,12 @@ async function inspectHtml(inputPath, opts) {
           const visibleRects = Array.from(range.getClientRects()).filter((nodeRect) => nodeRect.width >= 1 && nodeRect.height >= 1);
           range.detach?.();
           if (!visibleRects.length) continue;
+          if (!parent.closest('pre, code, kbd, samp, [data-speaker-notes], .speaker-notes, .notes, footer, .footer, .source, .folio, [role="doc-footnote"]')) {
+            const block = parent.closest('th, td, svg text, h1, h2, h3, h4, p, li, figcaption, [data-deck-native~="text"], [data-pptx-native~="text"], .title, .subtitle, [data-pptx-line], .pptx-line') || parent;
+            const owner = block.matches('[data-pptx-line], .pptx-line') ? block.parentElement : block;
+            if (!copyBlocks.has(owner)) copyBlocks.set(owner, []);
+            copyBlocks.get(owner).push(value);
+          }
           if (strict) {
             const size = cssPx(getComputedStyle(parent).fontSize);
             const line = parent.closest('[data-pptx-line], .pptx-line');
@@ -878,6 +888,14 @@ async function inspectHtml(inputPath, opts) {
           tablePreviewIssues,
           chartPreviewIssues,
           uneditableTextIssues,
+          slideCopy: Array.from(copyBlocks).reduce((copy, [element, parts]) => {
+            const text = parts.join(' ');
+            if (!copy.title && element.matches('h1, h2, .title, [data-role="title"]')) copy.title = text;
+            else if (!copy.subtitle && element.matches('.subtitle, [data-role="subtitle"]')) copy.subtitle = text;
+            else if (element.closest('th, td, svg, figure, [data-deck-native~="chart"], [data-pptx-native~="chart"], .label, [data-copy-role="label"]')) copy.labels.push(text);
+            else copy.body.push(text);
+            return copy;
+          }, { title: '', subtitle: '', body: [], labels: [] }),
           strictIssues,
         };
       });
@@ -994,6 +1012,9 @@ async function main() {
 
   for (const slide of reportData.slideReports) {
     const label = slide.ariaLabel ? `slide ${slide.index} "${slide.ariaLabel}"` : `slide ${slide.index}`;
+    for (const issue of reviewKoreanSlide(slide.slideCopy)) {
+      pushIssue(warnings, issue.code, label, `${issue.field} “${issue.text}” ${issue.message}`);
+    }
     for (const issue of slide.strictIssues.slice(0, 8)) {
       pushIssue(errors, issue.code, label, issue.detail);
     }

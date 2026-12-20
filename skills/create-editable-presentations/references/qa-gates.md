@@ -4,6 +4,19 @@ Run these gates before exporting, then inspect export outputs and repair if need
 
 The HTML/CSS deck and its Chromium render are the canonical visual reference. Exported fidelity is a hard gate; only outputs that pass it should be compared for native coverage. Do not simplify the source design merely to raise the native-object count.
 
+## Korean copy review
+
+For a new Korean deck, run the check on its brief, then on the final PowerPoint. Run from this folder, replacing the example paths. The PPTX reader uses the Node package `jszip`. The JSON reader has no package dependencies.
+
+```bash
+node scripts/qa-korean-copy.mjs brief.json
+node scripts/qa-korean-copy.mjs deck.pptx --json
+```
+
+Review `copy.sentence` for narrative endings, `copy.period` for terminal punctuation and `copy.duplicate` for repeated phrases within one slide. Check slides with no extractable text visually. Keep necessary qualifications, direct quotations and intentional repetition. Compare the title, subtitle and body by meaning as well. Matching text alone cannot detect paraphrases. A visible brief `note` belongs on the slide. Speaker notes are separate and may use full sentences. These checks give advice without rewriting the source or failing a valid deck.
+
+HTML QA applies the same language checks to visible text automatically. Copy findings remain warnings under `--strict`. Run the standalone commands from the skill folder. Use `data-copy-role="label"` on standalone diagram labels that may legitimately recur on parallel branches. Longer repetitions are still reviewed.
+
 ## Deterministic HTML QA
 
 Run:

@@ -14,7 +14,9 @@ Deliver a presentation the intended reader can use to make a decision or underst
 3. Write only the headlines first. Read them in sequence. For a decision, lead with the proposed action, show why, weigh the downside, and close with a concrete decision and unresolved conditions. For a lesson use question, mechanism, example and consequence. Pick the shortest arc that serves the reader. Give each slide a distinct job.
 4. Attach one piece of evidence and its implication to each headline. Cut repeated summaries, vague slogans and authoring commentary. A reader should understand the argument from the headlines alone. Assign a visual that explains the evidence. See `references/storyline-design.md` and `references/source-analysis.md` for harder cases.
 
-For example, “전환율 현황” leaves the reader to interpret the slide. “유료 전환율은 21%이고 목표는 25%입니다” distinguishes the observation and goal. Use the source's language and numbers. Never transplant this example into an unrelated deck.
+For example, “전환율 현황” leaves the reader to interpret the slide. “유료 전환율 21% · 목표 25%” distinguishes the observation and goal. Use the source's language and numbers. Never transplant this example into an unrelated deck.
+
+For new Korean technical presentations, use concise Korean phrases (개조식) throughout titles, body copy, tables, charts and diagrams. Keep conditions and units visible. Use short questions for training when useful. Put detailed explanations in speaker notes. Honor the user's wording and conversion-only requests. See the [technical writing guide](references/korean-technical-copy.md).
 
 ## 2. Choose the authoring path
 
@@ -45,6 +47,8 @@ Choose a style by slide purpose. Files below live in `references/`. Keep type, c
 - Use concise, locatable source footers. Separate assumptions and open questions. See `references/source-notes.md`. Do not add a slide beyond the requested count.
 
 ## 3. Review, repair and rerun
+
+Review the [Korean copy warnings](references/qa-gates.md#korean-copy-review) on the brief and final deck. HTML QA also flags narrative phrasing and repeated text. Preserve the meaning of the source.
 
 Use commands from the package root or skill folder, adjusting paths. For new decks run the following, replacing 6 with the requested count or omitting the count flag if unspecified.
 

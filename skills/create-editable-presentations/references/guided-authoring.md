@@ -2,6 +2,8 @@
 
 Use this path when a small model can express the story as a brief. It works offline, with the project's existing Node and Playwright dependencies. It produces one editable-export-ready HTML deck. Choose custom HTML for charts, illustrations, complex systems, special branding or other unsupported requests.
 
+For new Korean technical presentations, use concise Korean phrases (개조식) throughout titles, body copy, tables, charts and diagrams. Keep conditions and units visible. Use short questions for training when useful. Put detailed explanations in speaker notes. Honor the user's wording and conversion-only requests. The `note` field appears on screen. Use it for a new implication or a limitation.
+
 ## Write one JSON object
 
 Read the original. Lock the requested count. Write the titles as conclusions in the user's language. Keep the source units.
@@ -21,10 +23,10 @@ Name the project in the opening label or headline. Keep the closing note for a u
   "source": "운영 검토 메모",
   "slides": [
     {
-      "kind": "lead", "label": "승인 요청",
-      "title": "인프라 최적화 계획의 승인을 요청합니다",
+      "kind": "lead", "label": "인프라 운영",
+      "title": "인프라 최적화 계획 승인 요청",
       "value": "90일", "caption": "제안한 실행 기간",
-      "body": "클라우드 비용이 올라 매출총이익률이 3%p 하락했습니다. 예산과 절감 목표액은 아직 정해지지 않았습니다."
+      "body": "클라우드 비용 증가로 매출총이익률 3%p 하락\n예산과 절감 목표액 미정"
     }
   ]
 }
@@ -51,15 +53,15 @@ Names such as `Plan B` and `Target group` can identify the same cohort over time
 
 Include the usual label, title and note. Use 2–3 data rows with nonnegative numbers. Supported suffixes include %, 명, 개, 건, 회, 초, 분, 시간, 원, ms, s, h, MB, GB and TB. The builder adds a labeled calculation column with signed differences and relative changes rounded to one decimal where meaningful. Percentages use percentage points. Only this table's headline may cite its computed changes. Use original observations in the cells. For other comparisons leave out `compare`.
 
-Use strings for all text and table cells, including numbers. `items` and `rows` are arrays of arrays. One example of a pair is `["예산", "승인 한도는 아직 정해지지 않았습니다."]`. For a comparison use a header such as `["지표", "기존", "변경 후"]`. Use a short sentence for `note` explaining why the evidence matters. Keep all fields concise. Avoid repeating the title as a note. Never fill a required slot with a made-up fact. Choose another layout if the source is sparse.
+Use strings for all text and table cells, including numbers. `items` and `rows` are arrays of arrays. One example of a pair is `["예산", "승인 한도 미정"]`. For a comparison use a header such as `["지표", "기존", "변경 후"]`. Use a concise implication for `note`. Keep all fields concise. Avoid repeating the title as a note. Never fill a required slot with a made-up fact. Choose another layout if the source is sparse.
 
 ## Edit the content first
 
-- Aim for a headline of one or two lines. Keep values short, usually under 8 characters. Use one thought per cell. Use a sentence or two for body text. Do not insert HTML.
+- Aim for a headline of one or two lines. Keep values short, usually under 8 characters. Use one thought per cell. For Korean technical slides, use one or two short phrases for the body. Do not insert HTML.
 - A `lead` allows at most three title lines, four body lines and two caption lines. Name the project in the label. Keep the proposal short, such as “서울권 시범 연장과 전국 확대 보류 제안”. Put the duration in the focal value and the reasons in the body.
-- Keep the closing request explicit, such as “연장을 승인하고 확대는 보류해 주세요”. Label action rows “승인 요청” or “보류 요청”. Reserve “승인했습니다” and “보류했습니다” for decisions the source confirms.
+- Keep the closing request explicit, such as “시범 연장 승인과 확대 보류 요청”. Label action rows “승인 요청” or “보류 요청”. Reserve “승인 완료” and “보류 결정” for decisions the source confirms.
 - Preserve the requested count including sources. Verify each value's subject, unit, period and comparator. For example, a lower rate after a pilot is an observation. Expansion to untested services is a proposal. Keep them distinct.
-- For any action you add, mark it explicitly as a new suggestion. Avoid writing “조사합니다” when no investigation is planned. Say “조사 여부를 논의해 주세요” or omit it. Distinguish “not stated in the source” from “undecided.” Make the comparison period visible outside the footer.
+- For any action you add, mark it explicitly as a new suggestion. If an investigation is only a suggestion, use “조사 여부 검토 제안” or omit it. Distinguish “not stated in the source” from “undecided.” Make the comparison period visible outside the footer.
 - Keep signs and units exactly as supplied. If the source says `3%p 하락`, preserve the unit and the direction. At the start of a source line, `- 10%` is a Markdown bullet and `-10%` or `- -10%` indicates a negative value. Cite the calculation and independently confirm derived figures before adding them to a separate verified evidence file. Never edit the original to pass validation.
 - Do not force a cover, a timeline or a final slide full of filler. Use different compositions where the argument changes. Preserve facts that would change a decision.
 

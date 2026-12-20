@@ -130,3 +130,17 @@ test('strict checks text inside boxless wrappers but ignores hidden descendants'
   assert.match(errors, /pptx\.uneditable-text: .*No box/);
   assert.doesNotMatch(errors, /Transparent|Covered/);
 });
+
+test('Korean copy issues stay advisory in strict mode and ignore hidden text', async t => {
+  const run = await fixture(t, `<h1 data-deck-id="title" data-deck-native="text">서비스 점검 기준</h1>
+    <p class="subtitle" data-deck-id="sub" data-deck-native="text">서비스 점검 기준</p>
+    <p data-deck-id="body" data-deck-native="text" data-pptx-text-mode="lines">
+      <span data-pptx-line>담당자가</span><span data-pptx-line>기록을 확인합니다.</span>
+    </p>
+    <div style="display:none">보이지 않습니다.</div>
+    <footer data-deck-id="foot" data-deck-native="text">서비스 점검 기준</footer>`);
+  const output = run(0, '--strict');
+  assert.equal(output.match(/copy\.sentence/g)?.length, 1);
+  assert.equal(output.match(/copy\.duplicate/g)?.length, 1);
+  assert.doesNotMatch(output, /보이지 않습니다/);
+});

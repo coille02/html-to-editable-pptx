@@ -126,7 +126,7 @@ Use this skeleton when creating a new PPTX-ready HTML deck. Keep it fixed at `12
         <span data-pptx-line>Recommendation headline goes here</span>
       </h1>
       <p class="takeaway" data-deck-id="s1-takeaway" data-deck-native="text" data-deck-editability="required">
-        One sentence takeaway supported by the source material.
+        One concise takeaway supported by the source material
       </p>
     </header>
 

@@ -20,8 +20,9 @@
   ],
   "scripts": {
     "test": "npm run check:agents && npm run test:quality && node --test --test-concurrency=2 scripts/export-regression.test.mjs scripts/qa-google-slides-png.test.mjs scripts/pptx-text-audit.test.mjs scripts/generated-text.test.mjs scripts/table-ownership.test.mjs scripts/table-duplicates.test.mjs scripts/browser-options.test.mjs scripts/pptx-density.test.mjs scripts/table-rich-text.test.mjs scripts/visual-review.test.mjs && npm run qa:demo && npm run qa:matrix-extended && npm run qa:google-slides-matrix",
-    "test:quality": "node --test --test-concurrency=2 scripts/brief-validation.test.mjs scripts/brief-numbers.test.mjs scripts/brief-evidence.test.mjs scripts/brief-repair.test.mjs scripts/repair-openai.test.mjs scripts/brief-render.test.mjs scripts/strict-quality.test.mjs",
+    "test:quality": "node --test --test-concurrency=2 skills/create-editable-presentations/scripts/korean-slide-copy.test.mjs skills/create-editable-presentations/scripts/qa-korean-copy.test.mjs scripts/brief-validation.test.mjs scripts/brief-numbers.test.mjs scripts/brief-evidence.test.mjs scripts/brief-repair.test.mjs scripts/repair-openai.test.mjs scripts/brief-render.test.mjs scripts/strict-quality.test.mjs",
     "export": "node scripts/export-html-editable-deck.mjs",
+    "qa:copy": "node skills/create-editable-presentations/scripts/qa-korean-copy.mjs",
     "qa:html": "node scripts/qa-html-deck.mjs",
     "qa:visual-review": "node scripts/qa-visual-review.mjs",
     "qa:manifest": "node scripts/qa-export-manifest.mjs",
