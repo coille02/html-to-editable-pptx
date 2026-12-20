@@ -242,10 +242,15 @@ async function checkHtmlQa() {
     '08-data-uri-image.html',
     '09-inline-svg-policy.html',
   ];
-  for (const name of clean) {
-    runNode(`HTML QA ${name}`, 'scripts/qa-html-deck.mjs', [fixture(name)], {
-      excludes: ['\nWarnings\n', '\nErrors\n'],
+  // These fixtures intentionally exercise full Korean sentences. Pin their
+  // copy advisories and fail on every other warning, including layout issues.
+  const sentences = [4, 1, 3, 2, 1, 1, 0, 0];
+  for (const [index, name] of clean.entries()) {
+    const output = runNode(`HTML QA ${name}`, 'scripts/qa-html-deck.mjs', [fixture(name)], {
+      excludes: ['\nErrors\n'],
     });
+    const warnings = [...output.matchAll(/^- ([^:]+):/gm)].map(match => match[1]);
+    assert.deepEqual(warnings, Array(sentences[index]).fill('copy.sentence'), name);
   }
   runNode('HTML QA 07 preview policy', 'scripts/qa-html-deck.mjs', [fixture('07-preview-chart-table.html')], {
     includes: ['pptx.chart-preview-skip'],

@@ -1,0 +1,55 @@
+{
+  "version": 5,
+  "examples": {
+    "kakaopay": {
+      "directory": "kakaopay",
+      "direction": "analytical",
+      "pages": 4,
+      "source": "KakaoPay-Log-Pilot.html",
+      "story": "KakaoPay-Log-Pilot.story.json",
+      "deck": "KakaoPay-Log-Pilot.pptx",
+      "preview": "KakaoPay-Log-Pilot.png",
+      "output": "Log-Pilot-Charcoal-v5.pptx"
+    },
+    "kakaopay-yellow": {
+      "directory": "kakaopay",
+      "direction": "executive",
+      "pages": 4,
+      "source": "KakaoPay-Log-Pilot-Yellow.html",
+      "story": "KakaoPay-Log-Pilot-Yellow.story.json",
+      "deck": "KakaoPay-Log-Pilot-Yellow.pptx",
+      "preview": "KakaoPay-Log-Pilot-Yellow.png",
+      "output": "Log-Pilot-Yellow-v5.pptx"
+    },
+    "ceph-ops": {
+      "directory": "ceph-ops",
+      "direction": "operations",
+      "pages": 11,
+      "source": "deck.html",
+      "story": "deck.story.json",
+      "deck": "Ceph-Ops-GPT-6.2-Astra.pptx",
+      "preview": "preview.png",
+      "output": "Ceph-Ops-v5.pptx"
+    },
+    "idc": {
+      "directory": "idc-v2",
+      "direction": "engineering",
+      "pages": 11,
+      "source": "deck.html",
+      "story": "deck.story.json",
+      "deck": "IDC-Operations-v2.pptx",
+      "preview": "preview.png",
+      "output": "IDC-Operations-v5.pptx"
+    },
+    "ceph-proposal": {
+      "directory": "ceph-proposal",
+      "direction": "proposal",
+      "pages": 12,
+      "source": "Ceph-Proposal-Yellow.html",
+      "story": "Ceph-Proposal-Yellow.story.json",
+      "deck": "Ceph-Proposal-Yellow-v2.pptx",
+      "preview": "preview.png",
+      "output": "Ceph-Proposal-Yellow-v5.pptx"
+    }
+  }
+}

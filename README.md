@@ -8,6 +8,27 @@ The HTML/CSS deck and its Chromium render are the canonical visual design. Fidel
 
 This package is standalone. It does not require the Visualize skill.
 
+## v5.1 · Editable PowerPoint
+
+Use Node 24, npm 10+, local Chromium, Korean fonts, Python 3 with PyMuPDF and LibreOffice. Set `CHROME_PATH` if necessary. Use the full repository checkout for the following example. Outputs stay in a fresh directory.
+
+```sh
+npm ci --ignore-scripts
+case_dir=skills/create-editable-presentations/assets/server-patch
+npm run pptx -- "$case_dir/brief.json" dist-patch --source="$case_dir/source.txt" --notes="$case_dir/notes.json" --facts="$case_dir/ledger.json" --design=reference --expected-slides=4
+```
+
+Open `dist-patch/deck.hybrid.pptx` and review `facts-report.json`, `storyboard.json` and the rendered pages in `visual-review/`. This example uses a fictional pilot. The [five complete reference decks](skills/create-editable-presentations/assets/README.md) include [42 slides in one PDF](skills/create-editable-presentations/assets/Reference-Decks-v5.pdf), editable PPTX, source HTML, storyboards, notes and previews. Select examples with the [page index](skills/create-editable-presentations/assets/pages.md) and [27 layout choices](skills/create-editable-presentations/references/reference-layouts.md). The separate server-patch exercise is for evaluation. Only use trusted self-contained HTML with the HTML export commands.
+
+- [한국어 모델 시험 프롬프트와 평가 기준](docs/quality/PPTX-v5.1-Prompts.ko.md)
+- [Examples and local rebuilding](skills/create-editable-presentations/assets/README.md)
+For the offline bundle with all five decks, run `npm run pptx:offline -- private-kit --with-references --cache="$(npm config get cache)"` with a populated npm cache. On an approved machine, enter the new kit and run `node scripts/preflight.mjs --install --smoke` before adding any other files. The smaller bundle without that flag contains the renderer but no examples.
+
+- [Offline preparation](skills/create-editable-presentations/references/offline.md) · [Model runner](skills/create-editable-presentations/references/internal-llm.md)
+- [Final evidence checks](skills/create-editable-presentations/references/fact-review.md) · [Visual review](skills/create-editable-presentations/references/design-review.md)
+
+Run `npm run test:studio` for the studio tests or `npm test` for the full repository suite. The runner contacts a model only with an explicit base URL. Keep model outputs in ignored `private-runs/` directories. For a standalone installation including the environment check, run `npm ci --ignore-scripts` inside `skills/create-editable-presentations`.
+
 ## How it works
 
 1. Provide source material or a deck request.

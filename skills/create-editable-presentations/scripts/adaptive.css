@@ -1,0 +1,57 @@
+/* The shared type and source styles apply only to generated adaptive decks. */
+[data-design="adaptive"] :lang(ko) {
+  font-family: "Noto Sans CJK KR", "Noto Sans KR", Pretendard, "Malgun Gothic", sans-serif;
+}
+[data-design="adaptive"] .training {
+  --ink:#1b2029; --rule:#c6cdd4; --yellow:#ffdd00; --muted:#444f60;
+}
+[data-design="adaptive"] .training .tr-label {color:var(--ink)}
+[data-design="adaptive"] .tr-stage:first-child {--spot:#1859a8}
+[data-design="adaptive"] .tr-stage:nth-child(2) {--spot:#5346a1}
+[data-design="adaptive"] .slide footer {left:68px;right:68px;bottom:24px}
+[data-design="adaptive"] .slide :is(.source-note,.page-num) {font-size:16px}
+.ad {
+  --ink:#191c21; --muted:#485467; --yellow:#ffdd00; --quiet:#ced4dc;
+  --rule:#cad0d8; background:white;
+}
+.ad header {top:45px}
+.ad-label,.ad-period {font-size:21px;font-weight:700}
+.ad-title {font-size:45px;line-height:1.27}
+.ad aside {position:absolute;left:68px;right:68px;top:555px;height:82px;display:grid;align-items:center}
+.ad-note {font-weight:700;font-size:24px}
+.ad main {top:198px;height:327px;grid-template-columns:minmax(0,1fr)}
+.ad-unit {position:relative;min-width:0}
+.ad-topic {font-size:29px;font-weight:700;line-height:1.3}
+.ad-detail {font-size:23px;line-height:1.45;color:var(--muted);text-wrap:pretty}
+.ad-rule {height:2px;background:var(--rule)}
+.ad-figure-poster,.ad-figure-pair {--ink:white;--muted:var(--quiet);background:#191c21;color:var(--ink)}
+.ad-figure-poster .ad-focus {position:absolute;top:0;left:0;width:482px;height:720px;background:var(--yellow)}
+.ad-figure-poster header {left:552px}
+.ad-figure-poster main {
+  top:120px;height:482px;grid-template-columns:346px minmax(0,1fr);gap:138px;align-items:center;
+}
+.ad-highlight {grid-column:1;grid-row:1;text-align:center;color:#191c21}
+.ad-figure-poster .vz-num {font-size:121px;line-height:1.24;font-weight:700;color:inherit}
+.ad-caption {font-size:25px;font-weight:700;margin-top:22px}
+.ad-figure-poster h1 {font-size:53px;margin:0}
+.ad-body {font-size:25px;line-height:1.45;margin-top:35px;color:var(--muted);text-wrap:pretty}
+[data-design="adaptive"] .ad-figure-poster footer {left:552px}
+.ad-figure-poster .source-note {max-width:532px}
+.ad-figure-pair main {grid-template-columns:1fr 1fr;gap:72px;align-items:start}
+.ad-figure-pair .ad-topic {font-size:26px;margin-top:24px}
+.ad-figure-pair .vz-amount {font-size:82px;text-align:left;color:var(--yellow);line-height:1.24;margin:10px 0 16px}
+.ad-figure-pair .ad-rule {background:#5c6270}
+.ad-figure-pair .ad-label {color:var(--yellow)}
+.ad-reading-rail header {right:836px}
+.ad-reading-rail .ad-title {margin-top:52px;font-size:42px;line-height:1.32}
+.ad-reading-rail main {
+  top:47px;left:502px;height:490px;grid-template-rows:repeat(var(--n),minmax(0,1fr));
+}
+.ad-reading-rail .ad-unit {
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:center;row-gap:6px;
+}
+.ad-reading-rail .ad-period {color:#006755;font-size:20px}
+.ad-reading-rail .ad-topic {font-size:28px}
+.ad-reading-rail .ad-detail {font-size:22px;line-height:1.35}
+.ad-reading-rail .ad-rule {position:absolute;top:0;left:0;right:0}
+.ad-reading-rail .ad-unit:first-child .ad-rule {height:6px;background:var(--yellow)}

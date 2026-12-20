@@ -2,6 +2,10 @@
 
 This repository contains a standalone source/idea-to-presentation workflow and HTML/CSS presentation exporter. Its primary job is to analyze material, design a storyline, author a polished presentation in canonical HTML/CSS, and deliver either a visually faithful editable PowerPoint or a directly created native Google Slides deck. Existing HTML conversion is a secondary compatibility workflow.
 
+## v5.1 PowerPoint path
+
+From the repository root run `npm run pptx -- brief.json dist-run --source=source.txt --notes=notes.json --design=reference` for new structured PowerPoint decks. Review the resulting source report and actual PowerPoint render. The [Korean trial guide](docs/quality/PPTX-v5.1-Prompts.ko.md) separates authoring, local rendering, and evaluation. Do not check in credentials or model outputs.
+
 ## Core workflow
 
 1. Analyze source material before authoring slides.

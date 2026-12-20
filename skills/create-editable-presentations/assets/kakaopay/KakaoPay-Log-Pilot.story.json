@@ -1,0 +1,41 @@
+{
+  "lang": "ko",
+  "audience": "시범 운영 연장 여부를 검토하는 인프라 운영 책임자",
+  "purpose": "로그 전환 정량 분석과 이중 기록 부담을 함께 검토",
+  "brand": "차콜과 옐로우 강조",
+  "slides": [
+    {
+      "intent": "opening",
+      "evidence": [
+        "artwork"
+      ],
+      "question": "운영팀이 요청한 기간과 범위는?",
+      "reason": "어두운 화면에 운영팀 제안과 연장 기간을 두고, 측정 결과와 상충하는 저장 부담을 함께 제시"
+    },
+    {
+      "intent": "benchmark",
+      "evidence": [
+        "exact-values",
+        "common-scale"
+      ],
+      "question": "지연 시간과 누락률은 얼마나 줄었나?",
+      "reason": "기존과 새 경로의 실측값을 같은 행에서 읽고 계산한 변화와 다음 시범의 목표를 분리"
+    },
+    {
+      "intent": "routing",
+      "evidence": [
+        "branches"
+      ],
+      "question": "왜 저장 용량이 늘었나?",
+      "reason": "같은 요청이 두 경로로 향하는 분기를 그려 증가 원인과 단독 운용 시 미측정 범위를 설명"
+    },
+    {
+      "intent": "decision",
+      "evidence": [
+        "two-states"
+      ],
+      "question": "연장 승인 범위와 보류할 항목은?",
+      "reason": "30일 연장 승인과 누락률 목표를 크게 놓고 결제 확대 보류와 미정 사항을 구분"
+    }
+  ]
+}

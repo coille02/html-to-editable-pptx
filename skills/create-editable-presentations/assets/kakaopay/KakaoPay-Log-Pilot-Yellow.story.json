@@ -1,0 +1,36 @@
+{
+  "lang": "ko",
+  "audience": "비결제 시범 연장과 결제 서비스 확대를 심의할 경영진",
+  "purpose": "로그 수집 시범의 성과와 다음 승인 범위 결정",
+  "brand": "카카오 옐로우 중심",
+  "slides": [
+    {
+      "intent": "opening",
+      "evidence": [],
+      "question": "어떤 시범을 얼마나 더 진행할까?",
+      "reason": "노란 면의 큰 연장 기간과 대상, 두 실측값, 저장량을 같은 읽기 순서에 배치"
+    },
+    {
+      "intent": "benchmark",
+      "evidence": [
+        "common-scale"
+      ],
+      "question": "두 지표 모두 절반 이하인가?",
+      "reason": "단위가 다른 두 지표를 각각 0부터 시작하는 차트로 구분하고 전후 수치와 계산한 변화량을 비교"
+    },
+    {
+      "intent": "impact",
+      "evidence": [],
+      "question": "용량 증가분을 어떻게 해석할까?",
+      "reason": "11% 증가를 크게 놓고 같은 요청을 두 경로로 전송하는 구조를 오른쪽에 배치"
+    },
+    {
+      "intent": "decision",
+      "evidence": [
+        "two-states"
+      ],
+      "question": "두 서비스의 운영 범위에 어떤 차이가 있나?",
+      "reason": "비결제와 결제를 나란히 놓고 승인 요청과 보류 사유를 각 대상에 연결"
+    }
+  ]
+}

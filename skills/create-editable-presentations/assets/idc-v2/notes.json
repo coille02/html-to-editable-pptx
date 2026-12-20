@@ -1,0 +1,84 @@
+[
+  {
+    "talk": "가산과 판교에서 외부 방문 승인 내역을 현장 체크인과 대조하는 설계안입니다. 예외를 발견한 뒤 누가 확인하고 어떻게 종료하는지 살펴보겠습니다.",
+    "sources": [
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/README.md",
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/01_automation_backlog.md",
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/03_audit_improvement_backlog.md",
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/access_log_improvement/01_overview_and_rollout.md"
+    ]
+  },
+  {
+    "talk": "출입기록 대조는 운영과 감사 담당자가 공통으로 꼽은 최우선 개선 과제입니다. 본사 담당자는 종이 대장을 바로 확인하기 어려워 현장 인력에게 개별 확인을 요청해 왔습니다.\n종이 대장은 유지하고 외부 방문자가 승인번호로 체크인하는 절차를 추가하는 안입니다. 사진 첨부나 동행자별 상세 등록은 초기 범위에서 제외할 수 있습니다.",
+    "sources": [
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/01_automation_backlog.md",
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/03_audit_improvement_backlog.md",
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/access_log_improvement/01_overview_and_rollout.md"
+    ]
+  },
+  {
+    "talk": "현장에서는 케이지에 들어가기 직전이나 확인 직후에 양식을 제출합니다. 승인번호와 요청번호는 partner_request_id 필드 하나로 관리합니다.\nGoogle Forms 제출 시각을 공식 체크인 시각인 checkin_at으로 사용합니다. n8n에 저장한 시각은 submitted_at으로 별도 관리합니다.\n현장 확인자는 방문을 확인한 상주 외주 인력입니다. 필수값이 빠진 응답은 오류 데이터로 분리합니다.",
+    "sources": [
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/access_log_improvement/02_form_and_data.md",
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/access_log_improvement/03_automation_and_followup.md"
+    ]
+  },
+  {
+    "talk": "n8n이 파트너 아지트의 승인 내역과 Google Forms의 체크인 기록을 수집합니다. Jenkins는 승인 완료 건과 정규화한 체크인 데이터를 대조해 예외 유형을 판정합니다.\nn8n은 판정 결과를 받아 담당자에게 Slack 알림을 보냅니다. 자동 확인 대상에 해당하면 파트너 아지트에 외주 인력이 회신할 요청서를 생성합니다. 두 시스템 모두 샌드박스 환경을 전제로 한 설계입니다.",
+    "sources": [
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/access_log_improvement/01_overview_and_rollout.md",
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/access_log_improvement/02_form_and_data.md",
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/access_log_improvement/03_automation_and_followup.md"
+    ]
+  },
+  {
+    "talk": "두 차례 대조는 권장 일정입니다. 즉시 알림은 예외를 탐지한 시점을 기준으로 하며 배치 실행 실패와 승인 데이터 수집 실패도 즉시 알립니다.\nGoogle Forms에서는 승인번호가 필수입니다. 번호가 빠진 기록은 API와 수동 입력 같은 예외 경로에서 확인합니다. 승인 기록이 있지만 현장 제출 기록이 없으면 체크인 누락입니다.\n방문일이 허용 범위를 벗어난 경우에는 알림 시점과 확인 요청 기준이 아직 정해지지 않았습니다.",
+    "sources": [
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/access_log_improvement/03_automation_and_followup.md",
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/access_log_improvement/02_form_and_data.md"
+    ]
+  },
+  {
+    "talk": "판교 방문 승인을 받은 사람이 가산에서 같은 번호로 체크인했다고 가정하겠습니다. Jenkins가 센터 불일치로 판정하면 n8n이 IDC 담당자에게 알리고 아지트에 확인 요청서를 생성합니다.\n외주 인력이 현장을 확인해 회신하면 IDC 담당자가 종료를 승인합니다. 원본은 보존하고 필요한 보정 이력과 종료 상태 및 사유를 기록합니다.",
+    "sources": [
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/access_log_improvement/01_overview_and_rollout.md",
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/access_log_improvement/03_automation_and_followup.md",
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/03_audit_improvement_backlog.md"
+    ]
+  },
+  {
+    "talk": "구축 계획의 다섯 단계에서 입력 준비 6개, n8n 12개, Jenkins 12개, 운영 연계 6개, 오픈 준비 5개를 집계했습니다. 두 도구의 항목은 각각 12개로 총 24개입니다.\n집계 대상은 구축 태스크 목록 2~6절의 작업입니다. 별도 테스트 시나리오와 최소 운영 조건은 합계에서 제외했습니다. 실제 작업 시간과 진척률은 아직 알 수 없습니다.",
+    "sources": [
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/access_log_improvement/04_build_tasks.md"
+    ]
+  },
+  {
+    "talk": "운영과 감사 과제 중 출입기록 대조에 이어 작업 요청, 승인, 입회와 결과보고를 연결하는 일을 우선합니다. 이 표는 두 과제 목록을 업무 단위로 묶은 것입니다.\n전날 출입 예외와 미종결 작업을 모은 Slack 일일 브리핑도 후속 후보입니다. 시행 일정은 정해지지 않았습니다.\n업무별 예외 전체 목록\n작업 관리 · 미승인 작업, 결과보고 누락\n외주 인력 관리 · 인수인계 누락, 교육 또는 서약서 만료\n정기 점검 · 미작성 점검표, 이상 항목\n감사 증적 수집 · 월별 증적 누락\n장비 반입과 반출 · 자산대장 미반영, 임시 장비 회수 지연",
+    "sources": [
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/01_automation_backlog.md",
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/03_audit_improvement_backlog.md"
+    ]
+  },
+  {
+    "talk": "이 두 설계는 출입기록 대조와 별개입니다. 인프라가이드봇은 우선 입력값을 추천하고 신청자가 직접 확인해 제출합니다. API로 초안을 생성하거나 Slack으로 전달하는 기능은 후순위입니다.\nSE Change Agent는 운영 서버에 직접 접속하지 않습니다. L2에서는 작업자가 직접 실행합니다. L3에서는 작업 절차 승인, 변경안 검토와 병합, 잠금, 사전 점검과 복구 정책 등 필수 조건을 충족한 뒤 Jenkins가 실행합니다.",
+    "sources": [
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/04_infra_guidebot_architecture.md",
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/se_change_agent/README.md"
+    ]
+  },
+  {
+    "talk": "현장에 적용하려면 승인 내역 수집 방법과 아지트 연동 방식을 정하고, 알림 수신자와 현장 확인 담당자, 종료 절차와 적용 일정을 확정해야 합니다.\n정상 처리 한 건, 승인번호 오류 두 건, 현장 대조 세 건, 확인 요청서 자동 생성 한 건을 검증할 계획입니다. 일곱 건 모두 검증을 앞둔 시나리오입니다.",
+    "sources": [
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/access_log_improvement/01_overview_and_rollout.md",
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/access_log_improvement/03_automation_and_followup.md",
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/access_log_improvement/04_build_tasks.md"
+    ]
+  },
+  {
+    "talk": "승인 내역을 수집할 방법과 아지트에 확인을 요청할 방식을 정해 주세요. 확인 요청은 API와 봇 중에서 선택할 수 있습니다.\n가산과 판교의 Slack 수신자와 현장 확인 담당자를 지정하고 두 센터의 적용 일정을 검토해 주세요.",
+    "sources": [
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/access_log_improvement/01_overview_and_rollout.md",
+      "https://github.com/coille02/idc_automation/blob/a1d81c0341c08e2556b2b296ad5c0e3b794fae76/access_log_improvement/04_build_tasks.md"
+    ]
+  }
+]

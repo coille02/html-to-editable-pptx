@@ -1,6 +1,10 @@
 # Guided authoring for short business presentations
 
-Use this path when a small model can express the story as a brief. It works offline, with the project's existing Node and Playwright dependencies. It produces one editable-export-ready HTML deck. Choose custom HTML for charts, illustrations, complex systems, special branding or other unsupported requests.
+For automatic creation with new material, use `--design=reference` and let the renderer select a layout. See [layout choices](reference-layouts.md) for optional per-slide overrides on that path. Keep model responses to the six standard kinds. Provide the unchanged original for [final evidence checks](fact-review.md), including the native chart data and notes. Keep future goals and actual values separate. Describe each unapproved action as a proposal, including clauses after a comma. Prefer a meaningful short source label to a bare filename.
+
+The main command defaults to adaptive when design is omitted. It ranks candidate layouts, measures line fit and tries a different candidate if copy cannot fit. To reproduce a prior design, provide its explicit preset. For a mixed narrative or custom slide use [composition planning](composition.md).
+
+Use this path when a small model can express the story as a brief. It works offline, with the project's existing Node and Playwright dependencies. It produces one editable-export-ready HTML deck. Choose custom HTML for charts, illustrations, complex systems, additional brand templates or other unsupported requests.
 
 For new Korean technical presentations, use concise Korean phrases (개조식) throughout titles, body copy, tables, charts and diagrams. Keep conditions and units visible. Use short questions for training when useful. Put detailed explanations in speaker notes. Honor the user's wording and conversion-only requests. The `note` field appears on screen. Use it for a new implication or a limitation.
 
@@ -39,8 +43,25 @@ This is a format example. Replace **all** example facts. `lang` is `ko` or `en`.
 | `lead` | `value` short focal number or term, `caption` describing it, `body` giving context | Opening proposal with a focal value |
 | `metrics` | `items` of 2–3 triples `[label, value, detail]` and `note` | Independent values, each with context |
 | `table` | `rows` with one header row and 2–5 data rows, 2–5 equal-length columns, plus `note` | Compare on matched criteria with explicit units |
+| `architecture` | `items` of exactly 3 pairs `[topic, detail]` and `note` | A common root with two distinct branches |
 | `steps` | `items` of exactly 3 triples `[period, action, detail]` and `note` | Only for a real sequence |
 | `actions` | `items` of 2–4 pairs `[topic, detail]` and `note` | Risks and tradeoffs, or decision and next actions |
+
+Use `architecture` only when both branches share the same root. Put the root first, then its two branches. Keep the same source, scope and status as the original. All four legacy presets and the adaptive mode support this layout. Use `steps` for a sequence and custom HTML for larger networks.
+
+```json
+{
+  "kind": "architecture",
+  "label": "문의 분류",
+  "title": "문의 유형별 담당 팀 배정",
+  "items": [
+    ["문의 접수", "접수 담당자의 문의 유형 확인"],
+    ["기술 지원팀", "로그인 오류 처리"],
+    ["배송 지원팀", "배송 지연 확인"]
+  ],
+  "note": "문의 유형 불명확 시 접수 담당자가 고객에게 재확인"
+}
+```
 
 **For two observed periods or a before/after comparison**, use a table with `"compare": true` when the same population and units are comparable. Supply the earlier observation first, then the later one. Never use it for targets, different groups, unverified figures or unrelated columns.
 
@@ -73,19 +94,31 @@ Prefer the original “다음 분기” for a pending plan. If you spell out the
 
 Save the draft as `brief.json`. Pass the original plain text or Markdown separately. Replace 4 with the actual requested total.
 
+Choose a presentation style with the command line. Keep it out of the JSON. Use charcoal for numerical reviews, yellow for a visual pitch, training for operations, or classic for the earlier navy and mint design. Two short matched observations per metric can be displayed as two independent sets of bars in yellow. Three metrics, zero values, extreme ratios or long labels call for a table. Preserve the unit next to every observation. In a diagram the first item is the common root. Keep consequences in the root detail when they apply to both branches.
+
+Create a separate JSON array of presenter notes. Each slide has one object with a full explanation in `talk` and an array of source names or URLs in `sources`. Run from a working copy where dependencies are installed. The output directory must be new.
+
+```bash
+node scripts/create-presentation.mjs brief.json result --source=notes.txt --notes=notes.json --expected-slides=4 --design=kakaopay-yellow
+```
+
+The editable file is `result/deck.hybrid.pptx`. For a revision add `--baseline=previous.pptx`. Inspect the HTML screenshots and complete the [design review](design-review.md) on the final PPTX. To diagnose a brief before export, run the two commands below.
+
 ```bash
 node scripts/build-brief.mjs brief.json deck.html --source=notes.txt --expected-slides=4
 node scripts/qa-html-deck.mjs deck.html --strict --expected-slides=4 --screenshots=dist/full-render
 ```
 
-For PDF, CSV or a transcript, supply a faithful text extract with the original units. For idea-only work omit `--source` and avoid unsourced figures. The builder treats Korean year–month pairs, ISO dates and supported ranges as complete periods. It distinguishes `3%포인트` from `3%` and checks explicit change directions and before/after pairs. Verify which metric each number belongs to, especially when values recur or the time order is implicit.
+For PDF, CSV or a transcript, supply a faithful text extract with the original units. For idea-only work save the user’s stated objectives in the source file and avoid unsourced figures. The builder treats Korean year–month pairs, ISO dates and supported ranges as complete periods. It distinguishes `3%포인트` from `3%` and checks explicit change directions and before/after pairs. Verify which metric each number belongs to, especially when values recur or the time order is implicit.
 
 Read every `[review]` message even when the build succeeds. Each points to a field that may repeat a headline number, imply a monetary cost or present a proposed action as settled. Check the source, revise only if warranted, and rebuild. These messages are suggestions. Silence does not validate the story.
 
 On failure fix the field named in the error. If a column is a target or forecast, keep its label and omit `compare`. Shorten prose, simplify a header or change the layout while retaining essential evidence. Do not shrink the type, hide overflow, invent an input, or skip a failing check. Inspect all screenshots. Use the main skill's requested export and verification branch.
 
-Worked pairs from the package root are `examples/source-to-board-brief.md` with `examples/source-to-board-brief.brief.json` and `examples/generation-matrix/source-executive-ko.txt` with `examples/generation-matrix/source-executive-ko.brief.json`.
+For a complete worked example, compare the [fictional source](../assets/kakaopay/meeting.txt) with the four-slide [charcoal brief](../assets/kakaopay/pilot.charcoal.json) and [yellow brief](../assets/kakaopay/pilot.architecture.json). The [two v5 references](../assets/kakaopay/README.md) use this material with authored layouts. To reproduce those slides, use the corresponding example command. A guided brief can yield a different design. Use the new source for any new content.
 
 ## Repair a single field
 
 When a trusted repair program is available, add `--repair-command=PATH --repaired-brief=dist/revised.json` to the build command. Use new output paths. The program receives the failing slide and field as JSON on stdin. It returns one JSON string. The builder checks the entire draft again after each change and stops after three calls. It sends the original notes only with `--repair-include-source`. Use that flag only when authorized. Check the revised field and all warnings against the original. If the error concerns the full structure or multiple ambiguous cells, edit the JSON directly.
+
+The training brief illustrates the guided input schema. The v5 training slides use authored layouts and a separate story. For an operations lesson, compare the [Ceph example](../assets/ceph-ops/README.md), [brief](../assets/ceph-ops/brief.json) and [speaker notes](../assets/ceph-ops/notes.json). Look at how a two-branch diagram separates possible causes and how the handoff records what remains unknown. Adapt the sequence to the evidence in the current request.

@@ -1,6 +1,6 @@
 {
   "name": "create-editable-presentations",
-  "version": "0.2.0",
+  "version": "0.5.1",
   "type": "module",
   "description": "Analyze sources or ideas, design storylines, author canonical HTML/CSS decks, and deliver editable PowerPoint or direct native Google Slides.",
   "license": "MIT",
@@ -19,7 +19,7 @@
     "skills/"
   ],
   "scripts": {
-    "test": "npm run check:agents && npm run test:quality && node --test --test-concurrency=2 scripts/export-regression.test.mjs scripts/qa-google-slides-png.test.mjs scripts/pptx-text-audit.test.mjs scripts/generated-text.test.mjs scripts/table-ownership.test.mjs scripts/table-duplicates.test.mjs scripts/browser-options.test.mjs scripts/pptx-density.test.mjs scripts/table-rich-text.test.mjs scripts/visual-review.test.mjs && npm run qa:demo && npm run qa:matrix-extended && npm run qa:google-slides-matrix",
+    "test": "npm run check:agents && npm run test:quality && node --test --test-concurrency=2 scripts/export-regression.test.mjs scripts/qa-google-slides-png.test.mjs scripts/pptx-text-audit.test.mjs scripts/generated-text.test.mjs scripts/table-ownership.test.mjs scripts/table-duplicates.test.mjs scripts/browser-options.test.mjs scripts/pptx-density.test.mjs scripts/table-rich-text.test.mjs scripts/visual-review.test.mjs && npm run qa:demo && npm run qa:matrix-extended && npm run qa:google-slides-matrix && npm run test:studio",
     "test:quality": "node --test --test-concurrency=2 skills/create-editable-presentations/scripts/korean-slide-copy.test.mjs skills/create-editable-presentations/scripts/qa-korean-copy.test.mjs scripts/brief-validation.test.mjs scripts/brief-numbers.test.mjs scripts/brief-evidence.test.mjs scripts/brief-repair.test.mjs scripts/repair-openai.test.mjs scripts/brief-render.test.mjs scripts/strict-quality.test.mjs",
     "export": "node scripts/export-html-editable-deck.mjs",
     "qa:copy": "node skills/create-editable-presentations/scripts/qa-korean-copy.mjs",
@@ -39,7 +39,11 @@
     "export:table-native": "node scripts/export-html-editable-deck.mjs examples/table-mode-demo.html dist-table-native --mode=hybrid --table-mode=native --theme=light",
     "export:table-boxy": "node scripts/export-html-editable-deck.mjs examples/table-mode-demo.html dist-table-boxy --mode=hybrid --table-mode=boxy --theme=light",
     "export:image": "node scripts/export-html-editable-deck.mjs examples/korean-hybrid-demo.html dist --mode=image --theme=light",
-    "export:native": "node scripts/export-html-editable-deck.mjs examples/korean-hybrid-demo.html dist --mode=native --theme=light"
+    "export:native": "node scripts/export-html-editable-deck.mjs examples/korean-hybrid-demo.html dist --mode=native --theme=light",
+    "test:studio": "npm --prefix skills/create-editable-presentations test && python3 skills/create-editable-presentations/scripts/test_qa_design.py",
+    "pptx": "node skills/create-editable-presentations/scripts/create-presentation.mjs",
+    "pptx:models": "node skills/create-editable-presentations/scripts/internal-llm.mjs",
+    "pptx:offline": "node skills/create-editable-presentations/scripts/prepare-offline.mjs"
   },
   "dependencies": {
     "jszip": "^3.10.1",

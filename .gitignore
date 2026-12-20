@@ -1,4 +1,10 @@
 node_modules/
+__pycache__/
+*.pyc
+/private-runs/
+/private-kit/
+/skills/create-editable-presentations/private-runs/
+/skills/create-editable-presentations/private-kit/
 dist/
 dist-*/
 style-benchmark/

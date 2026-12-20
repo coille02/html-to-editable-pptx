@@ -8,10 +8,10 @@ import { repairField } from './brief-repair.mjs';
 import { launchChromium } from './browser-options.mjs';
 import { compareRows, reviewBrief, validateBrief } from './brief-validation.mjs';
 
-const escape = (s) => s.trim().replace(/\s+/g, ' ').replaceAll('&', '&amp;')
+const escape = (s) => s.trim().replace(/\r\n?/g, '\n').replace(/[^\S\n]+/g, ' ').replace(/\n+/g, '\n').replaceAll('&', '&amp;')
   .replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
-function renderSlide(slide, index, brief) {
+function renderSlide(slide, index, brief, design, renderer) {
   const { kind, items } = slide;
   const prefix = `s${index + 1}-`;
   const attrs = (id, type = 'text') => `data-deck-id="${prefix}${id}" data-deck-native="${type}" data-deck-editability="${type === 'shape' ? 'preferred' : 'required'}"`;
@@ -19,10 +19,15 @@ function renderSlide(slide, index, brief) {
     `<${tag} class="${cls}" ${attrs(id)} data-pptx-margin-pt="0" data-limit="${lines}">${escape(content)}</${tag}>`;
   const shape = (id, cls = 'rule', hint = '') => `<div class="${cls}" ${attrs(id, 'shape')}${hint}></div>`;
   const lead = kind === 'lead';
-  const closing = kind === 'actions' && index === brief.slides.length - 1 && items.length <= 3;
+  const decision = kind === 'actions' && index === brief.slides.length - 1;
+  const closing = decision && items.length <= 3;
   const title = text('title', 'title', slide.title, closing ? 5 : lead ? 3 : 2, 'h1');
   const source = slide.source ?? brief.source;
   const folio = String(index + 1).padStart(2, '0') + ' / ' + String(brief.slides.length).padStart(2, '0');
+  if (renderer) {
+    const markup = renderer(slide, index, brief, { text, shape, attrs, escape, source, folio, compareRows, design });
+    if (markup) return markup;
+  }
   let body;
   if (lead) {
     body = `<div>${title}${text('body', 'body', slide.body, 4)}</div>
@@ -40,6 +45,13 @@ function renderSlide(slide, index, brief) {
       <colgroup>${widths.map((w) => `<col style="width:${w}%">`).join('')}</colgroup>
       <thead>${row(rows[0], 'th')}</thead>
       <tbody>${rows.slice(1).map((cells) => row(cells, 'td')).join('\n')}</tbody></table>`;
+  } else if (kind === 'architecture') {
+    const nodes = items.map(([topic, detail], i) => {
+      const key = `item-${i + 1}`;
+      return `<div class="node">${text(key + '-topic', 'topic', topic, 1)}${text(key + '-detail', 'detail', detail, 2)}</div>`;
+    });
+    const links = ['inlet', 'fork', 'upper', 'lower'].map(id => shape(id, id, ' data-pptx-shape="line"'));
+    body = nodes.join('\n') + `<div class="links">${links.join('')}</div>`;
   } else {
     body = items.map(([a, b, c], i) => {
       const key = `item-${i + 1}`;
@@ -54,7 +66,7 @@ function renderSlide(slide, index, brief) {
     }).join('\n');
   }
   return `<section class="slide ${kind}${closing ? ' closing' : ''}" data-pptx-slide data-size="${items?.length ?? 0}" aria-label="${escape(slide.title)}">
-    <header>${text('label', 'label', slide.label, 1)}${lead ? '' : title}</header>
+    ${decision && design !== 'classic' ? shape('decision-fill', 'decision-fill') + '\n    ' : ''}<header>${text('label', 'label', slide.label, 1)}${lead ? '' : title}</header>
     ${lead ? shape('lead-rule', 'rule lead-rule') : ''}
     <main style="--n:${items?.length ?? 1}">${body}</main>
     ${lead ? '' : shape('note-mark', 'note-mark') + '<div class="note">' + text('note', '', slide.note, 2) + '</div>'}
@@ -131,8 +143,13 @@ async function freezeLines() {
           field = `items[${item[1] - 1}][${cells.indexOf(el)}]`;
         }
       }
-      problems.push({ message: `${id}: ${reason}`, field: `slide ${i + 1}.${field}` });
+      problems.push({ index: i, message: `${id}: ${reason}`, field: `slide ${i + 1}.${field}` });
     };
+    for (const el of slide.querySelectorAll('.vz-num,.vz-amount')) {
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      const min = el.classList.contains('vz-num') ? 56 : 26;
+      while (size > min && overflows(el)) el.style.fontSize = (size -= 2) + 'px';
+    }
     const values = [...slide.querySelectorAll('.value')];
     if (values.length) {
       const lead = slide.classList.contains('lead');
@@ -149,11 +166,22 @@ async function freezeLines() {
       if (freezeText(el)) {
         report(el, `shorten "${el.innerText.slice(0, 60)}" to fit ${el.dataset.limit} line(s).`);
       }
+      if (document.documentElement.dataset.design) {
+        // Preserve browser line breaks. Never round native type up past its box.
+        const pt = parseFloat(getComputedStyle(el).fontSize) * 0.75;
+        const nativePt = Math.floor(pt * 2) / 2;
+        if (nativePt !== pt) {
+          for (const line of el.children) line.dataset.pptxFontScale = String(nativePt / pt);
+        }
+      }
     }
     const main = slide.querySelector('main').getBoundingClientRect();
     for (const el of slide.querySelectorAll('main [data-limit], main table')) {
       const box = el.getBoundingClientRect();
-      if (box.top < main.top - 1 || box.bottom > main.bottom + 1) {
+      const unit = el.closest('.ad-reading-rail .ad-unit')?.getBoundingClientRect();
+      if (unit && (box.top < unit.top + 7 || box.bottom > unit.bottom - 7)) {
+        report(el, 'copy too close to a dividing line. Use a wider layout or shorten the item.');
+      } else if (box.top < main.top - 1 || box.bottom > main.bottom + 1) {
         report(el, 'content exceeds its region. Shorten the copy or reorganize this slide.');
       }
     }
@@ -174,17 +202,47 @@ async function freezeLines() {
   return problems;
 }
 
-export async function buildBrief(brief, { sourceText, expectedSlides } = {}) {
+export async function buildBrief(brief, { sourceText, expectedSlides, design = 'classic' } = {}) {
+  if (!['classic', 'kakaopay', 'kakaopay-yellow', 'training', 'adaptive'].includes(design)) {
+    throw new Error('Choose --design=adaptive, --design=kakaopay, --design=kakaopay-yellow, --design=training or --design=classic.');
+  }
   validateBrief(brief, { sourceText, expectedSlides });
-  const css = await readFile(new URL('./brief.css', import.meta.url), 'utf8');
-  const markup = `<!doctype html><html lang="${brief.lang}"><head><meta charset="utf-8">
+  let css = await readFile(new URL('./brief.css', import.meta.url), 'utf8');
+  if (design !== 'training' && brief.slides.some(s => s.kind === 'architecture')) {
+    css += await readFile(new URL('./architecture.css', import.meta.url), 'utf8');
+  }
+  let renderer;
+  if (design === 'adaptive') {
+    renderer = (await import('./adaptive.mjs')).renderAdaptive;
+    for (const sheet of ['evidence-layout', 'training', 'adaptive']) {
+      css += await readFile(new URL('./' + sheet + '.css', import.meta.url), 'utf8');
+    }
+  } else if (design === 'training') {
+    renderer = (await import('./training.mjs')).renderTraining;
+    css += await readFile(new URL('./training.css', import.meta.url), 'utf8');
+  } else if (design !== 'classic') {
+    renderer = (await import('./evidence-layout.mjs')).renderEvidence;
+    css += await readFile(new URL('./evidence-layout.css', import.meta.url), 'utf8');
+  }
+  css += '\n[data-limit]:not(:has([data-pptx-line])) { white-space: pre-line; }';
+  const preset = design === 'classic' ? '' : ` data-design="${design}"`;
+  const choices = brief.slides.map((s, i) => [renderSlide(s, i, brief, design, renderer)].flat());
+  const markup = () => `<!doctype html><html lang="${brief.lang}"${preset}><head><meta charset="utf-8">
 <title>${escape(brief.slides[0].title)}</title><style>${css}</style></head>
-<body>${brief.slides.map((s, i) => renderSlide(s, i, brief)).join('\n')}</body></html>`;
+<body>${choices.map(([html]) => html).join('\n')}</body></html>`;
   const browser = await launchChromium();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-    await page.setContent(markup);
-    const problems = await page.evaluate(freezeLines);
+    // A layout change can free space without changing the evidence. Retry only
+    // affected pages, then report the original schema field if none can fit.
+    let problems;
+    while (true) {
+      await page.setContent(markup());
+      problems = await page.evaluate(freezeLines);
+      const retry = new Set(problems.map(p => p.index).filter(i => choices[i].length > 1));
+      if (!retry.size) break;
+      for (const i of retry) choices[i].shift();
+    }
     if (problems.length) {
       const first = problems.find(problem => !problem.field.endsWith('.table')) ?? problems[0];
       throw Object.assign(new Error(problems.map(p => p.message).join('\n')),
@@ -198,11 +256,11 @@ export async function buildBrief(brief, { sourceText, expectedSlides } = {}) {
 
 export async function runCli(args = process.argv.slice(2)) {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: {
-    source: { type: 'string' }, 'expected-slides': { type: 'string' }, help: { type: 'boolean' },
+    source: { type: 'string' }, 'expected-slides': { type: 'string' }, design: { type: 'string' }, help: { type: 'boolean' },
     'repair-command': { type: 'string' }, 'repaired-brief': { type: 'string' }, 'repair-include-source': { type: 'boolean' },
   } });
   const usage = 'node scripts/build-brief.mjs brief.json deck.html [--source=notes.txt] [--expected-slides=4] ' +
-    '[--repair-command=PATH [--repair-include-source] [--repaired-brief=new.json]]';
+    '[--design=adaptive|kakaopay|kakaopay-yellow|training|classic] [--repair-command=PATH [--repair-include-source] [--repaired-brief=new.json]]';
   if (values.help) return console.log(usage);
   const [input, output] = positionals;
   if (positionals.length !== 2 || !/\.html?$/i.test(output)) throw new Error(usage);
@@ -221,7 +279,7 @@ export async function runCli(args = process.argv.slice(2)) {
   let html;
   for (let attempt = 1; ; attempt++) {
     try {
-      html = await buildBrief(brief, { sourceText, expectedSlides });
+      html = await buildBrief(brief, { sourceText, expectedSlides, design: values.design });
       break;
     } catch (error) {
       if (!command || attempt > 3 || !error.briefField) throw error;

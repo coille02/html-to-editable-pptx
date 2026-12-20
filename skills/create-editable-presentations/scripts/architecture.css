@@ -1,0 +1,15 @@
+.architecture main {
+  grid-template-columns: minmax(0, 4fr) 158px minmax(0, 5fr);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  align-items: center;
+}
+.architecture .node { grid-column: 3; }
+.architecture .node:first-child { grid-area: 1 / 1 / 3 / 2; }
+.architecture .topic { font-size: 32px; color: var(--teal); }
+.architecture .detail { margin-top: 8px; }
+.architecture .links { grid-area: 1 / 2 / 3 / 3; position: relative; height: 100%; margin: 0 28px; }
+.links div { position: absolute; background: var(--teal); }
+.links .inlet, .links .upper, .links .lower { width: 50%; height: 4px; top: calc(50% - 2px); }
+.links .fork { left: calc(50% - 2px); top: calc(25% - 2px); width: 4px; height: calc(50% + 4px); }
+.links .upper, .links .lower { left: 50%; top: calc(25% - 2px); }
+.links .lower { top: calc(75% - 2px); }

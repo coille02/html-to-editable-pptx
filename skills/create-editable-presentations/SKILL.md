@@ -3,7 +3,7 @@ name: create-editable-presentations
 description: Create source-grounded editable presentations from documents, URLs, notes, data, transcripts, reports, existing HTML, or ideas. Use for Korean or English slide writing, visual design, editable PowerPoint, PDF and direct native Google Slides.
 ---
 
-# Editable Presentation Studio
+# Editable Presentation Studio · v5.1
 
 Deliver a presentation the intended reader can use to make a decision or understand an idea. Work from the source through the story, visual design, editable export and verification. Use self-contained HTML/CSS and Chromium as the canonical design. This skill is standalone.
 
@@ -19,6 +19,16 @@ For example, “전환율 현황” leaves the reader to interpret the slide. �
 For new Korean technical presentations, use concise Korean phrases (개조식) throughout titles, body copy, tables, charts and diagrams. Keep conditions and units visible. Use short questions for training when useful. Put detailed explanations in speaker notes. Honor the user's wording and conversion-only requests. See the [technical writing guide](references/korean-technical-copy.md).
 
 ## 2. Choose the authoring path
+
+**New PowerPoint decks.** Compare two appropriate directions using [composition planning](references/composition.md) and [design guidance](references/design-presets.md). For six supported brief types use [the 27 local layouts](references/reference-layouts.md). Start with `--design=reference` and allow automatic selection unless the user specifies another design. For custom artwork or a more complex structure use a trusted, self-contained HTML storyboard. Use the [five full references](assets/README.md), [42-page PDF](assets/Reference-Decks-v5.pdf) and [slide index](assets/pages.md) to find a relevant slide, then examine the corresponding HTML and story. For text-only models pass only the chosen composition guidance with the new source. Never transfer example facts, artwork labels or metadata to a new task.
+
+Run the following from the directory containing this guide. Keep every output folder new.
+
+```sh
+node scripts/create-presentation.mjs brief.json dist-run --source=source.txt --notes=notes.json --design=reference --expected-slides=4
+```
+
+The command exports PowerPoint and runs its mechanical checks. Once the package is built, complete the [source review](references/fact-review.md) and [rendered comparison](references/design-review.md) before handing it off. Review every warning, the final native objects, percentages, denominators, scope, proposal status, and slide notes. Use a separately reviewed `--facts` ledger for critical metrics. Only use `--conversion-only` to reproduce trusted HTML without the original source and disclose that source checks were skipped. For approved model endpoints see [model trials](references/internal-llm.md) and [offline installation](references/offline.md). Keep original drafts and corrected attempts separate.
 
 **For an ordinary executive update, decision memo, comparison or phased plan in Korean or English**, especially with a low-cost model or limited context, start with [guided authoring](references/guided-authoring.md). Write a short JSON brief with the claims and evidence. Use `node scripts/build-brief.mjs` to generate the HTML. The script owns typography, line breaks, stable IDs, native tables, spacing and page numbers. Read only the guided reference and the matching style reference. Keep the source separate from the model's draft.
 

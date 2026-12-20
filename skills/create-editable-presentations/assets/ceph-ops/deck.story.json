@@ -1,0 +1,73 @@
+{
+  "lang": "ko",
+  "audience": "cephadm으로 Ceph Tentacle 클러스터를 운영하는 당직자",
+  "purpose": "경보 수신 시 사용자 영향과 데이터 보호 수준을 구분하고 변경 중단과 교대 인계 기준을 익히는 운영 교육",
+  "direction": "operations",
+  "slides": [
+    {
+      "intent": "opening",
+      "question": "경보가 울리면 무엇부터 볼까?",
+      "reason": "첫 조회 명령을 터미널처럼 크게 제시하고, 증상 시작 시각을 기준으로 접근성과 보호 수준을 나누어 확인하도록 안내"
+    },
+    {
+      "intent": "procedure",
+      "question": "경보 전후에 무엇이 달라졌나?",
+      "layout": "ordered-flow",
+      "reason": "점검 순서에 따라 명령을 세로로 연결하고 같은 행에 관찰할 대상과 지표를 배치"
+    },
+    {
+      "intent": "routing",
+      "question": "MON 과반과 OSD 장애 위치를 어떻게 확인할까?",
+      "evidence": ["branches"],
+      "reason": "누락된 데몬과 호스트를 식별한 뒤 MON과 OSD로 경로를 분리하고 down과 in이 공존하는 예외를 OSD 쪽에 명시"
+    },
+    {
+      "intent": "diagnosis",
+      "question": "PG 상태별로 요청 처리와 보호 수준은 어떻게 다른가?",
+      "evidence": ["exact-values"],
+      "comparisonGroup": "status-checks",
+      "reason": "상태, 영향, 다음 점검을 한 행에서 비교하고 요청을 처리하지 못하는 PG를 찾는 명령을 표와 연결"
+    },
+    {
+      "intent": "diagnosis",
+      "question": "어떤 용량 경고에서 쓰기가 막힐 수 있나?",
+      "evidence": ["exact-values"],
+      "comparisonGroup": "status-checks",
+      "reason": "직전 장과 같은 조회표로 경고별 영향과 점검 대상을 짝지으며 전체에서 개별 OSD로 좁혀 가는 명령을 표 위에 배치"
+    },
+    {
+      "intent": "boundary",
+      "question": "복구 중 언제 추가 변경을 중단해야 하나?",
+      "reason": "데이터 이동 정체와 요청 지연 증가가 같은 시간대에 겹쳐야 하는 조건을 강조하고 복구와 백필의 관찰 대상을 구분"
+    },
+    {
+      "intent": "comparison",
+      "question": "호스트 일시 정지와 퇴역 전후에 무엇을 확인할까?",
+      "evidence": ["exact-values"],
+      "reason": "작업별로 실행 전후의 상태를 표에 나란히 두고 퇴역 전후 공통으로 사용할 조회 명령을 한 번만 표기"
+    },
+    {
+      "intent": "boundary",
+      "question": "다음 호스트 작업을 계속해도 될까?",
+      "layout": "decision-tree",
+      "reason": "중단 조건부터 먼저 읽도록 배치하고 대기와 진행 검토의 조건을 구별한 뒤 왼쪽의 전후 조회 명령으로 확인"
+    },
+    {
+      "intent": "case",
+      "question": "RGW에서 어느 요청만 느려졌나?",
+      "layout": "evidence-pair",
+      "reason": "한 버킷의 목록 조회와 대용량 업로드를 가상 사례로 대비하고 각각 평소와 같은 요청과 의심할 경로를 표시"
+    },
+    {
+      "intent": "investigation",
+      "question": "RGW 지연 가설을 어떤 증거로 검증할까?",
+      "layout": "checklist",
+      "reason": "공통 데몬 점검부터 증상별 확인까지 명령과 관측 항목을 묶어 버킷 통계와 요청 집중도 지표의 용도를 구분"
+    },
+    {
+      "intent": "handoff",
+      "question": "다음 당직자에게 무엇을 남길까?",
+      "reason": "실제 인계 순서대로 관측 기록, 변경 이력, 남은 가설과 중단 조건을 정리하고 쿼럼 안정 뒤 재확인할 항목을 분리"
+    }
+  ]
+}

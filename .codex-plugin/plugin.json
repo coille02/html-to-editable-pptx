@@ -1,7 +1,7 @@
 {
   "name": "create-editable-presentations",
   "description": "Analyze sources or ideas, design storylines, author canonical fixed-size HTML/CSS presentations, and deliver faithful editable PowerPoint or directly created native Google Slides with target-specific QA.",
-  "version": "0.2.0",
+  "version": "0.5.1",
   "author": {
     "name": "coille02"
   },

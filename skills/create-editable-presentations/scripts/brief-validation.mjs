@@ -4,12 +4,14 @@ const fields = {
   lead: ['body', 'value', 'caption'],
   metrics: ['note', 'items'],
   steps: ['note', 'items'],
+  architecture: ['note', 'items'],
   actions: ['note', 'items'],
   table: ['note', 'rows'],
 };
 const limits = {
   metrics: [2, 3, 3], // min rows, max rows, columns
   steps: [3, 3, 3],
+  architecture: [3, 3, 2],
   actions: [2, 4, 2],
   table: [3, 6], // first row determines the column count
 };
@@ -460,6 +462,18 @@ export function validateBrief(brief, { sourceText, expectedSlides } = {}) {
       allowed.get(token.key).push(token);
     }
   }
+  // A single reporting year may scope an adjacent bare month (2026년 10월과 11월).
+  if (allowed) {
+    const years = new Set(Array.from(sourceText.matchAll(/(?<!\d)(\d{4})\s*년/g), m=>m[1]));
+    const [year] = years;
+    if (years.size===1 && !/(?:작년|지난해|내년|다음\s*해|전년|익년)/.test(sourceText)) {
+      for (let m=1;m<=12;m++) {
+        const key = 'month:' + year + '/' + m + '~';
+        if (allowed.has(key) && !allowed.has(m+'월')) allowed.set(m+'월', allowed.get(key));
+        if (allowed.has(m+'월') && !allowed.has(key)) allowed.set(key,allowed.get(m+'월'));
+      }
+    }
+  }
   const checkEvidence = sourceText && evidenceCheck(sourceText, numbers);
   const evidence = allowed && { allowed, nextQuarter: reportingQuarters(allowed, sourceText),
     shortened: shortenedTargets(brief, sourceText) };
@@ -467,7 +481,7 @@ export function validateBrief(brief, { sourceText, expectedSlides } = {}) {
   for (const [i, slide] of brief.slides.entries()) {
     const path = `slide ${i + 1}`;
     if (typeof slide?.kind !== 'string' || !Object.hasOwn(fields, slide.kind)) {
-      fail(path + '.kind', 'choose lead, metrics, steps, actions or table.');
+      fail(path + '.kind', 'choose lead, metrics, steps, architecture, actions or table.');
     }
     const keys = ['label', 'title', ...fields[slide.kind]];
     checkKeys(slide, path, ['kind', ...keys], slide.kind === 'table' ? ['source', 'compare'] : ['source']);

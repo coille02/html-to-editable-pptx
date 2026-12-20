@@ -1,0 +1,15 @@
+{
+  "name": "create-editable-presentations",
+  "version": "0.5.1",
+  "type": "module",
+  "license": "MIT",
+  "dependencies": {
+    "jszip": "^3.10.1",
+    "playwright": ">=1.40.0",
+    "pptxgenjs": ">=3.12.0"
+  },
+  "private": true,
+  "scripts": {
+    "test": "node --test --test-concurrency=2 scripts/*.test.mjs"
+  }
+}
