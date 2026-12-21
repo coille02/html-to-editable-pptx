@@ -1,4 +1,14 @@
 interface:
   display_name: "Editable Presentation Studio"
-  short_description: "Create faithful editable PowerPoint and native Google Slides"
-  default_prompt: "Use $create-editable-presentations to analyze my source or idea and plan the story. For ordinary Korean or English business briefs use guided authoring. Check the claims, requested count and rendered slides. Deliver the requested editable PowerPoint or direct native Google Slides with target-specific QA."
+  short_description: Build editable decks with 200 illustrations and three palettes
+  default_prompt: Use $create-editable-presentations to create an editable Korean
+    deck with a topic-appropriate theme and check its rendered slides and notes.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

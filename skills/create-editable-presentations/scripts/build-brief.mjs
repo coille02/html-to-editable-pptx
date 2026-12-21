@@ -80,6 +80,7 @@ function renderSlide(slide, index, brief, design, renderer) {
 async function freezeLines() {
   await document.fonts.ready;
   const problems = [];
+  const adaptive = document.documentElement.dataset.design === 'adaptive';
   function freezeText(el, tolerance = 1) {
     const node = el.firstChild;
     const range = document.createRange();
@@ -145,6 +146,11 @@ async function freezeLines() {
       }
       problems.push({ index: i, message: `${id}: ${reason}`, field: `slide ${i + 1}.${field}` });
     };
+    // In the shared evidence layouts, flex items otherwise expand to the
+    // longest token and can hide overflow from the per-field measurements.
+    for (const el of slide.querySelectorAll('.vz-summary-stack .vz-num, aside .vz-note')) {
+      el.style.minWidth = '0';
+    }
     for (const el of slide.querySelectorAll('.vz-num,.vz-amount')) {
       let size = parseFloat(getComputedStyle(el).fontSize);
       const min = el.classList.contains('vz-num') ? 56 : 26;
@@ -175,6 +181,19 @@ async function freezeLines() {
         }
       }
     }
+    if (adaptive) {
+      // A grid or flex item can grow past the slide without overflowing itself.
+      const bounds = slide.getBoundingClientRect();
+      const range = document.createRange();
+      for (const el of slide.querySelectorAll('[data-limit]')) {
+        range.selectNodeContents(el);
+        const box = range.getBoundingClientRect();
+        if (box.left < bounds.left - 1 || box.right > bounds.right + 1 ||
+            box.top < bounds.top - 1 || box.bottom > bounds.bottom + 1) {
+          report(el, 'text extends beyond the slide. Shorten the copy or choose a wider layout.');
+        }
+      }
+    }
     const main = slide.querySelector('main').getBoundingClientRect();
     for (const el of slide.querySelectorAll('main [data-limit], main table')) {
       const box = el.getBoundingClientRect();
@@ -202,6 +221,8 @@ async function freezeLines() {
   return problems;
 }
 
+// The public JS API defaults to the original fixed grid. The lower-level
+// command selects its historical theme explicitly, as does create-presentation.
 export async function buildBrief(brief, { sourceText, expectedSlides, design = 'classic' } = {}) {
   if (!['classic', 'kakaopay', 'kakaopay-yellow', 'training', 'adaptive'].includes(design)) {
     throw new Error('Choose --design=adaptive, --design=kakaopay, --design=kakaopay-yellow, --design=training or --design=classic.');
@@ -279,7 +300,7 @@ export async function runCli(args = process.argv.slice(2)) {
   let html;
   for (let attempt = 1; ; attempt++) {
     try {
-      html = await buildBrief(brief, { sourceText, expectedSlides, design: values.design });
+      html = await buildBrief(brief, { sourceText, expectedSlides, design: values.design ?? 'kakaopay' });
       break;
     } catch (error) {
       if (!command || attempt > 3 || !error.briefField) throw error;

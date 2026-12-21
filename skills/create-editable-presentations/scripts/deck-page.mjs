@@ -256,3 +256,76 @@ export function splitOption(arg) {
   const separator = arg.indexOf('=');
   return separator < 0 ? [arg.slice(2), 'true'] : [arg.slice(2, separator), arg.slice(separator + 1)];
 }
+
+export const DEFAULT_PPTX_SIZE = { width: 13.333333, height: 7.5 }; // 1280/96 × 720/96
+
+export function scopeSelector(selector, prefix, suffix = '') {
+  return selector
+    .split(',')
+    .map((part) => `${prefix} ${part.trim()}${suffix}`)
+    .join(', ');
+}
+
+export async function addPdfPreviewCss(page, {
+  selector, pptxWidth = DEFAULT_PPTX_SIZE.width, pptxHeight = DEFAULT_PPTX_SIZE.height,
+}) {
+  const scoped = scopeSelector(selector, 'html.pdf-export');
+  await page.addStyleTag({ content: `
+    @page { size: ${pptxWidth}in ${pptxHeight}in; margin: 0; }
+    @media print {
+      html.pdf-export,
+      html.pdf-export body {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: ${pptxWidth}in !important;
+        min-height: ${pptxHeight}in !important;
+        overflow: visible !important;
+        background: var(--bg, #ffffff) !important;
+      }
+      html.pdf-export .viz-menu,
+      html.pdf-export .slide-nav,
+      html.pdf-export .theme-toggle,
+      html.pdf-export .progress-bar,
+      html.pdf-export .keyboard-hint,
+      html.pdf-export [data-export-hide] { display: none !important; }
+      html.pdf-export .slides-container,
+      html.pdf-export body > .reveal,
+      html.pdf-export body > .reveal > .slides {
+        position: static !important;
+        transform: none !important;
+        zoom: 1 !important;
+        width: ${pptxWidth}in !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+      ${scoped} {
+        position: relative !important;
+        inset: auto !important;
+        left: auto !important;
+        top: auto !important;
+        width: ${pptxWidth}in !important;
+        height: ${pptxHeight}in !important;
+        min-height: ${pptxHeight}in !important;
+        max-height: ${pptxHeight}in !important;
+        transform: none !important;
+        zoom: 1 !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+        overflow: hidden !important;
+        break-after: page;
+        page-break-after: always;
+      }
+      ${scopeSelector(selector, 'html.pdf-export', ':last-child')} { break-after: auto; page-break-after: auto; }
+      html.pdf-export * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  ` });
+
+  await page.evaluate(() => document.documentElement.classList.add('pdf-export'));
+  await page.emulateMedia({ media: 'print' });
+}

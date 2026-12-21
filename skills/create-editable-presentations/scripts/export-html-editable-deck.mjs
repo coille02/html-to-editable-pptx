@@ -5,10 +5,12 @@ import { mkdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DEVICE_SCALE_FACTORS, launchChromium, parseDeviceScaleFactor } from './browser-options.mjs';
-import { createLineInspector, prepareDeckPage, readDeckText, splitOption, waitForDeckRender } from './deck-page.mjs';
+import {
+  DEFAULT_PPTX_SIZE, addPdfPreviewCss, createLineInspector, prepareDeckPage,
+  readDeckText, scopeSelector, splitOption, waitForDeckRender,
+} from './deck-page.mjs';
 
 const DEFAULT_VIEWPORT = { width: 1280, height: 720 };
-const DEFAULT_PPTX_SIZE = { width: 13.333333, height: 7.5 }; // 1280/96 × 720/96
 const DEFAULT_SELECTOR = 'section.slide, [data-pptx-slide], body > .reveal > .slides > section';
 const NATIVE_SELECTOR = '[data-deck-native], [data-pptx-native], [data-pptx-native-auto]';
 const HIDE_NATIVE_SELECTOR = '[data-deck-native]:not([data-pptx-bg-keep="true"]):not([data-pptx-raster-fallback="true"]):not([data-deck-native~="raster"]):not([data-deck-native~="ignore"]):not([data-deck-native~="background-only"]), [data-pptx-native]:not([data-pptx-bg-keep="true"]):not([data-pptx-raster-fallback="true"]):not([data-pptx-native~="raster"]):not([data-pptx-native~="ignore"]):not([data-pptx-native~="background-only"]), [data-pptx-native-auto]:not([data-pptx-bg-keep="true"]):not([data-pptx-raster-fallback="true"])';
@@ -28,7 +30,35 @@ function duplicateValues(values) {
   return Array.from(counts.entries()).filter(([, count]) => count > 1).map(([value]) => value);
 }
 
-async function writeCheckedPptx(pptx, pptxPath) {
+// PptxGenJS 4 sets one marker for an entire line. For a single-series
+// line with explicit point colors, add native markers to that same series.
+// Keep the category/value references and its data labels intact.
+async function applyLineMarkers(zip, charts) {
+  let changed = false;
+  for (const [i, spec] of charts.entries()) {
+    const colors = spec.markerColors;
+    if (spec.type !== 'line' || spec.series.length !== 1 || !Array.isArray(colors) ||
+        colors.length !== spec.labels.length || !colors.every(c => typeof c === 'string' && /^[0-9a-f]{6}$/i.test(c))) continue;
+    const file = zip.file('ppt/charts/chart' + (i+1) + '.xml');
+    const xml = await file.async('string');
+    const points = colors.map((color, index) =>
+      '<c:dPt><c:idx val="' + index + '"/><c:marker>' +
+      (color === spec.markerAccent ? '<c:symbol val="diamond"/><c:size val="23"/>' :
+        '<c:symbol val="circle"/><c:size val="12"/>') + '<c:spPr><a:solidFill><a:srgbClr val="' + color +
+      '"/></a:solidFill><a:ln w="25400"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln>' +
+      '</c:spPr></c:marker></c:dPt>').join('');
+    // Order the marker and point overrides before the labels, as CT_LineSer requires.
+    const updated = xml.replace('<c:lineChart><c:varyColors', '<c:lineChart><c:grouping val="standard"/><c:varyColors')
+      .replace(/<c:invertIfNegative val="0"\/>\s*(<c:dLbls>[\s\S]*?<\/c:dLbls>)\s*(<c:marker>[\s\S]*?<\/c:marker>)/,
+        (_, labels, marker) => marker + points + labels);
+    if (!updated.includes(points)) throw Error('Unexpected native line series in ' + file.name);
+    zip.file(file.name, updated);
+    changed = true;
+  }
+  return changed;
+}
+
+async function writeCheckedPptx(pptx, pptxPath, charts) {
   // PptxGenJS 4.0.1 numbers table graphic frames independently from other
   // slide objects, which can duplicate p:cNvPr ids and trigger PowerPoint's
   // repair dialog. Move only colliding table ids above the slide's current
@@ -36,6 +66,7 @@ async function writeCheckedPptx(pptx, pptxPath) {
   // relationship semantics), then enforce uniqueness as an export invariant.
   const source = await pptx.write({ outputType: 'nodebuffer' });
   const zip = await JSZip.loadAsync(source);
+  const styledMarkers = await applyLineMarkers(zip, charts);
   const slidePaths = Object.keys(zip.files).filter((name) => SLIDE_XML_PATH.test(name));
   let repairedTableIds = 0;
   let removedMissingMasterOverrides = 0;
@@ -93,7 +124,7 @@ async function writeCheckedPptx(pptx, pptxPath) {
   }
   if (repairedContentTypes !== originalContentTypes) zip.file('[Content_Types].xml', repairedContentTypes);
 
-  if (!repairedTableIds && !removedMissingMasterOverrides) return writeFile(pptxPath, source);
+  if (!styledMarkers && !repairedTableIds && !removedMissingMasterOverrides) return writeFile(pptxPath, source);
   const repairedPackage = await zip.generateAsync({
     type: 'nodebuffer',
     compression: 'DEFLATE',
@@ -253,13 +284,6 @@ function safeBaseName(filePath) {
     .replace(/^-|-$/g, '') || 'slides';
 }
 
-function scopeSelector(selector, prefix, suffix = '') {
-  return selector
-    .split(',')
-    .map((part) => `${prefix} ${part.trim()}${suffix}`)
-    .join(', ');
-}
-
 async function assertReadable(filePath) {
   try {
     const s = await stat(filePath);
@@ -391,65 +415,7 @@ async function exportPdf(browser, opts, outPdf) {
   await prepareDeckPage(page, opts.theme);
 
   const slideCount = await countSlides(page, opts.selector);
-  const scoped = scopeSelector(opts.selector, 'html.pdf-export');
-  await page.addStyleTag({ content: `
-    @page { size: ${opts.pptxWidth}in ${opts.pptxHeight}in; margin: 0; }
-    @media print {
-      html.pdf-export,
-      html.pdf-export body {
-        margin: 0 !important;
-        padding: 0 !important;
-        width: ${opts.pptxWidth}in !important;
-        min-height: ${opts.pptxHeight}in !important;
-        overflow: visible !important;
-        background: var(--bg, #ffffff) !important;
-      }
-      html.pdf-export .viz-menu,
-      html.pdf-export .slide-nav,
-      html.pdf-export .theme-toggle,
-      html.pdf-export .progress-bar,
-      html.pdf-export .keyboard-hint,
-      html.pdf-export [data-export-hide] { display: none !important; }
-      html.pdf-export .slides-container,
-      html.pdf-export body > .reveal,
-      html.pdf-export body > .reveal > .slides {
-        position: static !important;
-        transform: none !important;
-        zoom: 1 !important;
-        width: ${opts.pptxWidth}in !important;
-        height: auto !important;
-        overflow: visible !important;
-      }
-      ${scoped} {
-        position: relative !important;
-        inset: auto !important;
-        left: auto !important;
-        top: auto !important;
-        width: ${opts.pptxWidth}in !important;
-        height: ${opts.pptxHeight}in !important;
-        min-height: ${opts.pptxHeight}in !important;
-        max-height: ${opts.pptxHeight}in !important;
-        transform: none !important;
-        zoom: 1 !important;
-        opacity: 1 !important;
-        visibility: visible !important;
-        pointer-events: auto !important;
-        overflow: hidden !important;
-        break-after: page;
-        page-break-after: always;
-      }
-      ${scopeSelector(opts.selector, 'html.pdf-export', ':last-child')} { break-after: auto; page-break-after: auto; }
-      html.pdf-export * {
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-        animation: none !important;
-        transition: none !important;
-      }
-    }
-  ` });
-
-  await page.evaluate(() => document.documentElement.classList.add('pdf-export'));
-  await page.emulateMedia({ media: 'print' });
+  await addPdfPreviewCss(page, opts);
   await page.pdf({
     path: outPdf,
     width: `${opts.pptxWidth}in`,
@@ -2071,6 +2037,8 @@ function shapeTypeFor(pptx, entry) {
   const hint = String(entry.shape || entry.role || '').toLowerCase();
   if (hint === 'ellipse' || hint === 'circle') return pptx.ShapeType.ellipse;
   if (hint === 'line') return pptx.ShapeType.line;
+  if (hint === 'diamond') return pptx.ShapeType.diamond;
+  if (hint === 'rightarrow') return pptx.ShapeType.rightArrow;
   if (hint === 'arc') return pptx.ShapeType.arc || pptx.ShapeType.rect;
   if ((entry.style?.radiusIn || 0) > 0.03 && pptx.ShapeType.roundRect) return pptx.ShapeType.roundRect;
   return pptx.ShapeType.rect;
@@ -2572,6 +2540,26 @@ function finalizeManifestObjects(manifest, opts) {
   }
 }
 
+// PptxGenJS 4 on Node emits a broken-image glyph as the SVG preview. Keep
+// the native SVG relationship and fill its paired PNG from the same artwork.
+async function svgPreviews(slide, page) {
+  for (const rel of slide._relsMedia) {
+    if (!rel.isSvgPng || !rel.data?.startsWith('data:image/svg+xml;base64,')) continue;
+    rel.data=await page.evaluate(async src=>{
+      const img=new Image();
+      img.src=src;
+      await img.decode();
+      const canvas=document.createElement('canvas');
+      const scale=Math.min(1,2048/Math.max(img.naturalWidth,img.naturalHeight));
+      canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+      canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+      canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+      return canvas.toDataURL('image/png');
+    },rel.data);
+    rel.isSvgPng=false;
+  }
+}
+
 async function exportPptx(browser, opts, baseName, outPptx, imageDir, manifestPath) {
   const page = await browser.newPage({ viewport: { width: opts.width, height: opts.height }, deviceScaleFactor: opts.deviceScaleFactor });
   await loadPage(page, opts);
@@ -2634,13 +2622,15 @@ async function exportPptx(browser, opts, baseName, outPptx, imageDir, manifestPa
       });
     }
 
+    await svgPreviews(slide,page);
     finalizeManifestObjects(manifest, opts);
     if (manifest.warnings.length) manifest.warnings.forEach((warning) => console.warn(`[slide ${i + 1}] ${warning}`));
 
     slide.addNotes(`Source HTML: ${path.basename(opts.inputHtml)}\nSlide: ${i + 1}\nMode: ${opts.mode}\nCoordinates: Chromium getBoundingClientRect() normalized from CSS px to PPTX inches.`);
   }
 
-  await writeCheckedPptx(pptx, outPptx);
+  const charts = manifests.flatMap(m => m.entries.filter(e => e.type === 'chart' && e.emitted).map(e => e.chart));
+  await writeCheckedPptx(pptx, outPptx, charts);
   if (opts.manifest) {
     await writeFile(manifestPath, JSON.stringify({
       input: opts.inputHtml,

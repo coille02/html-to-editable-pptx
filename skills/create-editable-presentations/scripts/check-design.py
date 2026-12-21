@@ -24,7 +24,30 @@ def comment(value):
     return isinstance(value, str) and value.strip().lower() not in ('', 'ok', 'pending', 'pass', 'todo', '-')
 
 
-def check(folder, candidate, baseline=None, stage=None):
+def check_content(report, review, candidate, stage):
+    if candidate.suffix.lower() != '.pptx':
+        return
+    path = candidate.with_name('facts-report.json')
+    if not report.get('factsSha256'):
+        require(not stage and not path.exists(), 'Source-bound review required before staging.')
+        return
+    raw = path.read_bytes()
+    require(hashlib.sha256(raw).hexdigest()==report['factsSha256'], 'Evidence changed. Repeat the review.')
+    facts = json.loads(raw)
+    require(facts['pptxSha256']==report['candidate']['sha256'] and facts['scope'] in ('source','source-and-ledger') and
+            facts['sourceSha256'] and facts['notesCompared'], 'Check source and notes first.')
+    gate = facts['approval']
+    require(gate['status']=='pending' and gate['blockers']==[], 'Resolve blocking content findings before approval.')
+    content = review['content']
+    issues = facts['warnings'] + facts.get('editorial',[])
+    require(len(content['checks'])==len(issues) and all(
+        row['issue']==issue and comment(row['resolution']) for row,issue in zip(content['checks'],issues)),
+        'Resolve each source and editorial warning.')
+    require(content['verdict']=='accept' and comment(content['rationale']), 'Content decision still pending.')
+    return facts['sourceSha256']
+
+
+def check(folder, candidate, baseline=None, stage=None, source=None):
     # No inferred design approval. Each review is bound to the pair of rendered files.
     report_file = folder/'report.json'
     report = json.loads(report_file.read_text(encoding='utf8'))
@@ -32,6 +55,7 @@ def check(folder, candidate, baseline=None, stage=None):
     require(report['schema'] == 1 and review['reportSha256'] == digest(report_file), 'Review and report do not match.')
     require(not report['errors'], 'Fix render errors first.')
     require(report['candidate']['sha256'] == digest(candidate), 'Candidate changed. Render and review again.')
+    reviewed_source = check_content(report,review,candidate,stage)
     require(bool(baseline) == bool(report['baseline']), 'Provide the exact baseline used to render this comparison.')
     if baseline:
         require(report['baseline']['sha256'] == digest(baseline), 'Baseline changed. Compare against the current reference.')
@@ -59,6 +83,10 @@ def check(folder, candidate, baseline=None, stage=None):
         # A new staging directory protects the current reference and unrelated files.
         data = candidate.read_bytes()
         require(hashlib.sha256(data).hexdigest() == report['candidate']['sha256'], 'Candidate changed during review.')
+        require(source, 'Staging requires --source with the current source file.')
+    if source:
+        require(digest(source) == reviewed_source, 'Source changed. Repeat the source audit and review.')
+    if stage:
         stage.mkdir(exist_ok=False)
         with (stage/baseline.name).open('xb') as f:
             f.write(data)
@@ -70,10 +98,11 @@ def main():
     parser.add_argument('review_dir', type=Path)
     parser.add_argument('candidate', type=Path)
     parser.add_argument('--baseline', type=Path)
+    parser.add_argument('--source', type=Path, help='Current source file, required for staging')
     parser.add_argument('--stage', type=Path, help='New staging folder, for a replacement PPTX only')
     a = parser.parse_args()
     try:
-        n = check(a.review_dir, a.candidate, a.baseline, a.stage)
+        n = check(a.review_dir, a.candidate, a.baseline, a.stage, a.source)
     except (OSError, ValueError, TypeError, KeyError) as exc:
         sys.exit('Design review blocked: ' + str(exc))
     print(f'Visual review recorded for {n} pages. Current reference unchanged.')

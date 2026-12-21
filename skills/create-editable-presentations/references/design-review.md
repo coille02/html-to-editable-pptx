@@ -18,6 +18,8 @@ If LibreOffice is unavailable, inspect a PowerPoint export and run the check on 
 
 ## 3. Inspect every page
 
+Compare at presentation and thumbnail size. A topic should outrank counts of topics and pending statuses. Check adjacent slides for repeated color fields, competing accents and chart contrast. Keep product names intact and leave room between headings and rules. Check each role, period, credit and decision against the source, including the displayed copy and notes in presented.json. Test both the narrow preview and the full-size export.
+
 Read the complete sequence once at thumbnail size, then open each `candidate-*.png` at presentation size. For a revision open each `compare-*.png` with the baseline on the left, candidate on the right. Review each slide against the source, including notes. Seek a separate review with version names hidden for a disputed redesign.
 
 - Can a viewer see the main point and the evidence before the background draws attention? Does each slide serve its own purpose? Keep useful changes in pace across the deck.
@@ -40,4 +42,8 @@ Edit only the draft `review.json` in the review folder. Keep the report, page or
 python3 scripts/check-design.py review new.pptx --baseline=previous.pptx
 ```
 
-For a new deck omit `--baseline`. For an authorized reference replacement, add `--stage=approved` to this command with both PPTX files. Use a fresh folder. The command blocks incomplete reviews, unresolved warnings, render errors and changed files, then copies the reviewed candidate into that folder under the previous filename. It leaves the original intact. Replace the reference only from this approved copy, update its preview from the same rendered pages and verify regeneration from the matching source. A changed input or preview needs a fresh review.
+For a new deck omit `--baseline`. For an authorized reference replacement, provide the current source file with `--source=source.txt --stage=approved` to this command with both PPTX files. Use a fresh folder. The command blocks incomplete reviews, unresolved warnings, render errors and changed files, then copies the reviewed candidate into that folder under the previous filename. It leaves the original intact. Replace the reference only from this approved copy, update its preview from the same rendered pages and verify regeneration from the matching source. A changed input or preview needs a fresh review.
+
+## Evidence signoff
+
+Run the fact check before rendering. Keep facts-report.json beside the deck. A blocking finding requires a corrected rebuild. For a pending draft, review each issue in review.json content.checks and enter its resolution. Set content.verdict to accept with a written rationale only after checking the source. Check slide roles and transitions, then assess visual quality separately. A standalone rendering without evidence is for diagnosis only.

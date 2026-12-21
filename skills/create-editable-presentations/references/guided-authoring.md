@@ -2,7 +2,7 @@
 
 For automatic creation with new material, use `--design=reference` and let the renderer select a layout. See [layout choices](reference-layouts.md) for optional per-slide overrides on that path. Keep model responses to the six standard kinds. Provide the unchanged original for [final evidence checks](fact-review.md), including the native chart data and notes. Keep future goals and actual values separate. Describe each unapproved action as a proposal, including clauses after a comma. Prefer a meaningful short source label to a bare filename.
 
-The main command defaults to adaptive when design is omitted. It ranks candidate layouts, measures line fit and tries a different candidate if copy cannot fit. To reproduce a prior design, provide its explicit preset. For a mixed narrative or custom slide use [composition planning](composition.md).
+The main command defaults to `--design=reference --theme=auto` for JSON. The earlier automatic layout engine is available via `--design=adaptive`. It ranks candidate layouts, measures line fit and tries a different candidate if copy cannot fit. To reproduce a prior design, provide its explicit preset. For a mixed narrative or custom slide use [composition planning](composition.md).
 
 Use this path when a small model can express the story as a brief. It works offline, with the project's existing Node and Playwright dependencies. It produces one editable-export-ready HTML deck. Choose custom HTML for charts, illustrations, complex systems, additional brand templates or other unsupported requests.
 

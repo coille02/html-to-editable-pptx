@@ -67,6 +67,52 @@ def issue(page, code, detail):
     return dict(page=page, code=code, detail=detail)
 
 
+def luminance(rgb):
+    def channel(c):
+        v = c / 255
+        return v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4
+    return sum(weight * channel(c) for weight,c in zip((.2126,.7152,.0722),rgb))
+
+
+def typography(page, pix, spans):
+    # Occupancy is the union of visible span bounds. Exclude headers and footers
+    # from the coarser grid used to compare slide bodies.
+    rect = page.rect
+    grid = fitz.Matrix(160 / rect.width, 90 / rect.height)
+    to_pixels = fitz.Matrix(pix.width / rect.width, pix.height / rect.height)
+    occupied, contrasts = set(), []
+    peak = hidden = 0
+    for s in spans:
+        box = (fitz.Rect(s['bbox']) * page.rotation_matrix) & rect
+        if box.is_empty:
+            continue
+        clip = box * to_pixels
+        share, rgb = pix.color_topusage(clip=clip)
+        # PDF text can be invisible or painted over. A single solid color in
+        # the entire rendered box cannot substantiate contrast or text area.
+        if share >= 1 or s.get('alpha') == 0:
+            hidden += 1
+            continue
+        peak = max(peak, s['size'])
+        cells = (box * grid).irect
+        occupied.update((x,y) for x in range(cells.x0,cells.x1) for y in range(cells.y0,cells.y1))
+        # Estimate the background only when one actual color dominates this region.
+        if share < .55:
+            colors = pix.color_count(colors=True,clip=clip)
+            total = sum(colors.values())
+            if total:
+                share = sum(n for c,n in colors.items() if max(abs(a-b) for a,b in zip(rgb,c)) <= 10) / total
+        if share >= .55 and len(rgb) == 3 and s.get('alpha', 255) == 255:
+            bg = luminance(rgb)
+            fg = luminance(s['color'].to_bytes(3, 'big'))
+            contrasts.append((max(fg,bg)+.05)/(min(fg,bg)+.05))
+    body = {(x//8,y//6) for x,y in occupied if 18 <= y < 81}
+    return dict(textAreaPct=round(100*len(occupied)/(160*90),2),
+                peakTypePct=round(100 * peak / rect.height, 2), hiddenTextSpans=hidden,
+                contrastSamples=len(contrasts), minContrast=round(min(contrasts),2) if contrasts else None,
+                _body=body)
+
+
 def inspect(page, source, out, key, warnings):
     n = page.number + 1
     rect = page.rect
@@ -92,11 +138,106 @@ def inspect(page, source, out, key, warnings):
             warnings.append(issue(n, 'check-rendered-text', f'{key} has {missing} unmatched text run(s), check clipping and extraction order'))
     if any(not (rect + (-2, -2, 2, 2)).contains(fitz.Rect(s['bbox']) * page.rotation_matrix) for s in spans):
         warnings.append(issue(n, 'text-edge', key + ' has text bounds outside the page'))
-    peak = max((s['size'] for s in spans), default=0)
     area = pix.width * pix.height
+    metrics = typography(page,pix,spans)
+    if len(colors) == 1:
+        warnings.append(issue(n,'blank-render',f'{key} renders as one solid color. Check hidden or covered content.'))
+    elif metrics['hiddenTextSpans']:
+        warnings.append(issue(n,'hidden-text',f"{key} has {metrics['hiddenTextSpans']} transparent or uniformly covered text region(s)."))
+    if key == 'candidate' and metrics['minContrast'] is not None and metrics['minContrast'] < 3:
+        warnings.append(issue(n,'low-text-contrast',
+                              f"Estimated contrast {metrics['minContrast']}:1. Inspect foreground and background."))
     return dict(image=image, imageSha256=hashlib.sha256((out/image).read_bytes()).hexdigest(),
                 darkPct=round(100 * dark / area, 2), yellowPct=round(100 * yellow / area, 2),
-                peakTypePct=round(100 * peak / rect.height, 2), aspect=round(rect.width / rect.height, 4))
+                blankRender=len(colors) == 1, aspect=round(rect.width / rect.height, 4), **metrics)
+
+
+def review_storyboard(report, path):
+    slides, warnings = report['slides'], report['warnings']
+    catalog, plan = {}, [{} for slide in slides]
+    if path:
+        try:
+            storyboard = json.loads(path.read_text(encoding='utf-8'))
+            data = storyboard['slides']
+            if not isinstance(data,list) or len(data) != len(slides) or not all(
+                    isinstance(s,dict) and s.get('page',i)==i for i,s in enumerate(data,1)):
+                raise ValueError()
+            plan = data
+            story = storyboard.get('story',{})
+            if isinstance(story,dict) and story:
+                report['story']=story
+                for finding in story['issues']:
+                    warnings.append(issue(finding['page'],finding['code'],finding['detail']))
+        except (OSError,ValueError,KeyError,TypeError):
+            warnings.append(issue(0,'storyboard-unavailable','Verify the storyboard and its page order.'))
+    try:
+        catalog = json.loads(Path(__file__).with_name('design-benchmarks.json').read_text(encoding='utf-8'))['pages']
+        if not isinstance(catalog,dict):
+            catalog = {}
+    except (OSError,ValueError,KeyError,TypeError):
+        if any('referencePage' in s for s in plan):
+            warnings.append(issue(0,'reference-unavailable','No local reference metrics. Compare the deck manually.'))
+    layouts, pairs, last_body, rendered = [], [], set(), {}
+    longest = run = matched = similar = 0
+    previous = None
+    for slide,s in zip(slides,plan):
+        n, candidate = slide['page'], slide['candidate']
+        layout = s.get('layout') if isinstance(s.get('layout'),str) else None
+        # The catalog layout supplies comparison metrics. The rendered
+        # composition determines whether pages actually repeat.
+        actual = s.get('composition') if isinstance(s.get('composition'), str) and s['composition'] else layout
+        if layout:
+            layouts.append(actual)
+        run = run+1 if actual and actual == previous else int(bool(actual))
+        previous = actual
+        longest = max(longest,run)
+        if run == 3:
+            warnings.append(issue(n,'repeated-layout', f'Pages {n-2}–{n} use {actual}. Check intentional continuity.'))
+        body = candidate.pop('_body')
+        if slide['baseline']:
+            slide['baseline'].pop('_body')
+        if len(body) >= 8 and len(body & last_body) >= .8 * len(body | last_body):
+            pairs.append([n-1,n])
+            similar += 1
+            if similar == 2:
+                warnings.append(issue(n,'repeated-body', f'Pages {n-2}–{n} repeat the same text regions.'))
+        else:
+            similar = 0
+        last_body = body
+        # Track exact renders throughout the deck, including alternating pages
+        # and image-only slides. Link successive occurrences in linear space.
+        digest = candidate.get('imageSha256')
+        if digest:
+            group = rendered.setdefault(digest, [])
+            if group:
+                pair = [group[-1], n]
+                if not pairs or pairs[-1] != pair:
+                    pairs.append(pair)
+                warnings.append(issue(n,'duplicate-page',f'The render repeats page {group[0]}. Check the intended sequence.'))
+            group.append(n)
+        slide['reference'] = None
+        ref = s.get('referencePage')
+        if ref is None or not catalog or candidate['blankRender']:
+            continue
+        item = catalog.get(str(ref)) if type(ref) is int else None
+        if not isinstance(item,dict) or layout != item.get('layout') or not all(
+                isinstance(item.get(k),(int,float)) for k in ('textAreaPct','peakTypePct')):
+            warnings.append(issue(n,'reference-mismatch','Verify the catalog page for this layout.'))
+            continue
+        matched += 1
+        slide['reference'] = dict(page=ref,layout=layout,metrics={k:v for k,v in item.items() if k!='layout'})
+        if candidate['peakTypePct'] < .65 * item['peakTypePct']:
+            warnings.append(issue(n,'reference-focus',f'Peak type is under 65% of the relative height on reference page {ref}.'))
+        area, typical = candidate['textAreaPct'], item['textAreaPct']
+        if area > max(typical * 1.8, typical + 12) or area < min(typical * .35, typical - 8):
+            warnings.append(issue(n,'reference-density',f'Text covers {area}% of the page vs {typical}% on reference page {ref}.'))
+        contrast, reference = candidate['minContrast'], item.get('minContrast')
+        if contrast is not None and isinstance(reference,(int,float)) and 3 <= contrast < min(4.5,reference/2):
+            warnings.append(issue(n,'reference-contrast',f'Estimated minimum contrast {contrast}:1 vs {reference}:1 on reference page {ref}.'))
+    report['references'] = dict(availablePages=len(catalog),matchedPages=matched)
+    report['diversity'] = dict(pages=len(slides),plannedPages=len(layouts),distinctLayouts=len(set(layouts)),
+                               duplicatePageGroups=[g for g in rendered.values() if len(g)>1],
+                               longestLayoutRun=longest,similarPagePairs=pairs)
 
 
 def pair(out, n, a, b):
@@ -148,11 +289,23 @@ def prepare(args):
             warns.append(issue(n, 'light-to-dark', 'Check the change in background and reading contrast'))
     if args.charcoal and len(current) >= 3 and all(s['darkPct'] > 80 for s in current):
         warns.append(issue(0, 'all-dark', 'Inspect pacing across the entire charcoal deck'))
+    review_storyboard(report,args.storyboard)
+    facts = args.candidate.with_name('facts-report.json')
+    evidence = None
+    if facts.is_file() and args.candidate.suffix.lower() == '.pptx':
+        raw = facts.read_bytes()
+        evidence = json.loads(raw)
+        if evidence['pptxSha256'] != report['candidate']['sha256']:
+            raise ValueError('Source report belongs to a different PPTX.')
+        report['factsSha256'] = hashlib.sha256(raw).hexdigest()
     (out / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     draft = dict(reportSha256=hashlib.sha256((out/'report.json').read_bytes()).hexdigest(),
                  slides=[dict(page=p['page'], verdict='pending', reason='') for p in report['slides']],
                  warnings=[dict(page=w['page'], code=w['code'], resolution='') for w in warns],
                  verdict='pending', rationale='')
+    if evidence:
+        draft['content'] = dict(verdict='pending', rationale='', checks=[
+            dict(issue=w,resolution='') for w in evidence['warnings']+evidence.get('editorial',[])])
     (out / 'review.json').write_text(json.dumps(draft, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f"{out / 'report.json'} — {len(current)} pages, {len(warns)} warnings, {len(report['errors'])} errors. Visual review pending.")
     return int(bool(report['errors']))
@@ -162,6 +315,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('candidate', type=Path)
     parser.add_argument('--baseline', type=Path)
+    parser.add_argument('--storyboard', type=Path, help='Optional layout and reference-page map for this deck')
     parser.add_argument('--out', type=Path, required=True, help='New directory for PNGs and report.json')
     parser.add_argument('--charcoal', action='store_true', help='Flag loss of yellow emphasis or light/dark pacing for charcoal decks')
     try:

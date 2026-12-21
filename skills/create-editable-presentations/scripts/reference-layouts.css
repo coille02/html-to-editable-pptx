@@ -1,6 +1,6 @@
 * { box-sizing:border-box; margin:0; padding:0; min-width:0 }
 body {
-  --ink:#171c23; --muted:#4d5a69; --rule:#c8cfd5; --sun:#ffdd00; --soft:#fff7c1;
+  --ink:#171c23; --muted:#4d5a69; --rule:#c8cfd5; --sun:#ffdd12; --soft:#fff7c1;
   font:400 25px/1.28 "Noto Sans CJK KR","Noto Sans KR","Malgun Gothic",sans-serif;
   color:var(--ink); background:#dce0e4; word-break:keep-all; font-variant-numeric:tabular-nums;
 }
@@ -24,7 +24,7 @@ footer { bottom:24px; font-size:17px; color:var(--muted); display:flex; gap:25px
 .value { font-size:58px; font-weight:700 }
 .rule { left:0; right:0; height:1px; top:0; background:var(--rule) }
 .fill { inset:0 }
-.index { font-weight:700; color:#007269; font-size:24px }
+.index { font-weight:700; color:#304c72; font-size:24px }
 
 /* Large, unbroken type on the opening page, with a separate focal value. */
 .type-cover, .art-cover { background:var(--sun) }
@@ -40,6 +40,17 @@ footer { bottom:24px; font-size:17px; color:var(--muted); display:flex; gap:25px
 .art-cover .field { inset:0 0 0 748px }
 .art-cover .focus, .art-cover .page-num { color:white }
 .art-cover .value { color:var(--sun) }
+.art-cover.wide .field { inset:370px 0 0 }
+.art-cover.wide main { top:110px; height:520px; grid-template-columns:1fr; grid-template-rows:260px 260px; gap:0 }
+.art-cover.wide .copy, .art-cover.wide .focus {
+  display:grid; grid-template-columns:744px 1fr; gap:48px; align-items:center; text-align:left
+}
+.art-cover.wide h1 { font-size:55px }
+.art-cover.wide .body { margin-top:0; font-size:25px }
+.art-cover.wide .value { font-size:64px }
+.art-cover.wide .caption { margin-top:0; font-size:28px }
+.art-cover.wide footer { color:white }
+.art-cover.wide .source-note { max-width:none }
 .lead.hero-stat .field { inset:0 auto 0 0; width:493px; background:var(--sun) }
 .lead.hero-stat main { grid-template-columns:370px 1fr; gap:120px }
 .lead.hero-stat .copy { grid-column:2; grid-row:1 }
@@ -101,7 +112,7 @@ table.compact { font-size:21px }
 .architecture.decision-tree .root { padding:0 29px }
 .architecture.evidence-pair .root .topic { color:var(--sun) }
 .architecture.evidence-pair .child .topic { font-size:28px }
-.architecture.branch-path .root .topic { color:#00665d }
+.architecture.branch-path .root .topic { color:#304c72 }
 
 /* Matched figures share baselines. A longer ledger allocates an entire row
    to each assumption and carries the qualification beneath the ledger. */
@@ -131,12 +142,12 @@ table.compact { font-size:21px }
 
 /* Operations, checks, decisions and handoff. */
 .steps .item { grid-template-columns:221px 330px 1fr; padding-left:49px }
-.steps .action { color:#00665d; font-size:28px }
+.steps .action { color:#304c72; font-size:28px }
 .ordered-flow .stem, .actions.decision-tree .stem { left:11px; width:3px; top:calc(50% / var(--n)); bottom:calc(50% / var(--n)) }
-.joint { top:calc(50% - 10px); left:2px; width:21px; height:21px; border-radius:50%; background:#007269 }
+.joint { top:calc(50% - 10px); left:2px; width:21px; height:21px; border-radius:50%; background:#304c72 }
 .ordered-flow .rule, .actions.decision-tree .rule { left:46px }
 .actions.decision-tree .item { padding-left:54px; grid-template-columns:270px 1fr }
-.actions.decision-tree .topic { color:#00665d }
+.actions.decision-tree .topic { color:#304c72 }
 .stop-go { background:var(--ink); color:white }
 .stop-go :is(.detail,footer) { color:#dfe6ed }
 .stop-go .label { color:var(--sun) }
@@ -146,7 +157,7 @@ table.compact { font-size:21px }
 .stop-go .item:last-child .detail { color:var(--ink) }
 .stop-go .note-rule { background:#303c49 }
 .actions.field-register .item { grid-template-columns:350px 1fr }
-.actions.field-register .topic { color:#00665d; font-size:26px }
+.actions.field-register .topic { color:#304c72; font-size:26px }
 .checklist .item:first-child .rule { height:3px; background:var(--ink) }
 .checklist .item .topic { font-size:27px }
 .checklist .note-rule { background:var(--sun) }
@@ -166,7 +177,7 @@ table.compact { font-size:21px }
   grid-template-columns:46px 1fr; grid-template-rows:auto auto; align-content:center; gap:9px 12px; padding:0 20px;
 }
 .actions:is(.grouped-register,.readiness-checklist) .detail { grid-column:2; font-size:22px }
-.readiness-checklist .fill { background:#eaf2f2 }
+.readiness-checklist .fill { background:#eaf0f8 }
 .actions.grouped-register .topic { font-size:27px }
 .actions.grouped-register .index { color:var(--ink); font-size:31px }
 .actions.grouped-register .note-rule { background:var(--sun) }
@@ -183,7 +194,7 @@ table.compact { font-size:21px }
 .split .item .detail { grid-column:2; font-size:22px }
 .split .topic { font-size:27px }
 .split.handoff-log .item { grid-template-columns:190px 1fr; grid-template-rows:1fr; gap:19px }
-.split.handoff-log .topic { font-size:24px; color:#00665d }
+.split.handoff-log .topic { font-size:24px; color:#304c72 }
 .split.worked-example .field { background:var(--ink) }
 .worked-example :is(header,aside) { color:white }
 .worked-example .label, .worked-example .note { color:var(--sun) }

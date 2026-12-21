@@ -8,7 +8,9 @@ The HTML/CSS deck and its Chromium render are the canonical visual design. Fidel
 
 This package is standalone. It does not require the Visualize skill.
 
-## v5.1 · Editable PowerPoint
+## v6.3 · Editable PowerPoint
+
+Start with the [Korean v6.3 test guide](docs/quality/PPTX-v6.3-Prompts.ko.md) to run all six tasks or replay stored text responses. The default reference workflow selects a theme, individual page layouts and local illustrations. It checks numbers against their source labels, units, time periods and speaker notes. Review proposed edits in `presented.json` and verify the rendered deck before approval.
 
 Use Node 24, npm 10+, local Chromium, Korean fonts, Python 3 with PyMuPDF and LibreOffice. Set `CHROME_PATH` if necessary. Use the full repository checkout for the following example. Outputs stay in a fresh directory.
 
@@ -20,8 +22,9 @@ npm run pptx -- "$case_dir/brief.json" dist-patch --source="$case_dir/source.txt
 
 Open `dist-patch/deck.hybrid.pptx` and review `facts-report.json`, `storyboard.json` and the rendered pages in `visual-review/`. This example uses a fictional pilot. The [five complete reference decks](skills/create-editable-presentations/assets/README.md) include [42 slides in one PDF](skills/create-editable-presentations/assets/Reference-Decks-v5.pdf), editable PPTX, source HTML, storyboards, notes and previews. Select examples with the [page index](skills/create-editable-presentations/assets/pages.md) and [27 layout choices](skills/create-editable-presentations/references/reference-layouts.md). The separate server-patch exercise is for evaluation. Only use trusted self-contained HTML with the HTML export commands.
 
-- [한국어 모델 시험 프롬프트와 평가 기준](docs/quality/PPTX-v5.1-Prompts.ko.md)
+- [Model benchmark](skills/create-editable-presentations/references/benchmark.md) · [Saved-response replay](skills/create-editable-presentations/references/replay.md)
 - [Examples and local rebuilding](skills/create-editable-presentations/assets/README.md)
+
 For the offline bundle with all five decks, run `npm run pptx:offline -- private-kit --with-references --cache="$(npm config get cache)"` with a populated npm cache. On an approved machine, enter the new kit and run `node scripts/preflight.mjs --install --smoke` before adding any other files. The smaller bundle without that flag contains the renderer but no examples.
 
 - [Offline preparation](skills/create-editable-presentations/references/offline.md) · [Model runner](skills/create-editable-presentations/references/internal-llm.md)

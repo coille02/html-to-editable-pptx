@@ -1,3 +1,5 @@
+import {approvalText} from './claim-checks.mjs';
+
 const sentences = text => text.normalize('NFKC').split(/[!?。;\n]|\.(?!\d)|하지만|\bbut\b/i);
 const splitCommas = text => text.split(/,(?!\d)/).map(s => s.trim()).filter(Boolean);
 const clauses = text => sentences(text).flatMap(splitCommas);
@@ -8,22 +10,26 @@ const target = /목표|\b(?:target(?! group)|goal)\b/i;
 const achieved = /달성했|기록했|도달했|\b(?:reached|achieved|recorded|met)\b/i;
 const observed = /실적|측정|실제|실측|관측|\b(?:actual|observed|measured)\b/i;
 const decisions = [
-  /승인(?:했|됐|합|하고(?!자|\s*싶)|되었|$)|\bapproved\b/i,
+  /(?<!미)승인(?:\s*완료|했|됐|합|하고(?!자|\s*싶)|되었|$)|\bapproved\b/i,
   /확정(?:했|됐|합|하고|되었|$)|\b(?:confirmed|finalized)\b/i,
-  /보류(?:했|됐|합|되었|$)|\b(?:postponed|deferred)\b/i,
+  /(?<!판단\s*)보류(?:했|됐|합|되었|$)|\b(?:postponed|deferred)\b/i,
 ];
 
-function decisionClauses(text, topic = '') {
-  const boundary = /(?<=(?:미정|미확정)(?:이[고며나]|인 반면)|[했됐었았였쳤](?:고|는데|기에|지만|으[니며])|므로|만큼)\s+/;
+function decisionClauses(text, topic = '', scope = '') {
+  const boundary = /(?<=(?:승인|보류|확정)\s*완료)\s*(?:및|·)\s*|(?<=(?:미정|미확정)(?:이[고며나]|인 반면)|[했됐었았였쳤](?:고|는데|기에|지만|으[니며])|므로|만큼)\s+/;
   // In “승인하고, … 보류해 주세요” the polite ending governs both verbs.
-  const requestedApproval = /승인하고(?=,?\s+[^,]*보류(?:하십시오|해\s*(?:주세요|주십시오|주시기 바랍니다))\s*(?:,|$))/g;
+  const requestedApproval = /승인하고(?=,?\s+[^,]*보류(?:할까요?|하자는\s*제안|하십시오|해\s*(?:주세요|주십시오|주시기 바랍니다))\s*(?:,|$))/g;
+  const pendingDeferral = /^\s*보류\s*[;·]\s*승인(?:\s*[·,]\s*[가-힣]+){0,3}\s*미정\s*$/;
+  if (pendingDeferral.test(text)) return [];
   const result = [];
-  for (const [i, sentence] of sentences(text).filter(s => s.trim()).entries()) {
+  for (const [i, sentence] of sentences(approvalText(text)).filter(s => s.trim()).entries()) {
     const deferral = i === 0 && /^보류\s*요청$/.test(topic.trim());
     for (const part of sentence.split(boundary)) {
       const decided = /이미|벌써|어제|부터|의결|결정|확정 사항|에 따라/.test(part);
       for (const clause of splitCommas(decided ? part : part.replace(requestedApproval, ''))) {
         if (unknown.test(clause)) continue;
+        const proposed = /제안|요청|검토|미정/.test(scope) || /(?:^|\s)제안(?:\s+|\s*[:：·])/.test(clause);
+        if (proposed && !decided && /보류$/.test(clause) && !/(?:완료|승인|확정|했|됐)/.test(clause)) continue;
         const request = deferral || /^(?:[-*+]\s+)?보류\s*요청\s*:/.test(clause);
         result.push(request && !decided ? clause.replace(/보류합니다$/, '') : clause);
       }
@@ -105,7 +111,8 @@ export function evidenceCheck(sourceText, numbers) {
           fail(where, 'The source gives this value as a target. Keep it separate from observed results.');
         }
       }
-      for (const value of decisionClauses(text, slide.kind === 'actions' ? topic : '')) {
+      const scope = [slide.label, topic, header].join(' ');
+      for (const value of decisionClauses(text, slide.kind === 'actions' ? topic : '', scope)) {
         const claim = (topic + ' ' + value).trim();
         for (const action of decisions) {
           if (!action.test(value)) continue;

@@ -43,6 +43,19 @@ async function mock(t, respond) {
   return {cwd, requests, cli, run, report};
 }
 
+test('theme is a local rendering choice and is never sent in the model input',async t=>{
+  const {cli,run,requests,report}=await mock(t,res=>res.end(answer('not json')));
+  assert.equal((await run('--theme=__proto__')).code,2);
+  assert.equal((await run('--theme=paper','--design=adaptive')).code,2);
+  assert.equal((await cli('--theme=paper','--list-models')).code,2);
+  assert.equal(requests.length,0);
+  assert.equal((await run('--theme=paper','--repairs=0')).code,1);
+  assert.equal(requests.length,1);
+  assert.deepEqual(JSON.parse(requests[0].body.messages[1].content),
+    {lang:'ko',expectedSlides:1,design:'reference',source});
+  assert.equal((await report()).options.theme,'paper');
+});
+
 test('local mock: list, reject unsupported value, repair on same model and build real editable deck', async t => {
   const {cli,run,report,requests,cwd} = await mock(t,(res,n) => {
     if (n === 1) return res.end(JSON.stringify({data:[{id:'tiny'}]}));
@@ -78,7 +91,9 @@ test('local mock: list, reject unsupported value, repair on same model and build
 
 test('bounded repairs and fresh context for each model/trial, optional raw, facts stay local', async t => {
   const {run,report,requests,cwd} = await mock(t,res => res.end(answer('not json')));
-  await writeFile(join(cwd,'facts.json'),'{"localOnly":"private ledger"}');
+  await writeFile(join(cwd,'facts.json'),JSON.stringify({version:1,metrics:[
+    {name:'시범 운영',unit:'일',quote:'30일 시범 운영 제안',values:{'*':30}}
+  ],forbiddenPhrases:['private ledger']}));
   const result = await run('--model=small','--trials=2','--repairs=1','--keep-raw','--facts=facts.json');
   assert.equal(result.code,1);
   const data = await report();
@@ -108,7 +123,9 @@ test('redirects, key echoes and server failures do not trigger repairs or leak e
 });
 
 test('timeout and malformed arguments stop safely', async t => {
-  const {cli,run,requests,report} = await mock(t,() => {});
+  const {cli,run,requests,report,cwd} = await mock(t,() => {});
+  await writeFile(join(cwd,'bad-facts.json'),'{}');
+  assert.equal((await run('--facts=bad-facts.json')).code,2);
   assert.equal((await cli('source.txt','bad','--expected-slides=1')).code,2);
   assert.equal((await run('--repairs=3')).code,2);
   assert.equal((await run('--timeout-ms=250')).code,1);
@@ -163,4 +180,82 @@ test('default reference path repairs an incorrect speaker note after native PPTX
   assert.equal(audit.notesCompared,true);
   assert.ok(audit.unitsChecked>0);
   assert.equal(audit.humanReview,'pending');
+});
+
+test('text-only profiles select exact live IDs; transient calls never spend a content repair', async t => {
+  const {cli, requests, report, cwd} = await mock(t, (res, n) => {
+    if (n===1) return res.end(JSON.stringify({data:[{id:'text-only'}, {id:'other'}]}));
+    if (n===2) return res.writeHead(503).end('retry');
+    if (n===3) return res.end(answer('{"slides":[]}'));
+    if (n===4) return res.writeHead(429).end('throttled');
+    res.end(answer(JSON.stringify({slides:[{
+      kind:'lead', title:'시범 운영 제안',value:'30일',caption:'제안 기간',
+      body:'확대 여부 미정',talk:'내부 트래픽에 한정한 제안입니다.'
+    }]})));
+  });
+  await writeFile(join(cwd,'models.json'), JSON.stringify([{id:'text-only',input:'text'},{id:'old',input:'text'}]));
+  const result=await cli('source.txt','results','--models-file=models.json','--network-retries=1','--expected-slides=1','--theme=paper');
+  const data=await report();
+  assert.equal(result.code,1); // The missing ID stays visible even if all selected runs succeed.
+  assert.deepEqual(data.options.missingModels,['old']);
+  assert.equal(data.completedRuns,1);
+  assert.equal(data.finalPass,1,JSON.stringify(data));
+  assert.equal(data.byModel[0].calls,4);
+  assert.equal(data.byModel[0].networkRetries,2);
+  assert.equal(data.byModel[0].repairs,1);
+  assert.equal(requests.length,5);
+  assert.deepEqual(requests[1].body,requests[2].body);
+  assert.deepEqual(requests[3].body,requests[4].body);
+  assert.ok(requests.slice(1).every(({body})=>body.model==='text-only' &&
+    body.messages.every(m=>typeof m.content==='string')));
+  assert.match(requests[1].body.messages[0].content, /rows\[0\]/);
+  assert.equal(data.runs[0].attempts[0].category,'schema');
+  assert.equal(data.runs[0].attempts[1].build,'passed');
+  const plan=join(cwd,'results',data.runs[0].attempts[1].directory,'out','storyboard.json');
+  assert.equal(JSON.parse(await readFile(plan)).design.theme,'paper');
+});
+
+test('invalid modalities, missing models and authentication errors never trigger fallback', async t=>{
+  const {cli,requests,run,cwd,report} = await mock(t,(res)=>res.writeHead(401).end('no'));
+  await writeFile(join(cwd,'bad.json'), JSON.stringify([{id:'text-only',input:'video'}]));
+  assert.equal((await cli('source.txt','results','--models-file=bad.json','--expected-slides=1')).code,2);
+  assert.equal(requests.length,0);
+  assert.equal((await run('--network-retries=2','--format=legacy')).code,1);
+  assert.equal(requests.length,1);
+  assert.equal((await report()).byModel[0].calls,1);
+  assert.match(requests[0].body.messages[0].content,/source name/);
+});
+
+test('bounded transport failure is one unsuccessful generation, with no content repair',async t=>{
+  const {run,requests,report} = await mock(t,res=>res.writeHead(502).end('unavailable'));
+  assert.equal((await run('--network-retries=1','--repairs=2')).code,1);
+  const data=await report();
+  assert.equal(requests.length,2);
+  assert.equal(data.byModel[0].repairs,0);
+  assert.equal(data.byModel[0].networkRetries,1);
+  assert.equal(data.runs[0].attempts.length,1);
+  assert.equal(data.runs[0].attempts[0].httpStatus,502);
+});
+
+test('check model IDs, escaped key echoes, and empty tool lists before storing drafts or repairing', async t => {
+  const cases = [
+    ['other','stop','{}'],
+    ['tiny','stop',JSON.stringify({slides:[],debug:secret}).replaceAll('-', '\\u002d')],
+    ['tiny','length',null],
+    ['tiny','stop','{}'],
+    ['tiny','length',JSON.stringify({[secret]:'value'}).replaceAll('-', '\\u002d')],
+  ];
+  const {run,report,requests,cwd} = await mock(t,(res,n) => {
+    const [model, finish_reason, content] = cases[n-1];
+    res.end(JSON.stringify({model,choices:[{finish_reason,message:{content,tool_calls:[]}}]}));
+  });
+  assert.equal((await run('--trials=5','--keep-raw','--repairs=0')).code,1);
+  const data = await report();
+  assert.deepEqual(data.runs.map(r => r.firstCategory),
+    ['model_mismatch','credential_echo','truncated','schema','credential_echo']);
+  assert.equal(data.runs[0].attempts[0].modelVerified,false);
+  assert.equal(data.runs[2].attempts[0].modelVerified,true);
+  assert.equal(requests.length, 5);
+  for (const i of [0,1,4])
+    assert.deepEqual(await readdir(join(cwd,'results',data.runs[i].attempts[0].directory)),['attempt.json']);
 });

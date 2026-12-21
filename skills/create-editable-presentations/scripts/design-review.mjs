@@ -19,6 +19,8 @@ export function prepareDesignReview(pptx, {baseline, charcoal = false, optionalT
   let out = resolve(parent, 'visual-review');
   for (let n=2; existsSync(out); n++) out = resolve(parent, 'visual-review-' + n);
   const args = [check, resolve(pptx), '--out', out];
+  const storyboard = resolve(parent, 'storyboard.json');
+  if (existsSync(storyboard)) args.push('--storyboard', storyboard);
   if (baseline) args.push('--baseline', resolve(baseline));
   if (charcoal) args.push('--charcoal');
   execFileSync(python, args, {stdio:'inherit'});

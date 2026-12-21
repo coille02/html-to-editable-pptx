@@ -126,13 +126,69 @@ def cached(series, field, col, cells):
     return values
 
 
+def display_format(chart, series):
+    """Only trust the exporter's explicit, matching labels on a bar or line plot and every series."""
+    plots = [p for kind in ("barChart", "lineChart")
+             for p in chart.findall("c:chart/c:plotArea/c:" + kind, NS)]
+    if len(plots) != 1 or len(plots[0].findall("c:ser", NS)) != len(series):
+        return None
+    formats = set()
+    for owner in [plots[0], *plots[0].findall("c:ser", NS)]:
+        groups = owner.findall("c:dLbls", NS)
+        if len(groups) != 1:
+            return None
+        labels = groups[0]
+        shown = labels.findall("c:showVal", NS)
+        fmt = labels.findall("c:numFmt", NS)
+        if (len(shown) != 1 or shown[0].get("val") not in ("1", "true")
+                or len(fmt) != 1 or fmt[0].get("sourceLinked") not in ("0", "false")
+                or any(labels.find(path, NS) is not None for path in (
+                    "c:dLbl", "c:delete", "c:extLst", "c:txPr//a:noFill", "c:txPr//a:alpha"))
+                or any(n.get("val") not in ("0", "false") for n in labels.findall("c:showPercent", NS))):
+            return None
+        formats.add(fmt[0].get("formatCode", ""))
+    return formats.pop() if len(formats) == 1 else None
+
+
+def display_evidence(fmt, cells):
+    # Compare the Excel decimals before conversion to floats. A % label
+    # shifts the decimal point two places, a quoted unit does not.
+    sections = (fmt or "").split(";")
+    # Support a negative section with the same scale and precision as the
+    # positive one. Never infer percentage scaling from one branch alone.
+    if len(sections) > 1:
+        sections[1] = re.sub(r'^(?:\[(?:Red|Green|Blue|Black|White|Cyan|Magenta|Yellow)\])?-', '', sections[1], flags=re.I)
+        if len(sections) > 3 or len(set(sections)) != 1:
+            require("%" not in fmt, "Mixed or unsupported percentage label sections")
+            return {}
+    match = re.fullmatch(r'(?:#,##)?0(?:\.([0#]{1,6}))?(?: ?(%)|" ?(ms|s|h|초|분|시간|건|개|대|회|명|원|MB|GB|TB)")?', sections[0])
+    if not match:
+        require("%" not in re.sub(r'"[^"]*"|\\.', "", sections[0]), "Unsupported percentage label format")
+        return {}
+    digits = len(match[1] or "")
+    precision = digits + (2 if match[2] == "%" else 0)
+    result = {}
+    if match[3]:
+        result["unit"] = match[3]
+        if digits:
+            result["decimalPlaces"] = digits
+    for ref, value in cells.items():
+        if isinstance(value, Decimal) and value.normalize().as_tuple().exponent < -precision:
+            result["displayWarning"] = f"{ref} ({value}) is rounded by chart label format {fmt}."
+            break
+    return result
+
+
 def read_chart(deck, filename):
+    """Return presentation evidence plus the same checked workbook for Office edits."""
     part = "ppt/charts/" + filename
     chart = xml(deck, part)
     rid = one(chart, "c:externalData").attrib[RID]
     bookname = target(relationships(deck, part), "package",
                       r"\.\./embeddings/Microsoft_Excel_Worksheet[0-9]+\.xlsx", rid)
-    with ZipFile(BytesIO(deck.read("ppt/embeddings/" + bookname))) as book:
+    path = "ppt/embeddings/" + bookname
+    data = deck.read(path)
+    with ZipFile(BytesIO(data)) as book:
         cells = workbook_cells(book)
     labels, series = [], []
     for i, item in enumerate(chart.findall("c:chart/c:plotArea/*/c:ser", NS)):
@@ -149,10 +205,13 @@ def read_chart(deck, filename):
     require(series, "Expected native chart series")
     require(cells.get("A1") == "" and len(cells) == (len(labels) + 1) * (len(series) + 1),
             "Unexpected XLSX cells outside the chart grid or invalid A1 header")
-    formats = [node.get("formatCode", "") for node in chart.findall(".//c:numFmt", NS)]
+    fmt = display_format(chart, series)
+    formats = [node.get("formatCode", "") for node in chart.findall(".//c:dLbls/c:numFmt", NS)]
     # Quoted and escaped '%' signs are literal suffixes, not a scaling instruction.
-    percent = any("%" in re.sub(r'"[^"]*"|\\.', "", fmt) for fmt in formats)
-    return dict(labels=labels, series=series, percent=percent)
+    percent = any("%" in re.sub(r'"[^"]*"|\\.', "", code) for code in formats)
+    require(not percent or fmt, "Hidden or inconsistent chart percentage labels")
+    result = dict(labels=labels, series=series, percent=percent, **display_evidence(fmt, cells))
+    return result, path, data, cells, fmt
 
 
 def text(body):
@@ -190,7 +249,7 @@ def read_slide(deck, page):
         for chart in shape.findall(".//c:chart", NS):
             filename = target(rels, "chart", r"(?:/ppt|\.\.)/charts/chart[0-9]+\.xml", chart.attrib[RID])
             try:
-                charts.append(read_chart(deck, filename))
+                charts.append(read_chart(deck, filename)[0])
             except (BadZipFile, KeyError, ValueError) as exc:
                 raise ValueError(f"{filename}: {exc}") from exc
     target(rels, "notesSlide", rf"\.\./notesSlides/notesSlide{page}\.xml")

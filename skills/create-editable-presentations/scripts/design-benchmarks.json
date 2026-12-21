@@ -1,0 +1,341 @@
+{
+  "pdfSha256": "9d89005773a4c773d86da44c0101959c3b778ad62e48ca61b0af06e8a7033e6f",
+  "pages": {
+    "1": {
+      "layout": "art-cover",
+      "peakTypePct": 18.34,
+      "textAreaPct": 24.88,
+      "darkPct": 85.71,
+      "yellowPct": 2.87,
+      "minContrast": 11.33
+    },
+    "2": {
+      "layout": "number-table",
+      "peakTypePct": 6.67,
+      "textAreaPct": 22.38,
+      "darkPct": 9.13,
+      "yellowPct": 3.61,
+      "minContrast": 7.82
+    },
+    "3": {
+      "layout": "branch-path",
+      "peakTypePct": 7.22,
+      "textAreaPct": 23.01,
+      "darkPct": 94.88,
+      "yellowPct": 0.63,
+      "minContrast": 10.3
+    },
+    "4": {
+      "layout": "decision-split",
+      "peakTypePct": 14.29,
+      "textAreaPct": 26.45,
+      "darkPct": 3.41,
+      "yellowPct": 31.26,
+      "minContrast": 7.82
+    },
+    "5": {
+      "layout": "type-cover",
+      "peakTypePct": 16.26,
+      "textAreaPct": 29.22,
+      "darkPct": 5.93,
+      "yellowPct": 92.66,
+      "minContrast": 13.08
+    },
+    "6": {
+      "layout": "bar-comparison",
+      "peakTypePct": 6.39,
+      "textAreaPct": 18.41,
+      "darkPct": 2.36,
+      "yellowPct": 9.58,
+      "minContrast": 7.82
+    },
+    "7": {
+      "layout": "hero-stat",
+      "peakTypePct": 12.09,
+      "textAreaPct": 21.51,
+      "darkPct": 2.84,
+      "yellowPct": 36.05,
+      "minContrast": 7.82
+    },
+    "8": {
+      "layout": "decision-split",
+      "peakTypePct": 6.67,
+      "textAreaPct": 23.4,
+      "darkPct": 24.35,
+      "yellowPct": 21.99,
+      "minContrast": 7.82
+    },
+    "9": {
+      "layout": "art-cover",
+      "peakTypePct": 10.13,
+      "textAreaPct": 13.76,
+      "darkPct": 17.1,
+      "yellowPct": 70.82,
+      "minContrast": 7.03
+    },
+    "10": {
+      "layout": "evidence-pair",
+      "peakTypePct": 12.78,
+      "textAreaPct": 34.01,
+      "darkPct": 3.96,
+      "yellowPct": 36.39,
+      "minContrast": 7.82
+    },
+    "11": {
+      "layout": "scope-map",
+      "peakTypePct": 6.67,
+      "textAreaPct": 23.47,
+      "darkPct": 2.38,
+      "yellowPct": 4.83,
+      "minContrast": 7.82
+    },
+    "12": {
+      "layout": "option-matrix",
+      "peakTypePct": 9.04,
+      "textAreaPct": 28.49,
+      "darkPct": 93.31,
+      "yellowPct": 0.6,
+      "minContrast": 10.3
+    },
+    "13": {
+      "layout": "comparison-table",
+      "peakTypePct": 6.26,
+      "textAreaPct": 24.06,
+      "darkPct": 7.28,
+      "yellowPct": 3.39,
+      "minContrast": 7.82
+    },
+    "14": {
+      "layout": "paired-stat",
+      "peakTypePct": 10.0,
+      "textAreaPct": 30.77,
+      "darkPct": 24.27,
+      "yellowPct": 0.17,
+      "minContrast": 7.82
+    },
+    "15": {
+      "layout": "topology-map",
+      "peakTypePct": 6.11,
+      "textAreaPct": 27.94,
+      "darkPct": 8.91,
+      "yellowPct": 3.55,
+      "minContrast": 7.09
+    },
+    "16": {
+      "layout": "cost-breakdown",
+      "peakTypePct": 6.39,
+      "textAreaPct": 26.69,
+      "darkPct": 2.84,
+      "yellowPct": 0.44,
+      "minContrast": 7.82
+    },
+    "17": {
+      "layout": "number-table",
+      "peakTypePct": 6.11,
+      "textAreaPct": 28.93,
+      "darkPct": 8.9,
+      "yellowPct": 1.12,
+      "minContrast": 7.82
+    },
+    "18": {
+      "layout": "cost-comparison",
+      "peakTypePct": 5.98,
+      "textAreaPct": 21.75,
+      "darkPct": 4.33,
+      "yellowPct": 2.81,
+      "minContrast": 7.82
+    },
+    "19": {
+      "layout": "monthly-schedule",
+      "peakTypePct": 6.26,
+      "textAreaPct": 22.03,
+      "darkPct": 8.29,
+      "yellowPct": 1.01,
+      "minContrast": 7.82
+    },
+    "20": {
+      "layout": "decision-split",
+      "peakTypePct": 13.2,
+      "textAreaPct": 27.21,
+      "darkPct": 4.46,
+      "yellowPct": 93.89,
+      "minContrast": 6.47
+    },
+    "21": {
+      "layout": "type-cover",
+      "peakTypePct": 13.33,
+      "textAreaPct": 29.31,
+      "darkPct": 93.17,
+      "yellowPct": 1.54,
+      "minContrast": 10.5
+    },
+    "22": {
+      "layout": "ordered-flow",
+      "peakTypePct": 6.67,
+      "textAreaPct": 22.97,
+      "darkPct": 0.0,
+      "yellowPct": 0.0,
+      "minContrast": 7.06
+    },
+    "23": {
+      "layout": "branch-path",
+      "peakTypePct": 6.67,
+      "textAreaPct": 28.06,
+      "darkPct": 0.0,
+      "yellowPct": 0.0,
+      "minContrast": 7.06
+    },
+    "24": {
+      "layout": "decision-table",
+      "peakTypePct": 6.67,
+      "textAreaPct": 25.6,
+      "darkPct": 7.9,
+      "yellowPct": 0.0,
+      "minContrast": 5.96
+    },
+    "25": {
+      "layout": "decision-table",
+      "peakTypePct": 6.67,
+      "textAreaPct": 23.02,
+      "darkPct": 7.98,
+      "yellowPct": 0.0,
+      "minContrast": 5.96
+    },
+    "26": {
+      "layout": "stop-go",
+      "peakTypePct": 6.94,
+      "textAreaPct": 25.64,
+      "darkPct": 94.15,
+      "yellowPct": 0.51,
+      "minContrast": 10.5
+    },
+    "27": {
+      "layout": "comparison-table",
+      "peakTypePct": 6.67,
+      "textAreaPct": 25.68,
+      "darkPct": 3.16,
+      "yellowPct": 0.0,
+      "minContrast": 6.76
+    },
+    "28": {
+      "layout": "decision-tree",
+      "peakTypePct": 6.67,
+      "textAreaPct": 24.15,
+      "darkPct": 0.0,
+      "yellowPct": 0.0,
+      "minContrast": 6.37
+    },
+    "29": {
+      "layout": "evidence-pair",
+      "peakTypePct": 6.67,
+      "textAreaPct": 23.26,
+      "darkPct": 28.44,
+      "yellowPct": 0.08,
+      "minContrast": 7.06
+    },
+    "30": {
+      "layout": "checklist",
+      "peakTypePct": 6.67,
+      "textAreaPct": 34.33,
+      "darkPct": 22.68,
+      "yellowPct": 0.46,
+      "minContrast": 7.06
+    },
+    "31": {
+      "layout": "handoff-log",
+      "peakTypePct": 6.67,
+      "textAreaPct": 23.03,
+      "darkPct": 0.14,
+      "yellowPct": 33.35,
+      "minContrast": 6.99
+    },
+    "32": {
+      "layout": "art-cover",
+      "peakTypePct": 14.29,
+      "textAreaPct": 16.53,
+      "darkPct": 35.06,
+      "yellowPct": 46.53,
+      "minContrast": 5.96
+    },
+    "33": {
+      "layout": "editorial-index",
+      "peakTypePct": 8.34,
+      "textAreaPct": 30.03,
+      "darkPct": 3.1,
+      "yellowPct": 9.26,
+      "minContrast": 6.91
+    },
+    "34": {
+      "layout": "field-register",
+      "peakTypePct": 6.67,
+      "textAreaPct": 28.25,
+      "darkPct": 5.51,
+      "yellowPct": 0.0,
+      "minContrast": 6.25
+    },
+    "35": {
+      "layout": "branch-path",
+      "peakTypePct": 6.39,
+      "textAreaPct": 27.07,
+      "darkPct": 90.33,
+      "yellowPct": 4.43,
+      "minContrast": 7.73
+    },
+    "36": {
+      "layout": "decision-table",
+      "peakTypePct": 6.39,
+      "textAreaPct": 28.15,
+      "darkPct": 6.92,
+      "yellowPct": 0.0,
+      "minContrast": 5.96
+    },
+    "37": {
+      "layout": "worked-example",
+      "peakTypePct": 6.8,
+      "textAreaPct": 28.5,
+      "darkPct": 40.42,
+      "yellowPct": 0.32,
+      "minContrast": 6.91
+    },
+    "38": {
+      "layout": "bar-comparison",
+      "peakTypePct": 6.39,
+      "textAreaPct": 25.3,
+      "darkPct": 2.26,
+      "yellowPct": 2.32,
+      "minContrast": 6.9
+    },
+    "39": {
+      "layout": "grouped-register",
+      "peakTypePct": 6.11,
+      "textAreaPct": 27.94,
+      "darkPct": 9.54,
+      "yellowPct": 1.27,
+      "minContrast": 6.91
+    },
+    "40": {
+      "layout": "evidence-pair",
+      "peakTypePct": 6.11,
+      "textAreaPct": 34.99,
+      "darkPct": 91.83,
+      "yellowPct": 0.77,
+      "minContrast": 10.05
+    },
+    "41": {
+      "layout": "readiness-checklist",
+      "peakTypePct": 7.78,
+      "textAreaPct": 27.96,
+      "darkPct": 2.16,
+      "yellowPct": 0.0,
+      "minContrast": 6.18
+    },
+    "42": {
+      "layout": "decision-split",
+      "peakTypePct": 8.76,
+      "textAreaPct": 23.76,
+      "darkPct": 4.0,
+      "yellowPct": 94.44,
+      "minContrast": 12.69
+    }
+  }
+}

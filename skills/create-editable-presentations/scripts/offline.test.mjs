@@ -23,7 +23,7 @@ function run(cwd, script, args, status) {
 
 test('release checks distinguish package, lock and catalog versions',()=>{
   const pkg = json('package.json'), lock = json('npm-shrinkwrap.json');
-  assert.deepEqual(release(pkg,lock,5),{version:'0.5.1',catalogVersion:5});
+  assert.deepEqual(release(pkg,lock,5),{version:'0.6.3',catalogVersion:5});
   assert.throws(()=>release(pkg,lock,4));
   assert.throws(()=>release({...pkg,version:'0.5.0'},lock,5));
   lock.packages[''].version = '0.5.0';
@@ -47,7 +47,7 @@ test('private kit preserves runtime code and excludes input files, credentials a
     assert.ok(existsSync(join(kit,'scripts',name)));
   }
   assert.ok(!existsSync(join(kit,'node_modules')));
-  assert.ok(!existsSync(join(kit,'assets')));
+  assert.deepEqual(readdirSync(join(kit,'assets')),['benchmarks.json']);
   run(root,'prepare-offline',[kit],1);
   const extra = join(kit,'unexpected.txt');
   writeFileSync(extra,'unlisted');
@@ -87,4 +87,18 @@ test('the optional offline reference set includes every editable original and re
   writeFileSync(join(dest,'assets/kakaopay/notes.json'),'[]');
   const check=run(dest,'preflight',['--install','--cache='+dest],1);
   assert.match(check.checks.checksums.error,/Changed reference/);
+});
+
+test('reference kits copy pinned topic pictures and reject a modified image before install',t=>{
+  const dest = join(temp(t),'topic-art');
+  run(root,'prepare-offline',[dest,'--with-references'],0);
+  const pins = json('scripts/public-references.json');
+  const art = Object.keys(pins).filter(name=>name.startsWith('assets/art/') && name.endsWith('.jpg'));
+  assert.ok(art.length);
+  assert.deepEqual(readdirSync(join(dest,'assets/art')).sort(),art.map(path=>path.slice('assets/art/'.length)).sort());
+  for (const name of art) assert.equal(digest(readFileSync(join(dest,name))),pins[name]);
+  writeFileSync(join(dest,art[0]),'changed');
+  const check=run(dest,'preflight',['--install','--cache='+dest],1);
+  assert.equal(check.checks.checksums.error,'Changed reference file: ' + art[0]);
+  assert.ok(!existsSync(join(dest,'node_modules')));
 });

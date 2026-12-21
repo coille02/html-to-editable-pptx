@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import JSZip from 'jszip';
 import { readNativeEvidence } from './native-evidence.mjs';
+import { coverage } from './score-runs.mjs';
 
 const asset = name => new URL('../assets/' + name, import.meta.url);
 const { examples } = JSON.parse(await readFile(asset('examples.json')));
@@ -31,6 +32,7 @@ test('read visible text, native cells, chart values and speaker notes from all f
   ]);
   const [seconds, rates] = decks['kakaopay-yellow'][1].charts;
   assert.equal(seconds.percent, false);
+  assert.equal(seconds.unit, '초');
   assert.deepEqual(rates, { labels: ['기존 경로', '새 경로'], series: [{ name: '누락률', values: [0.008, 0.003] }], percent: true });
   const compare = decks['ceph-proposal'].flatMap(s => s.charts)[1];
   assert.deepEqual(compare.series[1], { name: 'Pure Storage', values: [16.4, 2.33, 22.14] });
@@ -53,6 +55,43 @@ async function copyWith(t, part, from, to) {
   await writeFile(path, await zip.generateAsync({ type: 'nodebuffer' }));
   return path;
 }
+
+const chartPart = 'ppt/charts/chart1.xml';
+const format = '0&quot;초&quot;';
+const timed = chart => coverage({required:['42초','17초','42분','42ms','142초'],context:[]},
+  [{texts:[],tables:[],charts:[chart]}]).missing;
+test('count duration values only with their displayed units, without changing percent scaling', async t => {
+  const [seconds, rates] = (await readNativeEvidence(yellow))[1].charts;
+  assert.deepEqual(timed(seconds), ['42분','42ms','142초']);
+  assert.equal(rates.unit, undefined);
+  for (const unit of ['ms','s','h','분','시간']) {
+    const path = await copyWith(t, chartPart, /0&quot;초&quot;/g, '#,##0.0&quot; ' + unit + '&quot;');
+    const [chart] = (await readNativeEvidence(path))[1].charts;
+    assert.equal(chart.unit, unit);
+    assert.equal(timed(chart).includes('42초'), true);
+  }
+});
+
+test('ignore hidden, ambiguous, overridden and unsupported chart label units', async t => {
+  for (const [from, to] of [
+    ['<c:showVal val="1"/>','<c:showVal val="0"/>'],
+    ['<c:showVal val="1"/>',''],
+    ['<c:dLbls>','<c:dLbls><c:delete val="1"/>'],
+    ['<c:dLbls>','<c:dLbls><c:dLbl><c:idx val="0"/><c:numFmt formatCode="0&quot;분&quot;" sourceLinked="0"/></c:dLbl>'],
+    ['<c:dLbls>','<c:dLbls><c:dLbl><c:idx val="0"/><c:showVal val="0"/></c:dLbl>'],
+    ['<c:txPr>','<c:txPr><a:noFill/>'],
+    ['sourceLinked="0"','sourceLinked="1"'],
+    [format,'0&quot;ms&quot;'],
+    [/0&quot;초&quot;/g,'0&quot;days&quot;'],
+    [/0&quot;초&quot;/g,'0&quot;초&quot;;;;'],
+    [/0&quot;초&quot;/g,'0']
+  ]) {
+    const path = await copyWith(t, chartPart, from, to);
+    const [chart] = (await readNativeEvidence(path))[1].charts;
+    assert.equal(chart.unit, undefined, to);
+    assert.ok(timed(chart).includes('42초'));
+  }
+});
 
 for (const [what, part, from, to, reason] of [
   ['numeric value', 'xl/worksheets/sheet1.xml', '<v>42</v>', '<v>41</v>', /Slide 2: .*XLSX cell B2/],
@@ -88,4 +127,49 @@ test('check the original single-level category cache before workbook normalizati
     '<c:multiLvlStrCache><c:ptCount val="2"/><c:lvl>' + points + '</c:lvl></c:multiLvlStrCache></c:multiLvlStrRef></c:cat>';
   const copy = await copyWith(t, 'ppt/charts/chart1.xml', /<c:cat>.*?<\/c:cat>/s, ref);
   assert.deepEqual((await readNativeEvidence(copy))[1].charts[0].labels, ['기존 경로', '새 경로']);
+});
+
+test('percent labels warn about rounding without concealing a raw mismatch', async t => {
+  const {default:PptxGenJS} = await import('pptxgenjs');
+  const {verifyDeck} = await import('./qa-facts.mjs');
+  const dir = await mkdtemp(join(tmpdir(),'native-percent-'));
+  t.after(() => rm(dir,{recursive:true,force:true}));
+  const file = join(dir,'rates.pptx');
+  const sourceText = '기존 경로 누락률 0.8%. 새 경로 누락률 0.34%.';
+  const deck = new PptxGenJS();
+  const slide = deck.addSlide();
+  slide.addChart(deck.ChartType.bar,[{name:'누락률',labels:['기존 경로','새 경로'],values:[0.008,0.0034]}],
+    {x:1,y:1,w:7,h:4,showValue:true,dataLabelFormatCode:'0.0%'});
+  slide.addNotes('Compare the results.\n\nSources\nData source');
+  await deck.writeFile({fileName:file});
+  const report = await verifyDeck(file,{sourceText,notes:[{talk:'Compare the results.',sources:['Data source']}]});
+  assert.equal(report.chartPoints,2);
+  assert.equal(report.approval.status,'pending');
+  assert.match(report.warnings.join(' '),/facts\.chart-display.*B3.*0\.0%/);
+  await assert.rejects(verifyDeck(file,{sourceText:sourceText.replace('0.34%','0.3%')}),/facts\.(binding|metric|value)/);
+  const [_,yellowPage] = await readNativeEvidence(yellow);
+  assert.equal(yellowPage.charts[1].displayWarning,undefined);
+});
+
+test('rounding never drops time units or infers percent from the negative section alone', async t => {
+  const {default:PptxGenJS} = await import('pptxgenjs');
+  const {verifyDeck} = await import('./qa-facts.mjs');
+  const dir = await mkdtemp(join(tmpdir(),'native-format-'));
+  t.after(() => rm(dir,{recursive:true,force:true}));
+  async function check(format, percent = false) {
+    const sourceText = percent ? '서울 0.8%, 부산 0.34%.' : '서울 8.4초, 부산 13초.';
+    const deck = new PptxGenJS(), slide = deck.addSlide();
+    slide.addChart(deck.ChartType.bar,[{name:percent?'누락률':'지연',labels:['서울','부산'],
+        values:percent?[0.008,0.0034]:[8.4,13]}],{x:1,y:1,w:7,h:4,showValue:true,dataLabelFormatCode:format});
+    slide.addNotes('Data.\n\nSources\nTest');
+    const fileName = join(dir,'test.pptx');
+    await deck.writeFile({fileName});
+    return verifyDeck(fileName,{sourceText,notes:[{talk:'Data.',sources:['Test']}]});
+  }
+  const times = await check('0"초"');
+  assert.equal(times.approval.status,'pending');
+  assert.match(times.warnings.join(' '),/chart-display.*B2/);
+  await assert.rejects(check('0"분"'),/facts\.(binding|value|metric)/);
+  assert.match((await check('0.0%;[Red]-0.0%',true)).warnings.join(' '),/chart-display.*B3/);
+  await assert.rejects(check('0.0;[Red]-0.0%',true),/Mixed or unsupported percentage/);
 });

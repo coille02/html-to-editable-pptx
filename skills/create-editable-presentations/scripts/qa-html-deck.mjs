@@ -5,7 +5,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { reviewKoreanSlide } from './korean-slide-copy.mjs';
 import { launchChromium, parseDeviceScaleFactor } from './browser-options.mjs';
-import { createLineInspector, prepareDeckPage, readDeckText, splitOption } from './deck-page.mjs';
+import { addPdfPreviewCss, createLineInspector, prepareDeckPage, readDeckText, splitOption } from './deck-page.mjs';
 
 const DEFAULTS = {
   selector: '[data-pptx-slide]',
@@ -107,76 +107,6 @@ function hasPageRule(html) {
   return /@page\s*\{[\s\S]*?\}/i.test(html);
 }
 
-function scopeSelector(selector, prefix, suffix = '') {
-  return selector
-    .split(',')
-    .map((part) => `${prefix} ${part.trim()}${suffix}`)
-    .join(',\n      ');
-}
-
-async function addPdfPreviewCss(page, opts) {
-  const slideWidthIn = 13.333333;
-  const slideHeightIn = 7.5;
-  const scoped = scopeSelector(opts.selector, 'html.pdf-export');
-  await page.addStyleTag({ content: `
-    @page { size: ${slideWidthIn}in ${slideHeightIn}in; margin: 0; }
-    @media print {
-      html.pdf-export,
-      html.pdf-export body {
-        margin: 0 !important;
-        padding: 0 !important;
-        width: ${slideWidthIn}in !important;
-        min-height: ${slideHeightIn}in !important;
-        overflow: visible !important;
-        background: var(--bg, #ffffff) !important;
-      }
-      html.pdf-export .viz-menu,
-      html.pdf-export .slide-nav,
-      html.pdf-export .theme-toggle,
-      html.pdf-export .progress-bar,
-      html.pdf-export .keyboard-hint,
-      html.pdf-export [data-export-hide] { display: none !important; }
-      html.pdf-export .slides-container,
-      html.pdf-export body > .reveal,
-      html.pdf-export body > .reveal > .slides {
-        position: static !important;
-        transform: none !important;
-        zoom: 1 !important;
-        width: ${slideWidthIn}in !important;
-        height: auto !important;
-        overflow: visible !important;
-      }
-      ${scoped} {
-        position: relative !important;
-        inset: auto !important;
-        left: auto !important;
-        top: auto !important;
-        width: ${slideWidthIn}in !important;
-        height: ${slideHeightIn}in !important;
-        min-height: ${slideHeightIn}in !important;
-        max-height: ${slideHeightIn}in !important;
-        transform: none !important;
-        zoom: 1 !important;
-        opacity: 1 !important;
-        visibility: visible !important;
-        pointer-events: auto !important;
-        overflow: hidden !important;
-        break-after: page;
-        page-break-after: always;
-      }
-      ${scopeSelector(opts.selector, 'html.pdf-export', ':last-child')} { break-after: auto; page-break-after: auto; }
-      html.pdf-export * {
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-        animation: none !important;
-        transition: none !important;
-      }
-    }
-  ` });
-  await page.evaluate(() => document.documentElement.classList.add('pdf-export'));
-  await page.emulateMedia({ media: 'print' });
-}
-
 async function inspectHtml(inputPath, opts) {
   const browser = await launchChromium();
   try {
@@ -189,18 +119,6 @@ async function inspectHtml(inputPath, opts) {
       const elementLabel = (el) => {
         const className = elementClass(el).trim().split(/\s+/).filter(Boolean).slice(0, 2).join('.');
         return className ? `${el.tagName.toLowerCase()}.${className}` : el.tagName.toLowerCase();
-      };
-      const hasVisibleBox = (el) => {
-        const style = getComputedStyle(el);
-        const background = style.backgroundColor && style.backgroundColor !== 'rgba(0, 0, 0, 0)' && style.backgroundColor !== 'transparent';
-        const backgroundImage = style.backgroundImage && style.backgroundImage !== 'none';
-        const border =
-          parseFloat(style.borderTopWidth) > 0 ||
-          parseFloat(style.borderRightWidth) > 0 ||
-          parseFloat(style.borderBottomWidth) > 0 ||
-          parseFloat(style.borderLeftWidth) > 0;
-        const radius = parseFloat(style.borderTopLeftRadius) > 0 || parseFloat(style.borderTopRightRadius) > 0;
-        return background || backgroundImage || border || radius;
       };
       const visibleBoxReasons = (el) => {
         const style = getComputedStyle(el);
@@ -219,6 +137,7 @@ async function inspectHtml(inputPath, opts) {
         if (radius) reasons.push('radius');
         return reasons;
       };
+      const hasVisibleBox = (el) => visibleBoxReasons(el).length > 0;
       const nativeSelector = '[data-deck-native], [data-pptx-native], [data-pptx-native-auto]';
       const semanticSelector = `${nativeSelector}, [data-deck-editability], [data-pptx-editability]`;
       // An inspection is synchronous and read-only. Parse each element once.

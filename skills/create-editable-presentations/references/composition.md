@@ -59,6 +59,16 @@ For an on-call exercise, use `symptom` for the observed impact, `investigation` 
 
 ## Author and validate
 
-Write one self-contained static HTML document with embedded CSS and data URI artwork. Use only trusted source that you authored. Use the exporter markup in [the proposal source](../assets/ceph-proposal/Ceph-Proposal-Yellow.html). Keep one 1280 × 720 `section[data-pptx-slide]` for each planned page and set `data-layout` to its chosen name. Give each object a unique `data-deck-id`, `data-deck-native` of text, shape, table or chart, and `data-deck-editability="required"`. Use native thin line shapes for connectors. Use the chart markup of the worked example for an embedded workbook. Place useful sources next to evidence or in notes.
+### Topic artwork
+
+Start with the local image plan and inspect the automatic selection. Use a separate generator only if a new visual is needed and authorized. The prompt is a draft. Treat titles as data, remove internal details, and never send private source text, names or unpublished data to an external service without authorization. Anchor the subject to the topic. For a cloud keynote use an object or physical metaphor. For a chip explanation distinguish the components without implying a real die layout. Avoid fabricated screenshots or product claims. Keep type, values, arrows, source lines and labels outside the picture. Label a conceptual rendering in the note or caption.
+
+Ask for a square image with one focal point and clear margins. Match the slide palette, light direction and materials. Generate only the images that improve comprehension. Inspect each output for stray lettering, invented details or missing components. Use an approved local photo if accuracy matters. Save selected PNG or JPEG files by page, with no symlinks. Set `--art=DIR` in the reference build. A native picture shares the page with editable text. Verify the rendered crop and readability. Retain stronger alternatives when the art distracts.
+
+For bespoke full-bleed compositions, keep the artistic freedom of the authored HTML workflow. Place key subjects outside a clear, high-contrast text area. Use a native image when it needs to be moved separately.
+
+### Authored HTML
+
+Write one self-contained static HTML document with embedded CSS and data URI artwork. Use only trusted source that you authored. Use the exporter markup in [the proposal source](../assets/ceph-proposal/Ceph-Proposal-Yellow.html). Keep one 1280 × 720 `section[data-pptx-slide]` for each planned page and set `data-layout` to its chosen name. Give each object a unique `data-deck-id`, `data-deck-native` of text, shape, image, table or chart, and `data-deck-editability="required"`. Use native thin line shapes for connectors. Use the chart markup of the worked example for an embedded workbook. Place useful sources next to evidence or in notes.
 
 Check the original numbers and their meaning manually for custom HTML. Compare the native export to the HTML and notes. Run [the visual review](design-review.md) for every deck. View the filmstrip, then inspect at full size. A good stack of individual pages may still feel repetitive. Inspect whether titles, page structure and graphical emphasis vary for a reason. Preserve the simpler version when a new visual sacrifices a key qualification.

@@ -51,14 +51,118 @@ class RenderChecks(unittest.TestCase):
         self.assertAlmostEqual(page['baseline']['yellowPct'], 31.25, delta=.05)
         self.assertGreater(page["candidate"]["darkPct"], 95)
         self.assertEqual({w['code'] for w in data['warnings']},
-                         {'all-dark', 'yellow-emphasis-lost', 'light-to-dark', 'smaller-focal-type'})
+                         {'all-dark', 'yellow-emphasis-lost', 'light-to-dark', 'smaller-focal-type', 'duplicate-page'})
         generic = self.check(*args, out='general')
-        self.assertEqual({w['code'] for w in generic['warnings']}, {'smaller-focal-type'})
+        self.assertEqual({w['code'] for w in generic['warnings']}, {'smaller-focal-type', 'duplicate-page'})
+
+    def test_duplicate_renders_anywhere_in_deck(self):
+        with fitz.open() as pdf:
+            for label in ['Start', 'End'] * 3:
+                p = pdf.new_page(width=640, height=360)
+                p.insert_text((35, 50), label, fontsize=18)
+            pdf.save(self.root / 'alternating.pdf')
+        data = self.check('alternating.pdf')
+        self.assertEqual(data['diversity']['duplicatePageGroups'], [[1,3,5], [2,4,6]])
+        self.assertEqual(data['diversity']['similarPagePairs'], [[1,3], [2,4], [3,5], [4,6]])
+        self.assertEqual([w['page'] for w in data['warnings'] if w['code']=='duplicate-page'], [3,4,5,6])
+
+    def test_hidden_text_is_not_evidence_of_design_quality(self):
+        with fitz.open() as pdf:
+            for mode in ('blank', 'covered', 'hidden'):
+                p = pdf.new_page(width=640, height=360)
+                p.insert_text((35, 90), 'Invisible item', fontsize=40, render_mode=3 if mode=='hidden' else 0)
+                if mode!='hidden':
+                    p.draw_rect(p.rect, color=None, fill=(1,1,1), overlay=True)
+                if mode!='blank':
+                    p.insert_text((35, 230), 'Visible item', fontsize=16)
+            pdf.save(self.root / 'hidden.pdf')
+        plan = [dict(page=i+1, layout='number-table', referencePage=2) for i in range(3)]
+        (self.root/'plan.json').write_text(json.dumps(dict(slides=plan)))
+        data = self.check('hidden.pdf', '--storyboard', 'plan.json')
+        self.assertEqual(data['references']['matchedPages'], 2)
+        self.assertIsNone(data['slides'][0]['reference'])
+        blank = data['slides'][0]['candidate']
+        self.assertTrue(blank['blankRender'])
+        self.assertEqual(blank['textAreaPct'], 0)
+        self.assertIsNone(blank['minContrast'])
+        self.assertIn('blank-render', {w['code'] for w in data['warnings']})
+        self.assertEqual([w['page'] for w in data['warnings'] if w['code']=='hidden-text'], [2,3])
+        for slide in data['slides'][1:]:
+            self.assertEqual(slide['candidate']['peakTypePct'], 4.44)
+            self.assertEqual(slide['candidate']['contrastSamples'], 1)
 
     def test_mismatched_counts(self):
         data = self.check(self.deck('a.pdf', 2), '--baseline', self.deck('b.pdf'), expected=1)
         self.assertEqual(data['errors'][0]['code'], 'slide-count-mismatch')
         self.assertIsNone(data['slides'][1]['comparison'])
+
+    def test_repeated_layout_uses_composition_and_retains_reference(self):
+        plan = [dict(page=i+1, layout='number-table', referencePage=2, composition=c)
+                for i,c in enumerate(['side-table','rate-table','number-table'])]
+        (self.root/'plan.json').write_text(json.dumps({'slides':plan}))
+        result = self.check(self.deck('varied.pdf', 3), '--storyboard', 'plan.json')
+        self.assertEqual(result['references']['matchedPages'], 3)
+        self.assertEqual(result['diversity']['longestLayoutRun'], 1)
+        self.assertNotIn('repeated-layout', [w['code'] for w in result['warnings']])
+        self.assertIn('duplicate-page', [w['code'] for w in result['warnings']])
+
+    def test_repeated_body_and_weak_contrast_need_review_without_approval(self):
+        with fitz.open() as pdf:
+            for i in range(3):
+                p = pdf.new_page(width=640, height=360)
+                for row in range(3):
+                    p.insert_text((50, 110+row*75), f'Observation {i} / {row}', fontsize=26,
+                                  color=(.85,.85,.85) if row == 1 else (0,0,0))
+            pdf.save(self.root/'repeat.pdf')
+        slides = [dict(page=i+1, layout='number-table', referencePage=2) for i in range(3)]
+        (self.root/'plan.json').write_text(json.dumps({'slides':slides}))
+        data = self.check('repeat.pdf', '--storyboard', 'plan.json')
+        self.assertEqual(data['references'], {'availablePages':42, 'matchedPages':3})
+        self.assertEqual(data['diversity']['longestLayoutRun'],3)
+        self.assertEqual(data['diversity']['distinctLayouts'],1)
+        self.assertEqual(data['diversity']['similarPagePairs'],[[1,2],[2,3]])
+        self.assertEqual(data['slides'][0]['reference']['layout'],'number-table')
+        self.assertLess(data['slides'][0]['candidate']['minContrast'],2)
+        codes = {w['code'] for w in data['warnings']}
+        self.assertTrue({'low-text-contrast','repeated-layout','repeated-body'} <= codes)
+        self.assertEqual(data['review'],'pending')
+        self.assertFalse(data['errors'])
+
+    def test_wrong_reference_page_and_missing_plan_never_count_as_matches(self):
+        name = self.deck('case.pdf')
+        (self.root/'plan.json').write_text(json.dumps({'slides':[
+            dict(page=1, layout='art-cover', referencePage=2)]}))
+        for plan in ('plan.json','missing.json'):
+            data = self.check(name, '--storyboard', plan, out=plan+'-review')
+            self.assertEqual(data['references']['matchedPages'],0)
+            self.assertIsNone(data['slides'][0]['reference'])
+            self.assertTrue(data['warnings'])
+            self.assertFalse(data['errors'])
+
+    def test_catalog_matches_the_42_indexed_reference_pages(self):
+        assets = CLI.parent.parent / 'assets'
+        source = assets / 'Reference-Decks-v5.pdf'
+        catalog = json.loads(CLI.with_name('design-benchmarks.json').read_text())
+        self.assertEqual(catalog['pdfSha256'],hashlib.sha256(source.read_bytes()).hexdigest())
+        index = (assets / 'pages.md').read_text(encoding='utf-8').splitlines()
+        self.assertEqual(set(catalog['pages']),{str(n) for n in range(1,43)})
+        for n,item in catalog['pages'].items():
+            line = next(row for row in index if row.startswith(f'| [{n}]('))
+            self.assertIn(item['layout'],line)
+            self.assertTrue(0 < item['textAreaPct'] < 100)
+
+    def test_focus_and_text_density_outliers_are_advisory(self):
+        with fitz.open() as pdf:
+            page = pdf.new_page(width=640, height=360)
+            for i in range(20):
+                page.insert_text((20,20+16*i), 'word ' * 19, fontsize=12)
+            pdf.save(self.root/'dense.pdf')
+        (self.root/'plan.json').write_text(json.dumps({'slides':[
+            dict(page=1, layout='art-cover', referencePage=1)]}))
+        data = self.check('dense.pdf', '--storyboard', 'plan.json')
+        self.assertTrue({'reference-focus','reference-density'} <= {w['code'] for w in data['warnings']})
+        self.assertGreater(data['slides'][0]['candidate']['textAreaPct'],60)
+        self.assertFalse(data['errors'])
 
     def test_clipped_text_no_baseline_and_no_overwrite(self):
         path = self.deck('case.pdf', outside=True)
@@ -106,6 +210,41 @@ class RenderChecks(unittest.TestCase):
         with (self.root/'new.pdf').open('ab') as f:
             f.write(b'changed')
         self.assertIn('Candidate changed', self.verify(*args, blocked=True))
+
+    @unittest.skipUnless(SAMPLE.exists() and (shutil.which('soffice') or shutil.which('libreoffice')),
+                         'Requires LibreOffice and the four-slide reference')
+    def test_stage_requires_current_source(self):
+        source = self.root / 'input.txt'
+        source.write_bytes('234건 97.5%\r\n'.encode())
+        candidate = self.root / 'new.pptx'
+        shutil.copyfile(SAMPLE, candidate)
+        facts = dict(scope='source', notesCompared=True, warnings=[],
+                     sourceSha256=hashlib.sha256(source.read_bytes()).hexdigest(),
+                     pptxSha256=hashlib.sha256(candidate.read_bytes()).hexdigest(),
+                     approval=dict(status='pending', blockers=[]))
+        (self.root/'facts-report.json').write_text(json.dumps(facts))
+        args = [candidate, '--baseline', SAMPLE]
+        self.check(*args)
+        review = self.root/'out'/'review.json'
+        data = json.loads(review.read_text())
+        for page in data['slides']:
+            page.update(verdict='equivalent', reason='Same fixture on both sides.')
+        for warning in data['warnings']:
+            warning['resolution'] = 'The fixture uses identical pages.'
+        for decision in [data, data['content']]:
+            decision.update(verdict='accept', rationale='Matched the fixture to the reference.')
+        review.write_text(json.dumps(data))
+        self.verify(*args)
+        args.extend(['--stage', 'dest'])
+        self.assertIn('--source', self.verify(*args, blocked=True))
+        self.verify(*args, '--source', 'absent.txt', blocked=True)
+        original = source.read_bytes()
+        source.write_bytes('210건 87.5%\r\n'.encode())
+        self.assertIn('Source changed', self.verify(*args, '--source', source, blocked=True))
+        self.assertFalse((self.root/'dest').exists())
+        source.write_bytes(original)
+        self.verify(*args, '--source', source)
+        self.assertEqual((self.root/'dest'/SAMPLE.name).read_bytes(), candidate.read_bytes())
 
     def test_standalone_and_replaced_preview(self):
         name = self.deck('new.pdf')
