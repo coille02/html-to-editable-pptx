@@ -53,11 +53,11 @@
   "assets/server-patch/ledger.json": "64b33c5e07fdf93e5b5863e38b37776512ef8f5b3148328614f24fb1fb272e56",
   "assets/server-patch/notes.json": "0fc29c62793bc98970c05d2036004d0636def9454c310bb57172b8cce528be6b",
   "assets/server-patch/source.txt": "25f3d52f551ed57353e9973f036d504f9c483401059137e1bfecb4d848cbb444",
-  "references/composition.md": "dacba033110a6eaef155f611adbd5c0003074970608eac2e3bf1b6f0d339cbe2",
+  "references/composition.md": "dd4e4e8fae355a5d75f0b304b8cd85044e1268b8db6ad06c00aa86831d0a3ac8",
   "references/design-presets.md": "f04348b5b35708e954cff823160150361f1aa33546885f24ca3d2cbcc38ec5dc",
-  "references/design-review.md": "3e4e4c8326efee238afc2f59844fe0e0822103543a38bd80536fd62c543c08e3",
-  "references/guided-authoring.md": "819a7b5bfecdb168cf4893a6fa5a2f5867a47d9a591dd9b90ee7196069d33acc",
-  "references/reference-layouts.md": "a7ab8894462319cfb744ffa7d72a34b678b59fb779334cd61075631b4a766d3e",
+  "references/design-review.md": "97168c454aba4c94997f5b48ddabd2a4734f166a9003165423b00288421d517e",
+  "references/guided-authoring.md": "d91feb7310428ab10a204f4cef59059752a185e2bcff081d987649cbc3ab09b1",
+  "references/reference-layouts.md": "efca5ce476fe12334084ea02a1933289e05a3ab78b547807c2812aa7c525e8cc",
   "scripts/fixtures/reference-layouts.json": "4e2533e10f4d81cb692977d859a241dd3b0aaa74cd84275c8b5ed6a338f44327",
   "scripts/plan-story.mjs": "3009207d09e6835d8e5e81f23160123f0a7d9afc499f84e3215eecb07e54b061"
 }

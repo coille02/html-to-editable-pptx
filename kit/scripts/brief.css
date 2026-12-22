@@ -1,7 +1,7 @@
 * { box-sizing: border-box; }
 :root {
   --ink: #10283c; --teal: #007368; --muted: #405a6b; --rule: #bfd0d6;
-  --paper: #fcfdfb; --light: #e8f4f1;
+  --paper: #fafaf9; --light: #e8f4f1;
 }
 body { margin: 0; background: #d9e0e2; font-family: Arial, sans-serif; }
 :lang(ko) { font-family: Pretendard, "Noto Sans KR", "Malgun Gothic", Arial, sans-serif; word-break: keep-all; }

@@ -1,9 +1,12 @@
 // Local evidence checks for generated decks. The model cannot supply its own
 // source of truth. Inference is conservative; a reviewer can bind domain metrics
 // to literal source quotes via --facts without sending that ledger to a provider.
+import {visualSchedule} from './visualize-palette.mjs';
+import {monthGrid} from './month-plan.mjs';
 import {factBindings,suffixPeriod} from './fact-bindings.mjs';
+import {goalToken,targetAsResult,unsupportedDecision} from './brief-evidence.mjs';
 import {approvalText,claimChecks} from './claim-checks.mjs';
-import {countAfter,countPhrase,monthlyGrounding,monthComparison} from './grounding.mjs';
+import {countAfter,countPhrase,monthlyGrounding,monthComparison,expandRates,rateContext} from './grounding.mjs';
 
 const norm = s => String(s).normalize('NFKC').replaceAll('−','-').replace(/(?<=\d),(?=\d{3}\b)/g,'').replace(/\s+/g,' ').trim();
 const compact = s => norm(s).toLowerCase().replace(/\s+/g,'');
@@ -135,8 +138,9 @@ function infer(source, custom, monthly) {
       const p=suffixPeriod(after)??periods(before).at(-1);
       if(p)lastPeriod=p;
       const key=metricAt(before,after,q.unit,custom)??(previous?.unit===q.unit?previous.key:undefined);
-      const target=/목표|target/i.test(before)||/^\s*(?:이상|이하|목표)/.test(after);
-      const row={...q,key,period:lastPeriod,target};
+      const goal=goalToken(before,after,s);
+      const target=goal||/^\s*(?:이상|이하)/.test(after);
+      const row={...q,key,period:lastPeriod,target,goal};
       rows.push(row);previous=row;start=q.end;
     }
   }
@@ -184,14 +188,63 @@ function derivedValues(rows,monthly){
   return out;
 }
 
-export function checkLayouts(pages,plan){
+// A source can contain both prices even if their categories have been
+// swapped. Check the final editable objects against the requested mapping
+// before independently grounding the claims in the source.
+function checkDataView(page, layout, slide, visual) {
+  const fail = detail => fieldError('binding', 'slide '+page.page, detail);
+  const rows = slide.rows;
+  const table = page.tables[0];
+  const equal = (a,b) => norm(a) === norm(b);
+  const checkTable = (expected, extra=0) => {
+    if (page.tables.length!==1 || table.length!==expected.length || expected.some((r,i)=>
+        table[i].length!==r.length+extra || r.some((v,j)=>!equal(table[i][j],v))))
+      fail('Table rows, options or qualifications changed during export.');
+  };
+  if (layout==='price-terms') checkTable(rows);
+  if (layout==='cost-bars' || layout==='cost-summary') {
+    const total = layout==='cost-summary';
+    if (total) checkTable(rows.slice(0,-1));
+    const labels = total ? rows[0].slice(1) : rows.slice(1).map(r=>r[0]);
+    const prices = total ? rows.at(-1).slice(1) : rows.slice(1).map(r=>r[1]);
+    const chart = page.charts[0], series = chart.series[0];
+    if (page.charts.length!==1 || chart.series.length!==1 || chart.displayWarning ||
+        !equal(series.name,total ? rows.at(-1)[0] : rows[0][1]) ||
+        series.values.length!==prices.length || chart.labels.length!==labels.length ||
+        labels.some((label,i)=>{
+          const [q]=quantities(norm(prices[i]));
+          return !q || !equal(chart.labels[i],label) || Number.parseFloat(q.raw)!==series.values[i] || q.unit!==unitOf(chart.unit);
+        })) fail('Check the cost chart options, amounts and display units.');
+  }
+  if (layout==='month-plan') {
+    const grid = monthGrid(slide);
+    if (!grid) fail('Invalid calendar source.');
+    checkTable(rows,grid.axis.length);
+    const c=visual ? visualSchedule :
+      {header:'E8EDF1',active:'345574',simultaneous:'FFDD12',inactiveParallel:'FFF7CD'};
+    for (const [j,{label,active,overlap}] of grid.axis.entries()) {
+      const col=rows[0].length+j;
+      if (!equal(label,table[0][col])) fail('Unexpected month on the schedule.');
+      const colors=active.map(on=>overlap ? (on?c.simultaneous:c.inactiveParallel) : (on?c.active:'FFFFFF'));
+      colors.unshift(overlap?c.simultaneous:c.header);
+      if (colors.some((color,i)=>page.tableFills?.[0]?.[i]?.[col]!==color || i && table[i][col].trim()))
+        fail('Schedule cells do not match the source intervals for '+label+'.');
+    }
+  }
+}
+
+export function checkLayouts(pages,plan,brief){
   if(!plan)return;
   if(pages.length!==plan.slides.length)fieldError('layout','plan','page count mismatch');
   for(const page of pages){
-    const layout=plan.slides[page.page-1].layout;
-    if((['number-table','decision-table','comparison-table','period-table','paired-table','range-table'].includes(layout) && !page.tables.length) ||
-       (['bar-comparison','line-chart','scatterplot'].includes(layout)&&!page.charts.length))
+    const slide=plan.slides[page.page-1];
+    const layout=['month-plan','price-terms','cost-bars','cost-summary'].includes(slide.composition) ?
+      slide.composition : slide.layout;
+    if((['number-table','decision-table','comparison-table','period-table','paired-table','range-table','cost-summary','month-plan','price-terms'].includes(layout) && !page.tables.length) ||
+       (['bar-comparison','line-chart','scatterplot','cost-bars','cost-summary'].includes(layout)&&!page.charts.length))
       fieldError('layout','slide '+page.page,layout+' does not match the exported native objects.');
+    const input=brief?.slides?.[page.page-1];
+    if (input?.kind==='table') checkDataView(page,layout,input,plan.design?.bodyPalette==='visualize' && !slide.explicit);
   }
 }
 
@@ -234,6 +287,7 @@ export function auditSource(pages,{sourceText,facts,plan,brief}={}){
   if(typeof sourceText!=='string'||!sourceText.trim())fieldError('source','--source','supply the original source.');
   const source=norm(sourceText), grounding=monthlyGrounding(sourceText), monthly=grounding?.records??[];
   const constraints=claimChecks(sourceText,monthly);
+  const unconfirmed=unsupportedDecision(sourceText);
   const custom=manualMetrics(source,facts,monthly);
   const rows=infer(sourceText,custom,monthly),derived=derivedValues(rows,monthly);
   const metric=key=>key && (custom.find(m=>m.metric===key)?.key??key);
@@ -243,8 +297,8 @@ export function auditSource(pages,{sourceText,facts,plan,brief}={}){
   const years=new Set(Array.from(source.matchAll(/(?<!\d)(\d{4})\s*년/g),m=>m[1]));
   const summary={schema:1,scope:facts?'source-and-ledger':'source',pages:pages.length,
     unitsChecked:0,metricMatches:0,computed:0,chartPoints:0,warnings:[],humanReview:'pending'};
-  checkLayouts(pages,plan);
-  function measure(q,key,period,where,{chart=false,strict=false,change=false,content='',direction=0,order,bind}={}){
+  checkLayouts(pages,plan,brief);
+  function measure(q,key,period,where,{chart=false,strict=false,change=false,content='',status='',direction=0,order,bind}={}){
     summary.unitsChecked++;
     key=metric(key);
     const compatible = r=>!q.unit||q.unit===r.unit;
@@ -274,8 +328,8 @@ export function auditSource(pages,{sourceText,facts,plan,brief}={}){
     if(pick.computed)summary.computed++;
     if (nums.every(n=>n.target) && monthly.some(r=>r.period===period) &&
         !/목표|target/i.test(content))fieldError('target',where,q.raw+' belongs to a target, not the stated month.');
-    if (nums.every(n=>n.target) && /실측|실적|(?<!미)달성(?:했| 완료|$)|도달했|actual|achieved/i.test(content)
-        && !/미달|달성\s*(?:여부|필요|목표)|(?:목표|target)(?!.*(?:달성했|달성 완료|achieved))/i.test(content))fieldError('target',where,q.raw+' is a target, not an observed result.');
+    if (nums.every(n=>n.goal) && targetAsResult(content,[status],strict))
+      fieldError('target',where,q.raw+' is a target, not an observed result.');
     const matched=key&&pick.key===key;
     const sameMetric=matched && rows.filter(c=>c.key===key&&compatible(c)&&(!period||c.period===period));
     const anchored=matched&&(pick.key.startsWith('explicit:')||period&&period===pick.period&&sameMetric.length===1);
@@ -287,13 +341,14 @@ export function auditSource(pages,{sourceText,facts,plan,brief}={}){
     else if(resolved)summary.metricMatches++;
     else if(!bind&&(chart||strict))warnings.add('[facts.unresolved] '+where+' metric not automatically bound. Check the evidence labels.');
   }
-  function line(s,where,{subject='',column='',strict=false,detail='',bind}={}){
+  function line(s,where,{subject='',column='',strict=false,detail='',status='',heading=false,scope='',bind}={}){
+    if (unconfirmed(s,subject,subject+' '+scope,heading)) fieldError('decision',where,'unsupported decision.');
     const issue=constraints.check(s,subject,detail);
     if(issue)fieldError('metric',where,issue);
     const contextPeriod=localPeriod(column,custom)??localPeriod(subject,custom);
     for(const raw of split(s)){
       statusCheck(raw,source,where,facts);
-      const v=grounding?.expand(raw,subject,message=>fieldError('ratio',where,message))??raw;
+      const v=grounding?.expand(raw,subject,message=>fieldError('ratio',where,message))??expandRates(raw);
       for(const [,year] of v.matchAll(/(?<!\d)(\d{4})\s*년/g)) if(years.size&&!years.has(year))fieldError('year',where,'unverified year '+year);
       let start=0, lastMonth;
       if(strict && /^[+-]?\d+(?:\.\d+)?$/.test(v)){
@@ -351,7 +406,7 @@ export function auditSource(pages,{sourceText,facts,plan,brief}={}){
         if(period && contextPeriod && period!==contextPeriod)
           fieldError('period',where,'cell period differs from its label.');
         period??=contextPeriod;
-        measure(q,key,period,where,{strict,bind:claims.length===1&&!delta?bind:undefined,change:delta,direction,order:monthComparison(prefix),content:subject+' '+before.slice(-12)+q.raw+after.slice(0,9)});
+        measure(q,key,period,where,{strict,bind:claims.length===1&&!delta?bind:undefined,change:delta,direction,order:monthComparison(prefix),status,content:subject+' '+before.slice(-12)+q.raw+after.slice(0,18)});
         start=q.end;
       }
     }
@@ -383,7 +438,9 @@ export function auditSource(pages,{sourceText,facts,plan,brief}={}){
           q.at===0 && /^(?:일치|불일치)$/.test(compact(next).slice(compact(q.raw).length))));
       if(neighbor || (visible.some(t=>t.includes(compact(subject)))&&visible.some(t=>t.includes(compact(value))))){
         const actual=neighbor?next:value;
-        line(actual,page+'.pair['+i+']',{subject,strict:true,
+        const status=slide.kind==='metrics' && neighbor ? p.texts[labelIndex+span+1] : '';
+        const title=slide.kind==='lead' && visible.join('').includes(compact(slide.title??'')) ? slide.title : '';
+        line(actual,page+'.pair['+i+']',{subject:rateContext(actual,subject,title),status,strict:true,
           bind:(q,where,matched)=>checkPair(q,subject,'',where,matched,actual)});
         attributed.push(subject+" "+actual);
         paired.add(actual);
@@ -399,7 +456,13 @@ export function auditSource(pages,{sourceText,facts,plan,brief}={}){
         if(issue)fieldError('metric',page+'.text['+i+']',issue);
       }
       screen.push(t);
-      if(!paired.has(t))line(t,page+'.text',{subject:constraints.requestTopic(p.texts[i-1],t),detail:p.texts[i+1]});
+      if(!paired.has(t)){
+        const before=p.texts[i-1]??'', after=p.texts[i+1]??'';
+        const bare=/^(?:[<>]=?|[≥≤])?\s*\d+(?:\.\d+)?\s*%(?:\s*(?:이상|이하|초과|미만))?$/.test(norm(t));
+        const status=bare ? [before,after].filter(x=>!quantities(x).length).join(' ') : '';
+        const heading=!!after && /여부|미정|확인|필요|제안|요청/.test(after);
+        line(t,page+'.text',{subject:constraints.requestTopic(before,t),detail:after,status,scope:before,heading});
+      }
     }
     for(const rows of p.tables){
       const head=rows[0];
@@ -412,8 +475,8 @@ export function auditSource(pages,{sourceText,facts,plan,brief}={}){
         for(const [c,cell] of cells.entries()){
           const subject=c&&r?cells[0]+' '+head[c]:'';
           if(subject) attributed.push(subject+' '+cell+(/^\d+$/.test(cell)&&/\(건\)|\[건\]/.test(subject)?'건':''));
-          line(cell,page+'.table['+r+']['+c+']',{subject,column:r?head[c]:'',strict:r>0&&c>0,detail:c===0?cells[1]:'',
-            bind:c&&r?(q,where,matched)=>check(q,cells[0],head[c],where,matched):undefined});
+          line(cell,page+'.table['+r+']['+c+']',{subject,column:r?head[c]:'',strict:r>0&&c>0,heading:!r||!c,detail:c===0?cells[1]:'',
+            bind:c&&r?(q,where,matched)=>check(q,cells[0],head[c],where,matched,cell):undefined});
         }
       }
     }
@@ -454,7 +517,7 @@ export function auditSource(pages,{sourceText,facts,plan,brief}={}){
           const point=String(n)+(unit??(/완료|대상/.test(series.name+label)?'건':''));
           screen.push(point);
           attributed.push(series.name+' '+label+' '+point);
-          measure({n,unit,raw:String(n)+(unit??'')},key,period,where+'.point['+i+']',{chart:true,strict:true,
+          measure({n,unit,raw:String(n)+(unit??'')},key,period,where+'.point['+i+']',{chart:true,strict:true,content:series.name+" "+label,
             bind:(q,where,matched)=>check(q,label,series.name,where,matched)});
           summary.chartPoints++;
         }

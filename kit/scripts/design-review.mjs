@@ -1,7 +1,7 @@
 // Render only local output and trusted comparison files. Keep unreviewed builds separate.
 import {execFileSync, spawnSync} from 'node:child_process';
 import {existsSync} from 'node:fs';
-import {dirname, resolve} from 'node:path';
+import {basename,dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 export function prepareDesignReview(pptx, {baseline, charcoal = false, optionalTools = false} = {}) {
@@ -24,4 +24,5 @@ export function prepareDesignReview(pptx, {baseline, charcoal = false, optionalT
   if (baseline) args.push('--baseline', resolve(baseline));
   if (charcoal) args.push('--charcoal');
   execFileSync(python, args, {stdio:'inherit'});
+  return basename(out)+'/report.json';
 }

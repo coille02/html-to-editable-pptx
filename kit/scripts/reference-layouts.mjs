@@ -1,19 +1,21 @@
+import {visualChart, visualRoles, improvement} from './visualize-palette.mjs';
 import {coverDirection, rateBasis} from './cover-direction.mjs';
-import {bodyChoice, composeBody, decision, timedSeries, varyAdjacentBodies} from './body-layouts.mjs';
-import {artPlan, loadArtwork} from './topic-art.mjs';
-import {paletteFor,selectDesign} from './design-selector.mjs';
+import {bodyChoice, composeBody, decision, diagramRoles, timedSeries, varyAdjacentBodies} from './body-layouts.mjs';
+import {artPlan, artworkRequested, loadArtwork} from './topic-art.mjs';
+import {paletteFor,selectDesign,validCover} from './design-selector.mjs';
 import {artCompositions, coverArt, chartAccent} from './theme-art.mjs';
 import { readFile } from 'node:fs/promises';
 import { launchChromium } from './browser-options.mjs';
-import { compareRows, validateBrief } from './brief-validation.mjs';
+import { compareRows, repeatedLabel, validateBrief } from './brief-validation.mjs';
 import { reviewStory } from './story-review.mjs';
 import { isSimulation, simulationPages } from './qa-facts.mjs';
-import { canChart, monthlyTrend, renderBars } from './reference-layout-charts.mjs';
+import {canPlanMonths, renderMonthPlan} from './month-plan.mjs';
+import { canChart, monthlyTrend, renderBars, costLayout, renderCosts } from './reference-layout-charts.mjs';
 
 // Keep the vocabulary usable without the example decks, artwork or network.
 export const referenceLayouts = {
-  'type-cover': ['lead'],
-  'art-cover': ['lead'],
+  'type-cover': ['lead','cover'],
+  'art-cover': ['lead','cover'],
   'hero-stat': ['lead', 'metrics'],
   'paired-stat': ['metrics'],
   'evidence-pair': ['metrics', 'architecture', 'actions'],
@@ -52,6 +54,13 @@ const defaultPage = {
   'worked-example':37, 'grouped-register':39, 'readiness-checklist':41
 };
 
+// The catalogue identifies the example to compare against. Composition
+// records the arrangement actually rendered and its native-object contract.
+const family = {
+  'price-terms':'option-matrix', 'budget-brief':'evidence-pair', 'budget-request':'decision-split',
+  'cost-bars':'cost-breakdown', 'cost-summary':'cost-comparison', 'month-plan':'monthly-schedule'
+};
+
 const money = /비용|총액|도입가|가격|예산|견적|투자|원가|\b(costs?|budget|investment|price|tco)\b/i;
 function examplePage(layout, slide) {
   const subject = slide.label + ' ' + slide.title;
@@ -66,15 +75,64 @@ function examplePage(layout, slide) {
   return defaultPage[layout];
 }
 
+// Keep a price attached to its terms. A mixed table with one upfront
+// price and several qualitative rows must remain a complete editable table.
+function priceTerms(s) {
+  if (s.compare || s.rows.length < 4 || s.rows[0].length !== 3) return false;
+  const [key,a,b] = s.rows[1];
+  const unit = v => /^\d+(?:\.\d+)?\s*([억만]?\s*원)$/.exec(v)?.[1].trim();
+  return /^(?:초기 |도입 |구축 )?(?:투자비?|비용|구매가|도입가)$/.test(key) &&
+    a.length <= 11 && b.length <= 11 && unit(a) && unit(a) === unit(b) &&
+    s.rows.slice(2).some(r => r.slice(1).every(v => !/\d/.test(v)));
+}
+
+function budgetLayout(s) {
+  if (s.kind !== 'actions') return;
+  const [headline, qualification, ...more] = s.note.split(' · ');
+  if (s.items.length === 3 && qualification && !more.length &&
+      /^(제안액|예산안?|요청액) \d[\d,.]*\s*[억만]?\s*원/.test(headline) &&
+      headline.length <= 22 && qualification.length <= 38) return 'budget-brief';
+  const [label,value] = s.items[0];
+  if (s.items.length === 4 && /승인|심의|결정/.test(s.title) &&
+      /제안액|예산안?|요청액/.test(label) && /^(?:부가세 (?:포함|별도) )?\d[\d,.]*\s*[억만]?\s*원$/.test(value))
+    return 'budget-request';
+}
+
+// Tie a highlight to an unambiguous word from the headline. Never mark
+// the first row merely because it comes first.
+function evidenceRow(s) {
+  const words = s.title.match(/[가-힣]{2,}|[a-zA-Z]{4,}/g) ?? [];
+  const common = /^(확인|비교|검토|대상|결과|조건|항목|기준|사용|운영|가능|테스트|관리|내용)$/;
+  const rows = s.rows.slice(1);
+  const subjects = rows.filter(([label]) => {
+    const tokens = label.split(/\s+/);
+    return tokens.some(w => !common.test(w)) && tokens.every(w => words.includes(w));
+  });
+  if (subjects.length) return subjects.length === 1 ? subjects[0] : null;
+  if (!/평가|검증|시험|benchmark|test results/i.test(s.label+' '+s.rows[0][0])) return null;
+  const hits = new Set();
+  for (const word of words.filter(w => !common.test(w))) {
+    const match = rows.filter(row => row.some(v => v.split(/[^가-힣a-zA-Z]+/).includes(word)));
+    if (match.length === 1) hits.add(match[0]);
+  }
+  return hits.size === 1 ? [...hits][0] : null;
+}
+
 function alternatives(s, page, lang) {
   const label = s.label + ' ' + s.title;
   const n = s.items?.length;
   const has = pattern => pattern.test(label);
+  if (s.kind==='cover') return ['type-cover'];
   const choices = [];
   if (s.kind === 'lead') {
     if (page > 1) choices.push('hero-stat');
     choices.push('type-cover', 'art-cover');
   } else if (s.kind === 'table') {
+    // Automatic variants precede the original lossless table candidates.
+    const cost = costLayout(s);
+    if (cost) choices.push(cost);
+    else if (canPlanMonths(s)) choices.push('month-plan');
+    else if (priceTerms(s)) choices.push('price-terms');
     const headers = s.rows[0].slice(1);
     const monthly = headers.length >= 2 && headers.every(v =>
       /(?:^|년|\s)\s*\d{1,2}월$|^(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(v.trim()));
@@ -103,6 +161,8 @@ function alternatives(s, page, lang) {
     if (has(/사례|example|case study/i)) choices.push('worked-example');
     choices.push('ordered-flow');
   } else {
+    const budget = budgetLayout(s);
+    if (budget) choices.push(budget);
     const pairedDecision = has(decision) || s.items.slice(0, 2).some(row => row.some(v => decision.test(v)));
     if (s.title.split('\n').length > 2) choices.push('editorial-index');
     else if (has(/인계|인수|handoff|handover/i)) choices.push('handoff-log');
@@ -148,9 +208,12 @@ function escape(value) {
     .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 }
 
-function elements(page) {
-  const attrs = (id, type = 'text') => `data-deck-id="s${page}-${id}" data-deck-native="${type}" data-deck-editability="required"`;
+function elements(page, slide, roles, colors) {
+  const attrs = (id, type = 'text') => `data-deck-id="s${page}-${id}" data-deck-native="${type}" data-deck-editability="required"` +
+    (colors?.[id] ? ` data-color-role="${colors[id]}"` : '') +
+    (roles?.[id] ? ` data-diagram-role="${roles[id]}"` : '');
   const text = (id, cls, content, lines = 2, style = '') => {
+    if (id === 'label' && repeatedLabel(slide)) return '';
     const tag = id === 'title' ? 'h1' : 'p';
     return `<${tag} class="${cls}" ${attrs(id)} data-pptx-margin-pt="0" data-limit="${lines}" style="${style}">${escape(content)}</${tag}>`;
   };
@@ -176,19 +239,22 @@ function cover(s, layout, { text, shape }, wide, art, basis) {
     (basis ? text('basis', 'basis', basis, 1) : '') + '</div></main>';
 }
 
-function nativeTable(s, layout, lang, { attrs }) {
+function nativeTable(s, layout, lang, { attrs, chart }) {
   const rows = s.compare ? compareRows(s.rows, lang) : s.rows;
   const n = rows[0].length;
   const weight = v => [...v].reduce((sum, c) => sum + (c.charCodeAt(0) > 255 ? 1 : .55), 0);
   const lengths = rows[0].map((_, i) => Math.sqrt(Math.max(5, ...rows.map(row => weight(row[i])))));
   const total = lengths.reduce((a, b) => a + b, 0);
-  const widths = s.compare ? [28,19,19,34] : lengths.map(v => 50 / n + 50 * v / total);
+  const fractions=s.compare && rows.some(row=>row.slice(1,3).some(cell=>/\/\s*\d+\s*건/.test(cell)));
+  const widths = s.compare ? (fractions?[20,26,26,28]:[28,19,19,34]) : lengths.map(v => 50 / n + 50 * v / total);
   const numeric = rows[0].map((_, i) => i > 0 && rows.slice(1).every(row => /\d/.test(row[i])));
-  const row = (cells, tag) => '<tr>' + cells.map((v, j) => {
+  const focus = !s.layout && layout === 'comparison-table' && !s.compare && n === 3 ? evidenceRow(s) : null;
+  const row = (cells, tag) => (cells === focus ? '<tr data-evidence>' : '<tr>') + cells.map((v, j) => {
     const active = layout === 'monthly-schedule' && j > 0 && tag === 'td' && /^(?:●|■|✓|진행|시행|작업|active|yes|x)$/i.test(v.trim());
     const rate = j>0 && tag==='td' && /^\d+(?:\.\d+)?\s?%$/.test(v);
+    const improved = chart && s.compare && tag==='td' && j===3 && improvement(cells[0],v);
     const cls = active ? 'active' : numeric[j] ? 'numeric' : '';
-    return `<${tag} class="${cls}"${rate ? ' data-rate' : ''}>${escape(v)}</${tag}>`;
+    return `<${tag} class="${cls}"${improved ? ' data-color-role="improved"' : ''}${rate ? ' data-rate' : ''}>${escape(v)}</${tag}>`;
   }).join('') + '</tr>';
   const compact = n > 4 || rows.length > 4 || rows.flat().some(v => weight(v) > 16);
   return `<table ${attrs('table', 'table')}${s.compare ? ' data-compare' : ''} class="${compact ? 'compact' : ''}" data-pptx-table-mode="native" data-pptx-preview-native="true">
@@ -236,20 +302,54 @@ function itemsBody(s, layout, { text, shape }) {
   return before + items.join('');
 }
 
-function renderSlide(s, page, brief, plan, theme, picture, sourceText) {
+function budgetBody(s, layout, api) {
+  const {text,shape} = api;
+  const request = layout === 'budget-request';
+  const [primary,context] = request ? s.items[0] : s.note.split(' · ');
+  const [prefix,price] = request ? context.split(/ (?=\d)/) : [];
+  const quote = !request && /^(제안액|예산안?|요청액) (\d[\d,.]*\s*[억만]?\s*원) (부가세 (?:별도|포함))$/.exec(primary);
+  const heading = quote ?
+    text('budget-caption','budget-caption',quote[1],1) +
+    text('budget-amount','budget-amount',quote[2],1) +
+    text('budget-basis','budget-basis',quote[3],1) :
+    text('budget-label','budget-label',request ? primary : primary.replace(/([억만]) 원/g,'$1\u00a0원'),request ? 1 : 3);
+  const lead = heading + shape('budget-rule','budget-rule') +
+    (price ? text('budget-basis','budget-basis',prefix,1) : '') +
+    text('budget-detail','budget-detail',price || context,2);
+  const items = request ? s.items.slice(1) : s.items;
+  const list = items.map(([topic,detail],i) => {
+    const key = 'item-' + (i + (request ? 2 : 1)) + '-';
+    return '<div class="item">' + (i ? shape(key+'rule','rule') : '') +
+      text(key+'topic','topic',topic,2) + text(key+'detail','detail',detail,2) + '</div>';
+  }).join('');
+  return '<header>' + text('label','label',s.label,1) + text('title','',s.title,2) + '</header>' +
+    '<main><div class="item budget">' + lead + '</div><div class="terms">' + list + '</div></main>' +
+    (request ? '<aside>' + shape('note-rule','note-rule') + text('note','note',s.note,2) + '</aside>' : '');
+}
+
+function renderSlide(s, page, brief, plan, theme, picture, sourceText, canvas) {
   const illustrated=picture && !picture.meta.skipped;
   const icons=illustrated && picture.icons;
-  const concept=illustrated && s.kind!=='lead';
-  const layout=illustrated && !concept?'art-cover':plan.layout;
+  const titleOnly=s.kind==='cover';
+  const concept=illustrated && !titleOnly && s.kind!=='lead';
+  const variant = family[plan.composition] && plan.composition;
+  const layout=illustrated && !concept?'art-cover':variant || plan.layout;
   const composition=illustrated?'topic-'+picture.meta.role:plan.composition;
   const custom = !concept && s.kind !== 'lead' && composition !== layout;
   const wide = plan.variant === 'wide';
-  const api = {...elements(page), sourceText, accent: chartAccent[theme], trend: plan.bodySignals?.includes('monthly-trend')};
+  const visual = !plan.explicit && !illustrated && canvas==='warm' && !titleOnly && s.kind!=='lead';
+  const roles = visual ? diagramRoles(s,composition) : undefined;
+  const colors = visual ? visualRoles(s,composition) : undefined;
+  const chart = visual ? visualChart : undefined;
+  const api = {...elements(page, s, roles, colors), sourceText, chart,
+    accent: chart?.accent ?? chartAccent[theme], trend: plan.bodySignals?.includes('monthly-trend')};
   const { text, shape } = api;
   const split = !concept && ['worked-example','handoff-log','editorial-index'].includes(layout);
   const count = s.items?.length || s.rows?.length || 1;
   let body;
-  if (s.kind === 'lead') {
+  if (titleOnly) {
+    body='<main><div>'+shape('accent','cover-accent')+text('label','label',s.label,1)+text('title','',s.title,4)+'</div></main>';
+  } else if (s.kind === 'lead') {
     const basis=composition==='orbit' ? rateBasis(brief,sourceText) : '';
     body=cover(s, layout, api, wide, illustrated || artCompositions.includes(composition), basis);
   }
@@ -260,10 +360,14 @@ function renderSlide(s, page, brief, plan, theme, picture, sourceText) {
         return '<div class="item"><img class="illustration" '+api.attrs(id+'art','image')+
           ' alt="'+escape(name)+'" src="'+icons[i].src+'">'+text(id+'topic','topic',name,2)+text(id+'detail','detail',detail,3)+'</div>';
       }).join('')+'</main><aside>'+shape('note-rule','note-rule')+text('note','note',s.note,2)+'</aside>';
+  } else if (!concept && ['budget-brief','budget-request'].includes(layout)) {
+    body = budgetBody(s,layout,api);
   } else if (custom) {
     body = composeBody(s, plan, api, s.kind==='table' ? nativeTable(s,layout,brief.lang,api) : '');
   } else {
     const content = concept ? itemsBody(s,'illustration',api) : layout === 'bar-comparison' ? renderBars(s, brief.lang, api) :
+      layout === 'month-plan' ? renderMonthPlan(s, brief.lang, api) :
+      ['cost-bars','cost-summary'].includes(layout) ? renderCosts(s, brief.lang, api) :
       s.kind === 'table' ? nativeTable(s, layout, brief.lang, api) :
       s.kind === 'architecture' ? hierarchy(s, layout, api) : itemsBody(s, layout, api);
     body = (split ? shape('field','field') : '') +
@@ -273,7 +377,7 @@ function renderSlide(s, page, brief, plan, theme, picture, sourceText) {
   const folio = [page, brief.slides.length].map(v => String(v).padStart(2, '0')).join(' / ');
   const credit=s.source??brief.source;
   const showSource=!/^(?:원문|source)$/i.test(credit.trim());
-  const footer = '<footer>' + (showSource?text('source','source-note',credit,1):'') +
+  const footer = titleOnly ? '' : '<footer>' + (showSource?text('source','source-note',credit,1):'') +
     (page===1 && s.kind==='lead' && !plan.explicit?'':text('page','page-num',folio,1,'margin-left:auto'))+'</footer>';
   const concise = !s.compare && ((layout === 'checklist' || (s.kind==='actions' && layout==='evidence-pair')) && count <= 4 &&
     s.items.every(([t,d]) => t.length <= 8 && d.length <= 22) && s.note.length <= 34 ||
@@ -284,19 +388,21 @@ function renderSlide(s, page, brief, plan, theme, picture, sourceText) {
     const alt=brief.lang==='ko'?'개념 이미지':'Concept illustration';
     body+='<img class="illustration" '+api.attrs('art','image')+' src="'+picture.src+'" alt="'+alt+'">';
   }
-  const classes = icons ? 'icon-columns' : illustrated ? (concept?'concept':'lead photo') : custom ? 'body-auto' : [s.kind,layout,duration && 'duration',split && 'split',wide && 'wide'].filter(Boolean).join(' ');
-  return `<section class="slide ${classes}${page===1 && s.kind==='lead'?' '+coverDirection(s,theme,brief.lang):''}" style="--n:${count}"${concise ? ' data-brief' : ''} data-size="${count}" data-pptx-slide data-layout="${layout}" data-composition="${composition}" aria-label="${escape(s.title)}">${body}${footer}</section>`;
+  const autoTable = !plan.explicit && !custom && !concept && layout === 'comparison-table';
+  const classes = titleOnly ? 'title-page'+(illustrated?' with-art':'') : icons ? 'icon-columns' : illustrated ? (concept?'concept':'lead photo') : custom ? 'body-auto' : [s.kind,layout,autoTable && 'auto-table', duration && 'duration',split && 'split',wide && 'wide'].filter(Boolean).join(' ');
+  return `<section class="slide ${classes}${page===1 && s.kind==='lead'?' '+coverDirection(s,theme,brief.lang):''}" style="--n:${count}"${concise ? ' data-brief' : ''} data-size="${count}"${visual ? ' data-palette="visualize"' : ''} data-pptx-slide data-layout="${illustrated ? layout : plan.layout}" data-composition="${composition}" aria-label="${escape(s.title)}">${body}${footer}</section>`;
 }
 
 // Measure actual fonts in Chromium and lock the resulting lines for export.
 // A candidate with excess copy is never truncated, scaled to fit or substituted
 // for an explicitly chosen layout.
-function measure() {
+function measure(enlarge) {
   const errors = [];
   for (const [index, slide] of document.querySelectorAll('.slide').entries()) {
     const report = (el, detail) => errors.push({ index, message: `${el.dataset.deckId}: ${detail}` });
     const box = el => el.getBoundingClientRect();
     const main = box(slide.querySelector('main'));
+    if (enlarge[index]) slide.dataset.autoFit='true';
     for (const el of slide.querySelectorAll('[data-limit]')) {
       // Narrow columns may wrap at a middle dot or hyphen even with
       // keep-all. Measure each non-space run as one whole unit, including
@@ -308,6 +414,23 @@ function measure() {
         word.textContent = part.replaceAll('\u00a0',' ');
         return word;
       }));
+      if (el.matches('.title-page:not(.with-art) h1')) {
+        const group = el.parentElement;
+        for (const size of [100,94,88,82,76]) {
+          el.style.fontSize = size+'px';
+          if (el.scrollWidth <= el.clientWidth && box(group).height <= main.height &&
+              box(el).height <= 2.1*parseFloat(getComputedStyle(el).lineHeight)) break;
+        }
+      }
+      if (el.matches('.budget-brief .budget-label')) {
+        const group = el.parentElement;
+        for (const size of [80,76,68,60,49]) {
+          el.style.fontSize = size+'px';
+          if (el.scrollWidth <= el.clientWidth &&
+              box(el).height <= 3.1*parseFloat(getComputedStyle(el).lineHeight) &&
+              box(el).top >= main.top && box(group.lastElementChild).bottom <= main.bottom) break;
+        }
+      }
       const lines = [];
       let top;
       const size = parseFloat(getComputedStyle(el).fontSize);
@@ -328,6 +451,44 @@ function measure() {
       }));
       if (lines.length > Number(el.dataset.limit) || el.scrollWidth > el.clientWidth + 1) {
         report(el, `shorten "${el.innerText.slice(0, 48)}" to fit ${el.dataset.limit} line(s) or choose a wider layout.`);
+      }
+    }
+    // Reuse the locked line breaks. Try a larger size per semantic group,
+    // keeping the existing style if its text or any sibling loses room.
+    if (enlarge[index] && !slide.querySelector('img') && !errors.some(e=>e.index===index)) {
+      const labels=[...slide.querySelectorAll('main [data-limit], header h1, aside .note')];
+      const cells=[...slide.querySelectorAll('td,th')];
+      const grid=slide.querySelector('main table');
+      const fits=()=>{
+        if (grid && (box(grid).top<main.top-1 || box(grid).bottom>main.bottom+1 ||
+          cells.some(c=>c.scrollWidth>c.clientWidth+1))) return false;
+        const rects=[];
+        for(const el of labels) {
+          if(el.scrollWidth>el.clientWidth+1 || (el.lastElementChild && box(el.lastElementChild).bottom>box(el).bottom+1)) return false;
+          const bounds=el.closest('.item,.node,aside,header') || slide.querySelector('main');
+          const b=box(bounds), r=box(el);
+          if(r.top<b.top-1 || r.bottom>b.bottom+1 || r.left<b.left-1 || r.right>b.right+1) return false;
+          if(el.closest('main') && (r.top<main.top-1 || r.bottom>main.bottom+1)) return false;
+          if(rects.some(q=>q.left<r.right-1 && r.left<q.right-1 && q.top<r.bottom-1 && r.top<q.bottom-1))return false;
+          rects.push(r);
+        }
+        return true;
+      };
+      const pair = slide.dataset.layout==='evidence-pair';
+      for (const [selector,targets] of [
+        ['header h1',pair ? [62,60,52,49] : [52,49]],['main .detail',[28,26,24]],['aside .note',[28,26]],
+        ['th',[25,24]],['td',[27,26,24]]
+      ]) {
+        const group=[...slide.querySelectorAll(selector)].map(el=>({
+          el,initial:el.style.fontSize,px:parseFloat(getComputedStyle(el).fontSize)
+        }));
+        for (const size of targets) {
+          const changes=group.filter(g=>g.px<size);
+          if (!changes.length) break;
+          for(const {el} of changes) el.style.fontSize=size+'px';
+          if (fits()) break;
+          for(const {el,initial} of changes) el.style.fontSize=initial;
+        }
       }
     }
     for (const el of slide.querySelectorAll('main [data-limit], main table, header h1, aside p')) {
@@ -361,13 +522,30 @@ function measure() {
   return errors;
 }
 
+export async function referenceArtwork(brief,theme,options={}) {
+  const pictures=await loadArtwork(brief, theme, options);
+  const supplied=options.svgDir || (options.art && !['auto','illustrated','off'].includes(options.art));
+  if (!artworkRequested(options) || supplied && theme!=='paper' || options.art==='illustrated' && pictures.has(1))
+    return {pictures,art:{}};
+  const art=await coverArt(brief,theme,options.sourceText??'');
+  // Preserve the more specific hardware photograph when the same subject is
+  // available both ways. Explicit images and lightweight installs still work.
+  const coverImage = pictures.get(1)?.meta;
+  if (art.src && coverImage?.origin==='vector' &&
+      ((art.name==='storage' && ['cluster','disk','rack','hw-ceph','hw-object-storage'].includes(coverImage.subject)) ||
+       (art.name==='facility' && ['rack','hw-server-return','hw-physical-server'].includes(coverImage.subject)))) pictures.delete(1);
+  return {pictures,art};
+}
+
 export async function renderReference(brief, options = {}) {
   // Validate even when used outside the CLI. The CLI separately checks source
   // grounding and the requested slide count before this rendering pass.
   validateBrief({ ...brief, slides: brief.slides.map(({ layout, ...s }) => s) });
   const design = selectDesign(options.originalBrief ?? brief, options);
   design.palette=paletteFor(design.theme);
+  if (!validCover('reference',options.cover)) throw Error('Choose --cover=yellow or --cover=warm.');
   const first = brief.slides[0];
+  if (first.kind==='cover') design.cover = options.cover ?? 'yellow';
   const simulation = simulationPages(options.sourceText).has(1) && !isSimulation([first.title,first.label,first.body].join(' '));
   if(simulation) {
     const prefix = brief.lang==='ko' ? '가상 사례' : 'Simulation';
@@ -377,14 +555,7 @@ export async function renderReference(brief, options = {}) {
     if (Object.hasOwn(s,'layout')) checkOverride(s,i+1,brief.lang);
   });
   if (options.planning) return artPlan(brief,design.theme,options.sourceText);
-  const pictures=await loadArtwork(brief, design.theme, options);
-  const art = options.art==='off' ? {} : await coverArt(brief, design.theme, options.sourceText ?? '');
-  // Preserve the more specific hardware photograph when the same subject is
-  // available both ways. Explicit images and lightweight installs still work.
-  const coverImage = pictures.get(1)?.meta;
-  if (art.src && coverImage?.origin==='vector' &&
-      ((art.name==='storage' && ['cluster','disk','rack','hw-ceph','hw-object-storage'].includes(coverImage.subject)) ||
-       (art.name==='facility' && ['rack','hw-server-return','hw-physical-server'].includes(coverImage.subject)))) pictures.delete(1);
+  const {pictures,art}=await referenceArtwork(brief,design.theme,options);
   const plan = { lang: brief.lang, design, slides: brief.slides.map((s, i) => {
     const page = i + 1;
     const explicit = Object.hasOwn(s, 'layout');
@@ -393,17 +564,23 @@ export async function renderReference(brief, options = {}) {
     const timed = !explicit && !trend && timedSeries(s, brief.lang);
     if ((timed || trend) && !candidates.includes('bar-comparison')) candidates.unshift('bar-comparison');
     const illustrated = !i && artCompositions.includes(art.name);
-    const layout = illustrated ? 'art-cover' : candidates[0];
+    const variant = family[candidates[0]] ? candidates.shift() : null;
+    const layout = illustrated ? 'art-cover' : family[variant] ?? candidates[0];
+    if (s.kind==='cover' && s.layout==='art-cover' && !pictures.has(page)) throw Error('Slide 1 needs a cover picture. Supply an illustration or omit layout.');
     const entry = {page,kind:s.kind,layout,candidates:illustrated ? [layout] : candidates,explicit,
       composition:(!i && art.name) || layout};
-    if (s.kind==='lead') return entry;
+    if (s.kind==='lead' || s.kind==='cover') return entry;
+    if (variant) return {...entry,composition:variant,bodySignals:[variant],bodyFallback:false,
+      candidates:[...new Set([layout,...candidates])],bodyCandidates:[variant,...candidates]};
     const fit = explicit ? null : bodyChoice(s,layout);
     return {...entry, bodySignals: explicit ? ['user-layout'] : trend ? ['monthly-trend'] : timed ? ['aligned-durations'] : [s.kind],
       bodyFallback:false, ...fit, bodyCandidates:fit ? [fit.composition,...candidates] : candidates};
   }) };
   if(simulation) plan.scope='simulation';
   varyAdjacentBodies(brief.slides,plan.slides);
-  const baseCss = (await Promise.all(['reference-layouts.css', 'theme.css', 'body-layouts.css'].map(file =>
+  const canvas = design.mode === 'auto' || design.theme === 'stage' ? 'warm' : 'theme';
+  if (canvas==='warm') design.bodyPalette = 'visualize';
+  const baseCss = (await Promise.all(['reference-layouts.css', 'theme.css', 'body-layouts.css', 'month-plan.css', 'visualize.css'].map(file =>
     readFile(new URL(file, import.meta.url), 'utf8')))).join('\n');
   const background = (art.src ? '[data-composition="' + art.name + '"]{--art:url(' + art.src + ')}' : '');
   const browser = await launchChromium();
@@ -420,8 +597,8 @@ export async function renderReference(brief, options = {}) {
       }
       const cover=pictures.get(1);
       const css=cover && !cover.meta.skipped ? baseCss : baseCss+background;
-      const slides = plan.slides.map((p, i) => renderSlide(brief.slides[i], p.page, brief, p, design.theme, pictures.get(p.page),options.sourceText));
-      await page.setContent(`<!doctype html><html lang="${brief.lang}" data-design="reference" data-theme="${design.theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+      const slides = plan.slides.map((p, i) => renderSlide(brief.slides[i], p.page, brief, p, design.theme, pictures.get(p.page),options.sourceText,canvas));
+      await page.setContent(`<!doctype html><html lang="${brief.lang}" data-design="reference" data-theme="${design.theme}" data-canvas="${canvas}" data-cover="${design.cover ?? 'none'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escape(brief.slides[0].title)}</title><style>${css}
 .preview {display:none}
 @media screen and (max-width:1279px) {
@@ -437,14 +614,18 @@ export async function renderReference(brief, options = {}) {
         await document.fonts.ready;
         await Promise.all([...document.images].map(image=>image.decode()));
       });
-      const errors = await page.evaluate(measure);
+      const errors = await page.evaluate(measure, plan.slides.map(p=>canvas==='warm' && !p.explicit &&
+        !['lead','cover'].includes(p.kind)));
       if (!errors.length) {
         for (const [number,{meta}] of pictures) {
+          if (meta.skipped && (meta.origin?.startsWith('svg-') || brief.slides[number-1].layout==='art-cover'))
+            throw Error('slide '+number+': requested artwork could not be placed ('+meta.skipped+').');
+          if (meta.skipped) console.warn('[art] Slide '+number+': picture skipped ('+meta.skipped+').');
           const p=plan.slides[number-1];
           p.image=meta;
           if (!meta.skipped) {
             p.composition='topic-'+meta.role;
-            if (p.kind==='lead') p.layout='art-cover';
+            if (p.kind==='lead' || p.kind==='cover') p.layout='art-cover';
             else {
               p.bodyCandidates=[p.composition,...p.bodyCandidates];
               p.bodySignals=['illustrated-concept'];
@@ -452,8 +633,15 @@ export async function renderReference(brief, options = {}) {
             }
           }
         }
+        // The offline orbit layout can use a CSS ring without a reference photo.
+        const first=plan.slides[0];
+        if (first.composition===art.name && art.src?.startsWith('data:image/jpeg;base64,')) first.bundledBackground=true;
         for (const item of plan.slides) item.referencePage = ({storage:9, facility:32})[item.composition] ?? examplePage(item.layout, brief.slides[item.page - 1]);
-        plan.story = reviewStory(brief.slides,plan.slides);
+        const renderedCopy = await page.locator('.slide').evaluateAll(slides => slides.map(s => {
+          const text = [...s.querySelectorAll(':scope > :is(header, main, aside)')].map(el=>el.innerText).join('');
+          return [...text.normalize('NFC').replace(/\s/gu,'')].length;
+        }));
+        plan.story = reviewStory(brief.slides,plan.slides,brief.lang,renderedCopy);
         return { html: (await page.content()) + '\n', plan };
       }
       for (const i of new Set(errors.map(e => e.index))) {
@@ -463,13 +651,14 @@ export async function renderReference(brief, options = {}) {
           picture.meta.skipped=errors.find(e=>e.index===i && e.reason)?.reason ?? 'copy-fit';
           continue;
         }
-        if (p.kind!=='lead' && !p.explicit) {
+        if (p.kind!=='lead' && p.kind!=='cover' && !p.explicit) {
           p.bodyFallback = true;
           if (p.composition !== p.layout) {
             const choice=p.bodyCandidates[p.bodyCandidates.indexOf(p.composition)+1];
             if(p.kind==='architecture' && p.bodySignals.includes('hypothesis') && choice===p.layout) {
               throw Error('slide '+p.page+' ('+p.composition+') '+errors.find(e=>e.index===i).message);
             }
+            if (family[p.composition]) p.layout = choice;
             p.composition = choice ?? p.layout;
             continue;
           }

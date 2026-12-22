@@ -1,0 +1,120 @@
+/* Light Visualize palette, composited on #fafaf9. Only automatic body pages
+   opt in. Restrict this stylesheet to paint so line breaks, scaling and
+   native PowerPoint object bounds remain independent of the palette. */
+[data-canvas=warm] .slide[data-palette=visualize][data-composition] {
+  --ink:#0f172a; --muted:#455368; --rule:#cfd3d9;
+  --accent:#2563eb; --soft:#edf1f8; --mist:#edf1f8;
+  --blue-text:#235bd8; --blue-note:#1c439a; --blue-field:#e9eef7;
+  --violet-text:#6938c8; --violet-field:#f2eef8;
+  --green-text:#077f5e; --green-note:#096350; --green-field:#ebf4f0;
+  --amber-text:#9e5b10; --amber-field:#f7efe5; --secondary:#5f6e85;
+  --band:var(--blue-field); --on-band:var(--ink); --lead:var(--blue-text);
+  color:var(--ink)
+}
+[data-canvas=warm] .slide[data-palette=visualize][data-composition] :is(header,h1,.plot-name) { color:var(--ink) }
+[data-canvas=warm] .slide[data-palette=visualize][data-composition] .label { color:var(--accent) }
+[data-canvas=warm] .slide[data-palette=visualize][data-composition] footer { color:var(--secondary) }
+[data-canvas=warm] .slide[data-palette=visualize][data-composition] .note-rule { background-color:var(--soft) }
+[data-canvas=warm] .slide[data-palette=visualize][data-composition] .note { color:var(--blue-note) }
+[data-canvas=warm] .slide[data-palette=visualize]:is(.split,.decision-split) .note-rule { background-color:var(--rule) }
+[data-canvas=warm] .slide[data-palette=visualize].decision-split .note { color:var(--muted) }
+[data-canvas=warm] .slide[data-palette=visualize]:is([data-composition=two-stage],[data-composition=paired-routes],
+  [data-composition=side-table],[data-composition=limits],[data-composition=proposal],
+  [data-composition=process-track],[data-composition=worked-case]) .note-rule { background-color:var(--accent) }
+
+/* Text and chart keys. Green marks a measured improvement, not merely a
+   negative number. Unmeasured figures retain their own neutral text. */
+[data-canvas=warm] .slide[data-palette=visualize]:is(.metrics,.body-auto) .value,
+.slide[data-palette=visualize] :is(.budget-amount,.budget-request .budget-detail,.index,.steps .action) { color:var(--blue-text) }
+.slide[data-palette=visualize] .budget-rule { background-color:var(--accent) }
+.slide[data-palette=visualize] .axis-label { color:var(--muted) }
+[data-canvas=warm] .slide[data-palette=visualize].split .label { color:var(--blue-text) }
+[data-canvas=warm] .slide[data-palette=visualize]:is(.metrics,.body-auto) .value[data-color-role=attention] { color:#a65f0f }
+[data-canvas=warm] .slide[data-palette=visualize]:is(.metrics,.body-auto) .value[data-color-role=unknown] { color:var(--secondary) }
+[data-canvas=warm] .slide[data-palette=visualize]:is(.metrics,.body-auto) .value[data-color-role=improved],
+.slide[data-palette=visualize] .plot-change.improved,
+[data-canvas=warm] .slide[data-palette=visualize] table td[data-color-role=improved] { color:var(--green-text) }
+[data-canvas=warm] .slide[data-palette=visualize].bar-comparison:has(.improved):not(:has(.plot-change:not(.improved))) .note-rule { background-color:var(--green-field) }
+[data-canvas=warm] .slide[data-palette=visualize].bar-comparison:has(.improved):not(:has(.plot-change:not(.improved))) .note { color:var(--green-note) }
+
+/* Tints are deliberately subtler for full-width decision fields. */
+[data-canvas=warm] .slide[data-palette=visualize].split .field,
+.slide[data-palette=visualize].decision-split .item:first-child .fill { background-color:var(--blue-field) }
+.slide[data-palette=visualize].decision-split .item:first-child .topic { color:var(--blue-text) }
+.slide[data-palette=visualize].decision-split .item:nth-child(2) .fill { background-color:var(--violet-field) }
+.slide[data-palette=visualize].decision-split .item:nth-child(2) .topic { color:var(--violet-text) }
+.slide[data-palette=visualize].decision-split .item:nth-child(-n+2) .detail { color:var(--muted) }
+.slide[data-palette=visualize].decision-split .item .fill[data-color-role=hold],
+.slide[data-palette=visualize].stop-go .item:last-child .fill { background-color:var(--amber-field) }
+.slide[data-palette=visualize].decision-split .item .topic[data-color-role=hold],
+.slide[data-palette=visualize].stop-go .item:last-child .topic { color:var(--amber-text) }
+.slide[data-palette=visualize].readiness-checklist .fill { background-color:var(--soft) }
+.slide[data-palette=visualize].split .topic { color:var(--blue-text) }
+
+/* An automatically chosen dark theme may also supply dark cells. Reset
+   both foreground and background on a light page, before the focus rules. */
+.slide[data-palette=visualize]:is(.number-table,.monthly-schedule,.option-matrix,[data-composition=rate-table]) td {
+  background-color:white
+}
+[data-canvas=warm] .slide[data-palette=visualize][data-composition=rate-table] table[data-compare] td[data-rate]+td[data-rate]+td {
+  color:var(--blue-note)
+}
+[data-canvas=warm] .slide[data-palette=visualize][data-composition=rate-table] table[data-compare] td[data-rate]+td[data-rate]+td[data-color-role=improved] {
+  color:var(--green-text)
+}
+.slide[data-palette=visualize] .portion { background-color:#2e69ec }
+.slide[data-palette=visualize] .portion.exception { background-color:#a67af1 }
+.slide[data-palette=visualize]:is(.topology-map,.architecture.evidence-pair,.architecture.decision-tree) .node:has(.fill) .fill {
+  background-color:var(--soft)
+}
+.slide[data-palette=visualize]:is(.topology-map,.architecture.evidence-pair,.architecture.decision-tree) .node:has(.fill) .detail { color:var(--ink) }
+.slide[data-palette=visualize].architecture:is(.topology-map,.evidence-pair,.decision-tree) .node:has(.fill) .topic { color:var(--blue-text) }
+
+/* Match category headers to their chart series. Avoid giving ordinary
+   measurements a positive, negative or warning status. */
+[data-canvas=warm] .slide[data-palette=visualize] table th { background-color:var(--soft); color:var(--blue-note) }
+[data-canvas=warm] .slide[data-palette=visualize] table td { color:var(--ink) }
+[data-canvas=warm] .slide[data-palette=visualize] table :is(td,th) { border-color:#dce3ed }
+[data-canvas=warm] .slide[data-palette=visualize] :is(table[data-compare] th:nth-child(2),th[data-color-role=previous]) {
+  background-color:var(--violet-field); color:var(--violet-text)
+}
+[data-canvas=warm] .slide[data-palette=visualize] :is(table[data-compare] th:nth-child(3),th[data-color-role=proposed]) {
+  background-color:var(--blue-field); color:var(--blue-text)
+}
+[data-canvas=warm] .slide[data-palette=visualize] table[data-compare] td:nth-child(2)[data-rate] { background-color:var(--violet-field) }
+[data-canvas=warm] .slide[data-palette=visualize] table[data-compare] td:nth-child(3)[data-rate],
+[data-canvas=warm] .slide[data-palette=visualize].number-table td:last-child:not([data-color-role=improved]) { background-color:var(--soft); color:var(--blue-note) }
+.slide[data-palette=visualize].decision-table td:last-child { background-color:#f3f6fb }
+.slide[data-palette=visualize].auto-table tr[data-evidence] td,
+.slide[data-palette=visualize].price-terms tbody tr:first-child td { background-color:#f3f6fb }
+[data-canvas=warm] .slide[data-palette=visualize].price-terms table th:nth-child(2) {
+  background-color:var(--violet-field); color:var(--violet-text)
+}
+[data-canvas=warm] .slide[data-palette=visualize].price-terms table th:nth-child(3) {
+  background-color:var(--blue-field); color:var(--blue-text)
+}
+.slide[data-palette=visualize].monthly-schedule td.active { background-color:var(--blue-field) }
+.slide[data-palette=visualize] td.occupied { background-color:#2e69ec }
+.slide[data-palette=visualize] td.parallel { background-color:var(--violet-field) }
+[data-canvas=warm] .slide[data-palette=visualize] table :is(th,.occupied).parallel { background-color:var(--violet-text); color:white }
+
+/* Preserve the identity of named equipment, owners, and branches. */
+[data-canvas=warm] .slide[data-palette=visualize].body-auto .item:not(.request) .detail { color:var(--muted) }
+[data-canvas=warm] .slide[data-palette=visualize].body-auto:is([data-composition=process],[data-composition=review-rows],[data-composition=scope-checks]) .item:not(.request) .topic { color:var(--blue-text) }
+[data-canvas=warm] .slide[data-palette=visualize].body-auto .item .detail[data-diagram-role=destination],
+.slide[data-palette=visualize] .item [data-diagram-role=owner],
+.slide[data-palette=visualize] .tree :is([data-diagram-role=condition-a],[data-color-role=proposed]) { color:var(--blue-text) }
+.slide[data-palette=visualize] [data-diagram-role=via] { color:var(--muted) }
+.slide[data-palette=visualize] :is([data-diagram-role=entry],[data-diagram-role=path-a]) { background-color:var(--accent) }
+.slide[data-palette=visualize] .tree :is([data-diagram-role=condition-b],[data-diagram-role=management],[data-color-role=previous]),
+.slide[data-palette=visualize] .item [data-diagram-role=judge] { color:var(--violet-text) }
+.slide[data-palette=visualize] .tree [data-diagram-role=path-b] { background-color:#7c3aed }
+.slide[data-palette=visualize] .tree [data-diagram-role=junction] { background-color:var(--secondary) }
+.slide[data-palette=visualize] .tree [data-diagram-role=storage] { color:var(--green-note) }
+.slide[data-palette=visualize] .tree .child [data-diagram-role=management-field],
+.slide[data-palette=visualize] .item [data-diagram-role=judgment] { background-color:var(--violet-field) }
+.slide[data-palette=visualize] .judge[data-diagram-role=judgment] ~ :is(.task,.result) { color:var(--ink) }
+.slide[data-palette=visualize] .tree .child [data-diagram-role=storage-field] { background-color:var(--green-field) }
+.slide[data-palette=visualize].branch-path .root .topic { color:var(--ink) }
+.slide[data-palette=visualize].branch-path .tree :is(.stem,.fork,.arm-a,.arm-b):not([data-diagram-role]) { background-color:var(--secondary) }
+.slide[data-palette=visualize].scope-map .child .fill:not([data-diagram-role]) { background-color:var(--soft) }

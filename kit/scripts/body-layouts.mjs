@@ -3,9 +3,10 @@ import {canChart,comparisonBlocked} from './reference-layout-charts.mjs';
 
 const norm = s => s.normalize('NFC').trim().replace(/\s+/g,' ');
 const short = (s,max) => !/[\n\r]/u.test(s) && [...s].length <= max;
+const shortDetail = s => short(s,42);
 const undecided = /미측정|미집계|미확인|미정|확인 중|조사 중|미조사|\b(?:unmeasured|unknown|pending|not measured|not available|not tracked)\b/i;
 // Operational fields such as "request size" cannot establish a decision.
-export const decision = /승인|요청(?!\s*(?:크기|유형|건수|수|주소|경로|시간|방식|본문|헤더))|제안|보류|심의|결정|연장|판단|채택|\b(?:approve|approval|defer|request(?!\s+(?:size|type|count|id|payload|method|time|body|headers?|path|url|rate)\b)|proposal|decide|decision|extend)\b/i;
+export const decision = /승인|요청(?!\s*(?:크기|유형|건수|수|주소|경로|시간|방식|본문|헤더|집중도|난도|지연|처리량|빈도|속도|실패율|성공률))|제안|보류|심의|결정|연장|판단|채택|\b(?:approve|approval|defer|request(?!\s+(?:size|type|count|id|payload|method|time|body|headers?|path|url|rate)\b)|proposal|decide|decision|extend)\b/i;
 const emphasis = /결정|승인 여부|판단|채택|\b(?:approve|decision|decide|approval)\b/i;
 const asks = k => emphasis.test(k) || (decision.test(k) && /요청|\brequest\b/i.test(k));
 export const example = /예시|활용 예|적용 사례|\b(?:example|use case|application)\b/i;
@@ -130,6 +131,51 @@ function outcomeSplit(s,c,sourceText) {
   return {percent:100*x.n/(x.n+y.n),negative};
 }
 
+// Color is an annotation on the final composition. It must never choose the
+// layout, add a node, or change the meaning of an explicit author layout.
+export function diagramRoles(s, composition) {
+  if (s.layout || !s.items) return;
+  if (composition==='paired-routes' && s.items.length===2) {
+    const [a,b]=s.items.map(([,route])=>norm(route.split('→')[1] ?? ''));
+    if (a && a===b) return {
+      'item-1-via':'via','item-2-via':'via',
+      'item-1-next':'entry','item-2-next':'entry',
+      'item-1-detail':'destination','item-2-detail':'destination'
+    };
+  }
+  if (composition==='conditional-handoff' && s.items.length===3) {
+    const [a,b,c]=s.items.map(([name])=>norm(name).toLowerCase());
+    if (a && a===c && a!==b) return {
+      'item-1-topic':'owner','item-1-value':'owner','item-3-topic':'owner','item-3-value':'owner',
+      'item-2-topic':'judge','item-2-field':'judgment'
+    };
+  }
+  if (s.kind!=='architecture' || s.items.length!==3 || !['branch-path','scope-map'].includes(composition)) return;
+  const copy=norm([s.label,s.title,...s.items.flat(),s.note].join(' '));
+  const [root,a,b]=s.items.map(([name])=>norm(name));
+  if (a.toLowerCase()===b.toLowerCase()) return;
+  if (composition==='branch-path') {
+    // Simultaneous writes and before/after comparisons also use this layout.
+    const logic=norm([s.title,root,s.items[0][1]].join(' '));
+    if (!/라우팅|(?:조건|경로|요청|유형별) 분기|분기 (?:조건|처리|기준)|분류|판단|판정|선택|\b(?:routing|route|branch|select|decide|decision|classify)\b/i.test(logic) ||
+        /동시|병렬|이중 (?:기록|쓰기)|비교|하지 않|아님|없음|\b(?:simultaneous\w*|parallel|dual write|comparison|not|without|no)\b/i.test(copy)) return;
+    return {'node-1-topic':'condition-a','node-2-topic':'condition-b','arm-a':'path-a','arm-b':'path-b'};
+  }
+  if (composition==='scope-map') {
+    // The green tint identifies storage hardware, never a service health state.
+    const role=name=>{
+      const management=/^(?:MON|MGR|management|control plane)\b|^관리\s*(?:서버|노드)/i.test(name);
+      const storage=/^(?:OSD|HDD|SSD|storage)\b|^(?:저장\s*(?:서버|장치)|스토리지)/i.test(name);
+      if (management!==storage) return management ? 'management' : 'storage';
+    };
+    const left=role(a),right=role(b);
+    if (!left || !right || left===right ||
+        /정상|성공|실패|신호등|상태별|\b(?:healthy|unhealthy|success|failure|pass|fail|status)\b/i.test(copy)) return;
+    return {'node-1-topic':left,'node-1-field':left+'-field','node-2-topic':right,'node-2-field':right+'-field',
+      stem:'junction',fork:'junction','arm-a':'junction','arm-b':'junction'};
+  }
+}
+
 // A title alone cannot turn a checklist into a path. Match all three roles in
 // source order. The architecture kind still means one root with two branches.
 export function diagramChoice(s) {
@@ -162,6 +208,64 @@ export function timedSeries(s,lang) {
     units.every(u=>u && u===units[0]) && canChart(s,lang);
 }
 
+// Route labels stay attached to their own endpoints. A source comparison
+// or a pair of numbers alone is never evidence for a directional link.
+function pairDiagram(s) {
+  if (s.layout || s.kind!=='actions' || s.items.length!==2) return;
+  const heading=norm(s.label+' '+s.title);
+  const rows=s.items.map(row=>norm(row.join(' ')));
+  const copy=[heading,...rows,s.note,s.source].filter(Boolean).map(norm).join(' ');
+  if (hypothesis.test(copy) || openQuestion.test(copy) || undecided.test(copy) ||
+      /가정|추정|초안|검토\s*중|역순|역방향|미연결|연결되지|않|아니|아닌|아님|무관|불확실|철회|폐기|중단|(?:연결|순서|흐름|방향)(?:이|가|은|는)?\s*없|\b(?:reverse|not|no|unknown|disconnected|hypothetical|proposed|under review|draft|without)\b/i.test(copy)) return;
+  if (/[\u2190-\u21ff\u2794-\u27bf\u27f0-\u27ff\u2900-\u297f]|<[-=]|[-=]>/u.test(copy.replaceAll('→',''))) return;
+  if (norm(s.items[0][0]).toLowerCase()===norm(s.items[1][0]).toLowerCase()) return;
+  if (/경로|파이프라인|\b(?:routes|paths|pipelines)\b/i.test(heading) &&
+      s.items.every(([name,detail])=>short(name,25) && !name.includes('→') &&
+        /^[^→\n]+→[^→\n]+$/u.test(detail) && detail.split('→').every(part=>part.trim() && short(part.trim(),26)))) {
+    return 'paired-routes';
+  }
+  if (!/순서|단계|이후|한 뒤|처리 흐름|\b(?:sequence|stages|steps|followed by)\b/i.test(heading) ||
+      /병렬|동시|독립|비교|대안|분기|제안|양방향|따로|별개|출력(?:을|이|부터)?\s*(?:먼저|후\s*입력|다음\s*입력)|먼저\s*출력|입력(?:은|을)?\s*나중|→|\b(?:parallel|independent|simultaneous|comparison|alternative|proposal|separate|output first|output before input)\b/i.test(copy)) return;
+  const [first,last]=s.items.map(row=>row.map(norm));
+  // A reversed or partial step number takes precedence over a plausible I/O pair.
+  const input=/^(?:입력|input)(?:\s|$)/i, output=/^(?:출력|output)(?:\s|$)/i;
+  const one=/^(?:첫 단계|1\s*단계|step 1|stage 1)(?:\s|$)/i;
+  const two=/^(?:다음 단계|2\s*단계|step 2|stage 2)(?:\s|$)/i;
+  const starts=(values,pattern)=>values.some(v=>pattern.test(v));
+  if (starts(first,output) || starts(last,input) || starts(first,two) || starts(last,one)) return;
+  if ([...first,...last].some(v=>/^(?:(?:첫|다음|\d+)\s*단계|(?:step|stage) \d+)/i.test(v))) {
+    if (starts(first,one) && starts(last,two)) return 'two-stage';
+    return;
+  }
+  if (starts(first,input) && starts(last,output)) return 'two-stage';
+}
+
+// A line break can be ordinary wrapping. Require joined inputs, an explicit
+// check and a notification plus a conditional action, never an inferred else.
+function conditionalHandoff(s) {
+  const heading=norm([s.label,s.title].join(' '));
+  if (s.layout || !/순서|절차|흐름|프로세스|\b(?:sequence|procedure|workflow|steps|process|flow)\b/i.test(heading)) return false;
+  const context=norm([heading,...s.items.flat(),s.note,s.source].join(' '));
+  if (hypothesis.test(context) || openQuestion.test(context) || undecided.test(context) ||
+      /[\u2190-\u21ff\u2794-\u27bf\u27f0-\u27ff\u2900-\u297f]|[-=]>|<[-=]|(?:첫|다음|\d+)\s*단계|\b(?:step|stage) \d/iu.test(context) ||
+      /추정|가정|검토안|제안|초안|검토 중|미연결|불확실|역순|역방향|양방향|무관|동시|병렬|독립|따로|먼저|생략|중단|제외|누락|비활성|보류|하지 말|않|없|아님|아니|아닌|또는|혹은/.test(context) ||
+      /\b(?:disconnected|parallel|independent|simultaneous|either|or|reverse|alternative|hypothetical|proposed|under review|without|before|not|no|skip\w*|disabled|cancel\w*|instead)\b/i.test(context)) return false;
+  const [[,collect,inputs],[,check,judgment],[,notice,action]]=s.items;
+  // A request that depends on receipt of a notice follows it in sequence.
+  if (/알림|통보|통지|전송|발송|회신|\b(?:alert|notif\w*|reply|receipt)\b/i.test(action) ||
+      /(?:알림|통보|통지).{0,15}(?:이후|완료|후|성공|실패|다음)|\bafter\b/i.test(context)) return false;
+  const pair=/^([^\r\n]+?)(과|와| 및| and)\r?\n([^\r\n]+)$/i.exec(inputs.normalize('NFC'));
+  if (!pair || ![pair[1],pair[3]].every(v=>v.trim() && short(v,20)) ||
+      (/[과와]/.test(pair[2]) && !/(?:기록|내역|명단|목록|정보|신청서|자료|응답|데이터|로그|파일|원장|번호|양식)$/.test(pair[1])) ||
+      norm(pair[1]).toLowerCase()===norm(pair[3]).toLowerCase()) return false;
+  return s.items.every(([name,task])=>short(name,13) && short(task,16)) &&
+    short(judgment,20) && short(action,34) &&
+    /^(?:(?:두 )?입력(?: 자료| 데이터)? 수집|(?:collect|gather|read) (?:two |both )?inputs)$/i.test(norm(collect)) &&
+    /(?:대조|검증|판정|분류|판별)$|^(?:check|compare|validate|match|reconcile|classify)\b/i.test(norm(check)) &&
+    /(?:알림|통지|통보)$|^notify\b|\b(?:notification|alert)$/i.test(norm(notice)) &&
+    /(?:대상에?만|경우에?만|시에?만|때만) .+(?:생성|제출|등록|발송|접수|전달|실행)$|^(?:create|send|submit|open|file) .+\bonly (?:if|when|for) .+/i.test(norm(action));
+}
+
 export function bodyChoice(s, layout) {
   const pick = (composition,...bodySignals) => ({composition,bodySignals});
   if (s.kind === 'table') {
@@ -184,6 +288,8 @@ export function bodyChoice(s, layout) {
     const evidence = evidenceChoice(s);
     if (evidence) return evidence;
   }
+  const pair=layout==='evidence-pair' && pairDiagram(s);
+  if (pair) return pick(pair,pair==='two-stage'?'ordered-pair':'independent-routes');
   const diagram=diagramChoice(s);
   if (diagram) return pick(diagram,'ordered-roles');
   if (s.kind==='architecture' && n===3) {
@@ -199,6 +305,7 @@ export function bodyChoice(s, layout) {
   }
   if (s.kind==='steps' && layout==='ordered-flow' && n===3) {
     if (fork(keys[1],keys[2])) return pick('fork','exclusive-outcomes');
+    if (conditionalHandoff(s)) return pick('conditional-handoff','two-inputs','conditional-action');
     if (example.test(keys[2])) return pick('example-flow','two-steps','example-last');
     if (s.items.every(([k,v,d])=>short(k,10)&&short(v,18)&&short(d,34)) &&
       !keys.some(k=>/경우|(?:^|\s)시$|\b(?:if|unless|else)\b/i.test(k))) {
@@ -221,6 +328,15 @@ export function bodyChoice(s, layout) {
     }
   }
   if (s.kind==='actions') {
+    if (n===3 && ['checklist','decision-split'].includes(layout) &&
+        /^(?:적용 대상|적용 범위|검토 대상|scope|applies to)$/i.test(keys[0]) &&
+        /대조|확인|검증|\b(?:check|verify|comparison)\b/i.test(keys[1]) &&
+        /이력|기록|예외|\b(?:history|records|exceptions)\b/i.test(keys[2]))
+      return pick('scope-checks','shared-scope','verification-and-records');
+    if (n<=3 && ['checklist','evidence-pair','field-register'].includes(layout) &&
+        s.items.every(([k])=>short(k,14)) && s.items.some(([,detail])=>!shortDetail(detail))) {
+      return pick('review-rows','long-details');
+    }
     if (layout==='editorial-index' && n===4) {
       if (asks(keys[3])) return pick('closing-request','decision-last');
       if (asks(keys[0])) return pick('opening-request','decision-first');
@@ -259,9 +375,14 @@ export function varyAdjacentBodies(slides, planSlides) {
   for (let i=1; i<slides.length; i++) {
     const s=slides[i], prior=slides[i-1], plan=planSlides[i], previous=planSlides[i-1];
     if (plan.explicit || s.kind!=='actions' || ![2,3].includes(s.items.length)) continue;
-    const c=plan.composition, before=previous.bodySignals?.includes('ordered-roles') ? previous.layout : previous.composition;
+    if (plan.bodySignals?.includes('long-details')) continue;
+    // Columns were chosen on the previous pass. Match their base layout so a
+    // third distinct checklist can use rows without changing comparison pairs.
+    const afterColumns=previous.composition==='review-columns';
+    const c=plan.composition;
+    const before=afterColumns || previous.bodySignals?.includes('ordered-roles') ? previous.layout : previous.composition;
     if (c!==before && !(sideRail.has(c) && sideRail.has(before))) continue;
-    if (sameTopics(prior,s) || sameTopics(slides[i+1]??{},s) ||
+    if (sameTopics(prior,s) || sameTopics(slides[i+1]??{},s) || (afterColumns && sameTopics(slides[i-2]??{},s)) ||
         comparisons.test(s.title+' '+s.label) || comparisons.test(prior.title+' '+prior.label)) continue;
     const keys=s.items.map(([key])=>norm(key));
     const request=singleRequest(keys);
@@ -270,7 +391,7 @@ export function varyAdjacentBodies(slides, planSlides) {
     else if (['proposal','closing-request','decision-split'].includes(c) && request>=0) next='decision-focus';
     else if (['limits','worked-case','evidence-pair'].includes(c)) next='review-rows';
     else if (['checklist','field-register'].includes(c) && request<0 &&
-      s.items.every(([k,v])=>short(k,18)&&short(v,44))) next='review-columns';
+      s.items.every(([k,v])=>short(k,18)&&shortDetail(v))) next=afterColumns?'review-rows':'review-columns';
     if (!next) continue;
     plan.composition=next;
     plan.bodySignals=[...plan.bodySignals,'adjacent-layout',request>=0?'single-request':'changed-topics'];
@@ -289,16 +410,32 @@ export function composeBody(s,plan,{text,shape,sourceText},table) {
   const section=(id,cls)=>shape(id,cls);
   const line=(id,cls)=>shape(id,cls,'','line');
   const terminal = name => shape(name,name,'','ellipse');
-  const diagram=c==='fork' || c==='network-branch' ? ['stem','bridge','upper','lower'].map(k=>line(k,k)).join('')+
+  const diagram=c==='conditional-handoff' ?
+    ['in-top','in-bottom','in-join','out-stem','out-join'].map(k=>line(k,k)).join('')+
+      ['in-next','out-top','out-bottom'].map(k=>shape(k,k,'','rightArrow')).join('') :
+    c==='fork' || c==='network-branch' ? ['stem','bridge','upper','lower'].map(k=>line(k,k)).join('')+
       (c==='network-branch'?['start','branch-a','branch-b'].map(terminal).join(''):'') :
+    c==='two-stage' ? shape('next','next','','rightArrow') :
     c==='transfer' ? section('boundary','boundary')+line('join','join')+terminal('start')+terminal('end') :
     c==='example-flow' ? line('join','join')+terminal('end') :
     sequence ? line('axis','axis') : '';
   const cells=s.kind==='table' ? table : s.items.map(([a,b,d],i)=>{
     const id=arch?'node-'+i+'-':'item-'+(i+1)+'-';
+    if (c==='conditional-handoff') {
+      const [first,second]=d.split(/\r?\n/);
+      const action=text(id+'value','task',b,2);
+      return '<div class="item">'+(i===1 ? section(id+'field','judge') : '')+
+        '<div class="actor">'+text(id+'topic','owner',a,1)+(i===0?action:'')+'</div>'+
+        (i===0?text(id+'source','input',first,2):action)+text(id+'detail','result',second??d,2)+'</div>';
+    }
+    if (c==='paired-routes') {
+      const [via,to]=b.split('→').map(v=>v.trim());
+      return '<div class="item">'+(i?section(id+'rule','rule'):'')+text(id+'topic','topic',a)+
+        text(id+'via','via',via)+shape(id+'next','next','','rightArrow')+text(id+'detail','detail',to)+'</div>';
+    }
     const focus = c==='opening-request' && i===0 || c==='closing-request' && i===s.items.length-1 ||
       c==='decision-focus' && asks(norm(a));
-    const field=(!i && ['evidence-review','network-branch'].includes(c)) || (c==='decision-focus' && focus);
+    const field=(!i && ['evidence-review','network-branch','scope-checks'].includes(c)) || (c==='decision-focus' && focus);
     const mark=sequence ? shape(id+'dot','dot','','ellipse') :
       c==='architecture-stack' ? shape(id+'edge','edge','','diamond')+shape(id+'layer','layer','','diamond')+line(id+'callout','callout') :
       c==='data-flow' ? shape(id+'station','station','','ellipse')+(i===2?'':shape(id+'link','link','','rightArrow')) :

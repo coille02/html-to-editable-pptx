@@ -228,6 +228,7 @@ export async function buildBrief(brief, { sourceText, expectedSlides, design = '
     throw new Error('Choose --design=adaptive, --design=kakaopay, --design=kakaopay-yellow, --design=training or --design=classic.');
   }
   validateBrief(brief, { sourceText, expectedSlides });
+  if (brief.slides[0].kind==='cover') throw Error('Use create-presentation.mjs --design=reference for a standalone cover.');
   let css = await readFile(new URL('./brief.css', import.meta.url), 'utf8');
   if (design !== 'training' && brief.slides.some(s => s.kind === 'architecture')) {
     css += await readFile(new URL('./architecture.css', import.meta.url), 'utf8');

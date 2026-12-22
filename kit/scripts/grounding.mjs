@@ -78,6 +78,20 @@ function atMonth(before, context, unit) {
   return periodOf(months.at(-1));
 }
 
+export function expandRates(text) {
+  return text.replace(/(?<![\d.,+\-/])(\d+(?:\.\d+)?)(\s*(?:→|->)\s*\d+(?:\.\d+)?\s*%)(?![pP]|\s*포인트)/g, '$1%$2');
+}
+
+export function rateContext(value, label, title) {
+  if (typeof value!=='string' || !/(?:→|->)/.test(value)) return label;
+  const order=rateOrder(title);
+  return order ? label+' '+order.from+' 대비 '+order.to : label;
+}
+
+function rateOrder(text) {
+  return monthComparison(String(text).replace(/(월)\s*(?:→|->)\s*(?=\d)/g,'$1 대비 '));
+}
+
 export function monthlyGrounding(sourceText) {
   const source = normalized(sourceText);
   const undated = !source.includes('월');
@@ -97,7 +111,20 @@ export function monthlyGrounding(sourceText) {
   const unambiguous = !multipleYears(source);
   const months = new Set(Array.from(source.matchAll(month), periodOf));
   function expand(value, context, fail) {
-    let text = normalized(value);
+    let text = expandRates(normalized(value));
+    if (periods.length===2) {
+      for (const [,a,b] of text.matchAll(/(?<![\d.])(\d+(?:\.\d+)?)\s*%\s*(?:→|->)\s*(\d+(?:\.\d+)?)\s*%(?![pP])/g)) {
+        const rates = periods.map(p=>records.filter(r=>r.period===p && r.key==='complete-rate'));
+        if (!rates.every(r=>r.length===1)) continue;
+        const pair=rates.map(r=>r[0].n);
+        const order=rateOrder(text)??rateOrder(context);
+        if (order && (order.from===order.to || !periods.includes(order.from) || !periods.includes(order.to)))
+          fail('The comparison must use two distinct source months.');
+        if (order?.from===periods[1] && order.to===periods[0]) pair.reverse();
+        if (pair.includes(+a) && pair.includes(+b) && (pair[0]!==+a || pair[1]!==+b))
+          fail('Monthly completion rates do not match the source order.');
+      }
+    }
     if (/^\s*\d+\s*$/.test(text) && /\(건\)|\[건\]|단위\s*[:：]\s*건/.test(context)) text += '건';
     if (unambiguous) text = text.replace(shortMonths,(s,y,a,b)=>{
       if ((y && y!==year) || Number(a)+1!==Number(b) ||
@@ -133,7 +160,10 @@ export function monthlyGrounding(sourceText) {
     const before = token.line.slice(0,token.index).split(/[!?。;\n]|\.(?!\d)/).at(-1);
     const after = token.after;
     let period = atMonth(before,context,unit);
-    if (period===periods[0] && periods.length===2 && /(?:%|건)\s*(?:에서|→|->)\s*$/.test(before))
+    const order = unit==='%' && rateOrder(before+' '+context);
+    if (order && /^\s*(?:→|->)\s*\d+(?:\.\d+)?\s*%/.test(after)) period=order.from;
+    else if (order && /%\s*(?:→|->)\s*$/.test(before)) period=order.to;
+    else if (period===periods[0] && periods.length===2 && /(?:%|건)\s*(?:에서|→|->)\s*$/.test(before))
       period = periods[1];
     const local = before.split(/[,·]|\d+\s*(?:건|%p?)/).at(-1);
     let key;

@@ -5,13 +5,13 @@ import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 export const root = fileURLToPath(new URL('../', import.meta.url));
-export const version = '0.6.3';
+export const version = '0.6.4';
 export const catalogVersion = 5;
 export const layoutCount = 27;
 export const runtime = [
   'assets/benchmarks.json', 'references/office-check.md','references/benchmark.md',
   'LICENSE', 'references/visualize/LICENSE', 'references/offline.md',
-  'references/internal-llm.md','references/replay.md', 'references/fact-review.md',
+  'references/internal-llm.md','references/svg-art.md','references/replay.md', 'references/fact-review.md',
   ...[
     'claim-checks.mjs','design-benchmarks.json','office-check.py','benchmark.mjs','score-runs.mjs',
     'adaptive.css','adaptive.mjs','architecture.css','authored-deck.mjs',
@@ -23,11 +23,11 @@ export const runtime = [
     'korean-slide-copy.mjs','native-evidence.mjs','native-evidence.py',
     'preflight.mjs','preflight-kit.mjs','qa-design.py','qa-export-manifest.mjs','qa-facts.mjs',
     'qa-html-deck.mjs','qa-korean-copy.mjs','qa-layout.mjs','qa-pptx-package.mjs',
-    'reference-layouts.mjs','reference-layouts.css','reference-layout-charts.mjs',
+    'reference-layouts.mjs','reference-layouts.css','visualize.css','visualize-palette.mjs','reference-layout-charts.mjs','month-plan.mjs','month-plan.css',
     'design-selector.mjs','theme-art.mjs','cover-direction.mjs','presentation-meaning.mjs','presentation-edit.mjs','vector-art.mjs','art-infrastructure.mjs','art-payments.mjs','art-systems.mjs',
     'art-parts.mjs','art-finance.mjs','art-hardware.mjs','art-network.mjs',
     'art-operations.mjs','art-development.mjs','art-everyday.mjs',
-    'image-input.mjs','topic-art.mjs','theme.css','compare-designs.mjs',
+    'delivery.mjs','svg-art.mjs','svg-validate.py','image-input.mjs','topic-art.mjs','theme.css','compare-designs.mjs',
     'body-layouts.mjs','body-layouts.css','fact-bindings.mjs','story-review.mjs','blind-review.mjs',
     'source-facts.mjs','evidence-terms.mjs','restore-scope.mjs','training.css','training.mjs'
   ].map(file => 'scripts/' + file)

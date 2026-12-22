@@ -1,10 +1,10 @@
 * { box-sizing:border-box; margin:0; padding:0; min-width:0 }
 body {
-  --ink:#171c23; --muted:#4d5a69; --rule:#c8cfd5; --sun:#ffdd12; --soft:#fff7c1;
+  --paper:#fafaf9; --ink:#171c23; --muted:#4d5a69; --rule:#c8cfd5; --sun:#ffdd12; --soft:#fff7c1;
   font:400 25px/1.28 "Noto Sans CJK KR","Noto Sans KR","Malgun Gothic",sans-serif;
   color:var(--ink); background:#dce0e4; word-break:keep-all; font-variant-numeric:tabular-nums;
 }
-.slide { position:relative; width:1280px; height:720px; overflow:hidden; margin:0 auto 20px; background:white }
+.slide { position:relative; width:1280px; height:720px; overflow:hidden; margin:0 auto 20px; background:var(--paper) }
 [data-deck-native=shape], header, main, aside, footer { position:absolute }
 [data-deck-native=shape] { background:var(--ink) }
 [data-limit] { white-space:pre-line; text-wrap:balance; position:relative }
@@ -27,7 +27,8 @@ footer { bottom:24px; font-size:17px; color:var(--muted); display:flex; gap:25px
 .index { font-weight:700; color:#304c72; font-size:24px }
 
 /* Large, unbroken type on the opening page, with a separate focal value. */
-.type-cover, .art-cover { background:var(--sun) }
+.type-cover { background:var(--paper) }
+.art-cover { background:var(--sun) }
 .lead header { top:55px; height:auto }
 .lead .label { color:inherit; font-size:26px }
 .lead main { top:117px; height:486px; display:grid; grid-template-columns:686px 1fr; gap:46px; align-items:center }
@@ -212,3 +213,28 @@ table.compact { font-size:21px }
   .slide { margin:0; break-after:page; print-color-adjust:exact; -webkit-print-color-adjust:exact }
   .slide:last-child { break-after:auto }
 }
+
+/* Keep units, qualifications and actions visible alongside proposal amounts. */
+.actions:is(.budget-request,.budget-brief) main { display:grid; grid-template-columns:440px 1fr; grid-template-rows:1fr; gap:52px }
+.actions.budget-brief main { height:470px; grid-template-columns:492px 1fr }
+.actions .budget { display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:20px }
+.actions .budget [data-limit] { max-width:100% }
+.budget-rule { position:relative; width:106px; height:9px; background:var(--sun) }
+.budget-amount { font-size:96px; line-height:1.16; font-weight:700 }
+.budget-caption, .budget-label { font-size:34px; font-weight:700 }
+.budget-basis { font-size:30px; color:var(--muted) }
+.budget-detail { font-size:84px; font-weight:700; line-height:1.23 }
+.budget-brief .budget-label { font-size:49px; line-height:1.3 }
+.budget-brief .budget-detail { font-size:30px; color:var(--muted); line-height:1.45 }
+.actions .terms { display:grid; grid-template-rows:repeat(3,1fr) }
+.actions .terms .item { display:flex; flex-direction:column; justify-content:center; align-items:stretch; gap:8px }
+.actions .terms .topic { font-size:29px }
+.price-terms table { height:376px }
+.price-terms th { height:51px }
+.price-terms :is(th,td):not(:first-child) { text-align:center }
+.price-terms tbody tr:first-child td { font-weight:700; background:var(--soft) }
+.price-terms tbody tr:first-child td:not(:first-child) { font-size:54px; line-height:1.17 }
+.auto-table tr[data-evidence] td { background:var(--soft); font-weight:700 }
+.auto-table[data-size="3"] table { height:252px }
+.auto-table[data-size="4"] table { height:295px }
+.auto-table[data-size="6"] table { height:368px }

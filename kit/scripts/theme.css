@@ -51,7 +51,7 @@
 .lead[data-composition=facility] { background:linear-gradient(90deg,#102746 50%,rgba(16,39,70,.08) 73%),linear-gradient(0deg,#061b2e,transparent 16%),linear-gradient(#304c724d,#304c721f),var(--art) right center/640px 720px no-repeat #102746; color:white }
 .lead[data-composition=schematic] { background:var(--art) center/cover no-repeat #102746; color:white }
 .lead:is([data-composition=facility],[data-composition=schematic]) :is(.label,.value) { color:#ffdd12 }
-.lead[data-composition=ledger] { background:linear-gradient(#ffdd12 12px,white 12px,white 615px,#d8e3f1 615px,#d8e3f1 617px,white 617px) }
+.lead[data-composition=ledger] { background:linear-gradient(#ffdd12 12px,var(--paper) 12px,var(--paper) 615px,#d8e3f1 615px,#d8e3f1 617px,var(--paper) 617px) }
 .lead[data-composition=ledger] .label { color:#304c72 }
 .lead[data-composition=ledger] .value { color:#304c72; font-size:107px }
 .lead[data-composition=plain] { background:linear-gradient(90deg,#fafcff 58%,#dfebfb 58%) }
@@ -76,7 +76,7 @@
 [data-theme=charcoal] .editorial-index .topic { font-size:31px }
 [data-theme=charcoal] .editorial-index .detail { font-size:25px }
 [data-theme=charcoal] .actions:is(.checklist,.grouped-register,.decision-split) {
-  --muted:#454950; --rule:#b2b6bb; background:#faf9f6
+  --muted:#454950; --rule:#b2b6bb; background:var(--paper)
 }
 [data-theme=charcoal] .actions:is(.checklist,.grouped-register) .note-rule { background:#e8e9e9 }
 [data-theme=charcoal] .actions:is(.checklist,.grouped-register) .topic { font-size:31px }
@@ -89,7 +89,7 @@
 :is([data-theme=blueprint],[data-theme=navy]) .evidence-pair .value { color:#304c72 }
 :is([data-theme=blueprint],[data-theme=navy]) .number-table th:last-child { background:var(--sun); color:var(--ink) }
 :is([data-theme=blueprint],[data-theme=navy]) .branch-path .root .topic { color:#304c72 }
-[data-theme=paper] .option-matrix { background:white; color:var(--ink) }
+[data-theme=paper] .option-matrix { background:var(--paper); color:var(--ink) }
 [data-theme=paper] .option-matrix :is(.label,footer) { color:var(--muted) }
 [data-theme=paper] .option-matrix td { background:white; color:var(--ink); border-color:#99aabc }
 [data-theme=paper] .option-matrix th { background:var(--ink); color:white }
@@ -98,7 +98,7 @@
 [data-theme=paper] .metrics:not(.hero-stat) .value { color:#304c72 }
 /* Light reading pages following the keynote or illustrated navy cover. */
 :is([data-theme=stage],[data-theme=navy]) .slide:not(.lead,.body-auto) {
-  background:#faf9f6; color:var(--ink); --muted:#445263; --rule:#b3bec9
+  background:var(--paper); color:var(--ink); --muted:#445263; --rule:#b3bec9
 }
 :is([data-theme=stage],[data-theme=navy]) .slide:not(.lead,.body-auto) .note-rule { background:#e7ebef }
 :is([data-theme=stage],[data-theme=navy]) :is(.hero-stat.metrics,.option-matrix,.stop-go) :is(footer,.label,.detail) { color:var(--muted) }
@@ -137,10 +137,10 @@
 [data-theme=alert] .photo { background:black }
 [data-theme=alert] .photo main { flex-direction:column-reverse; gap:34px }
 [data-theme=alert] .photo .value { font-size:114px }
-[data-theme=paper] .photo { --spot:#304c72; background:white; color:var(--ink); border-top:12px solid var(--sun) }
+[data-theme=paper] .photo { --spot:#304c72; background:var(--paper); color:var(--ink); border-top:12px solid var(--sun) }
 [data-theme=paper] .photo .illustration { right:48px; top:54px; width:578px; height:578px }
 [data-theme=yellow] .photo { --spot:#181818; color:var(--ink); background:var(--sun) }
-.concept { background:white }
+.concept { background:var(--paper) }
 .concept .illustration { top:90px; left:56px; width:520px; height:520px }
 .concept :is(header,main,aside) { left:632px }
 .concept h1 { font-size:60px; line-height:1.12 }
@@ -176,7 +176,7 @@
 :is([data-theme=stage],[data-theme=navy]) .lead.photo footer { color:var(--muted) }
 [data-theme=navy] .lead.photo {
   --spot:#102746; --muted:#445263; color:var(--ink);
-  background:linear-gradient(110deg,#faf9f6 25%,#f2f1ed)
+  background:linear-gradient(110deg,var(--paper) 25%,#f2f1ed)
 }
 [data-theme=navy] .lead.photo h1 { font-size:69px }
 [data-theme=navy] .lead.photo .body { color:var(--muted) }
@@ -194,7 +194,7 @@
 .lead.supporting-value:is([data-composition=ledger],[data-composition=plain],.conference.type-cover) main {
   display:flex; flex-direction:column; align-items:stretch; justify-content:center; gap:66px
 }
-.lead.supporting-value:is([data-composition=ledger],[data-composition=plain]) { background:#faf9f6 }
+.lead.supporting-value:is([data-composition=ledger],[data-composition=plain]) { background:var(--paper) }
 .lead.supporting-value:is([data-composition=ledger],[data-composition=plain]) h1 { font-size:67px }
 .lead.supporting-value:is([data-composition=ledger],[data-composition=plain]) .body { font-size:32px; color:var(--muted); margin-top:28px }
 .lead.supporting-value:is([data-composition=ledger],[data-composition=plain],.conference.type-cover) .focus {
@@ -207,3 +207,23 @@
 [data-theme=paper] .lead.supporting-value .focus { flex-direction:row-reverse; justify-content:flex-end; align-items:baseline }
 .lead.conference.photo.supporting-value:not(:has(.source-note)) main { height:564px }
 .lead.conference.photo.supporting-value:not(:has(.source-note)) .copy { margin-block:auto }
+
+.title-page { background:var(--paper); color:#18202d }
+.title-page main { inset:64px 80px; height:auto; display:flex; align-items:center }
+.title-page main > div { position:relative; width:100%; padding-top:36px }
+.title-page .cover-accent { width:90px; height:9px; top:0; background:var(--sun) }
+.title-page .label { font-size:24px; color:#546273 }
+.title-page h1 { margin-top:18px; font-size:76px; line-height:1.2 }
+.title-page.with-art main { right:660px }
+.title-page.with-art h1 { font-size:62px }
+.title-page.with-art .illustration { right:32px; top:56px; width:608px; height:608px }
+
+
+.slide.lead.type-cover[data-composition=type-cover] {
+  background:var(--paper); color:var(--ink); --muted:#445263
+}
+.slide.lead.type-cover[data-composition=type-cover] :is(.body,.caption,.label,footer) { color:var(--muted) }
+.slide.lead.type-cover[data-composition=type-cover]:not(.supporting-value) .value { font-size:76px }
+[data-theme=stage] .slide.lead[data-composition]:not(.photo,.supporting-value) .value { font-size:64px }
+[data-theme=stage] .slide.actions.evidence-pair .topic { font-size:36px }
+[data-theme=stage] .slide.actions.evidence-pair .detail { font-size:26px }

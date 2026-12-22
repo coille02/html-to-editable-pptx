@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import {version} from './preflight-kit.mjs';
-import {themeNames, validArt, validTheme} from './design-selector.mjs';
+import {themeNames, validArt, validCover, validTheme} from './design-selector.mjs';
 import {parseArgs} from 'node:util';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
@@ -12,7 +12,7 @@ import {evaluateDraft} from './draft-engine.mjs';
 import {prices,measure,summarize,csv} from './score-runs.mjs';
 import {compactPrompt} from './draft-format.mjs';
 
-const usage='node scripts/benchmark.mjs NEW_OUT (--models-file=FILE [--keep-raw] [--allow-http] | --responses=DIR --model=NAME) [--rates=FILE] [--case=patch|ceph|idc|logs|incident|reinvent] [--art=auto|illustrated|off] [--theme=auto|' + themeNames.join('|') + ']';
+const usage='node scripts/benchmark.mjs NEW_OUT (--models-file=FILE [--keep-raw] [--allow-http] | --responses=DIR --model=NAME) [--rates=FILE] [--case=patch|ceph|idc|logs|incident|reinvent] [--art=auto|illustrated|off] [--cover=yellow|warm] [--theme=auto|' + themeNames.join('|') + ']';
 const read=f=>JSON.parse(readFileSync(f,'utf8'));
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const json=o=>JSON.stringify(o,null,2)+'\n';
@@ -21,12 +21,12 @@ function replace(f,s){save(f+'.tmp',s);renameSync(f+'.tmp',f);}
 function requireOK(condition,reason=usage){if(!condition)throw Error(reason);}
 const idOK=id=>typeof id==='string' && /^[^\s\p{C}]{1,200}$/u.test(id);
 
-async function fromFile(task,trial,model,source,root,dir,theme,art) {
+async function fromFile(task,trial,model,source,root,dir,theme,art,cover) {
   const file=join(root,task.id+'-'+trial+'.txt');
   const relative='run-'+String(trial).padStart(3,'0')+'/attempt-1';
   const output=join(dir,relative);
   mkdirSync(output,{recursive:true,mode:0o700});
-  const options={lang:'ko',expectedSlides:4,design:'reference',theme,art,format:'compact'};
+  const options={lang:'ko',expectedSlides:4,design:'reference',theme,art,cover,format:'compact'};
   const stat=lstatSync(file,{throwIfNoEntry:false});
   let result={build:'skipped',category:'missing_response'};
   if(stat){
@@ -35,7 +35,7 @@ async function fromFile(task,trial,model,source,root,dir,theme,art) {
       if(!stat.isFile()||stat.size>1048576)throw Error();
       text=new TextDecoder('utf-8',{fatal:true}).decode(readFileSync(file));
     } catch { result.category='unreadable_response'; }
-    if(text!==undefined)result={...await evaluateDraft(text,{source,sourceText:task.source,options},output),responseSha256:hash(text)};
+    if(text!==undefined)result={...await evaluateDraft(text,{source,sourceText:task.source,options,model,modelSource:'file'},output),responseSha256:hash(text)};
   }
   result.number=1;
   result.directory=relative;
@@ -47,10 +47,11 @@ async function fromFile(task,trial,model,source,root,dir,theme,art) {
 async function main(){
   const str={type:'string'},flag={type:'boolean'};
   const {positionals:p,values:v}=parseArgs({allowPositionals:true,options:{
-    'models-file':str,'keep-raw':flag,'allow-http':flag,model:str,responses:str,rates:str,case:str,theme:str,art:str,help:flag}});
+    'models-file':str,'keep-raw':flag,'allow-http':flag,model:str,responses:str,rates:str,case:str,theme:str,cover:str,art:str,help:flag}});
   if(v.help)return console.log(usage);
-  const theme=v.theme??'auto',art=v.art??'auto';
+  const theme=v.theme??'auto',cover=v.cover??'yellow',art=v.art??'off';
   requireOK(validArt('reference',art),'invalid_art');
+  requireOK(validCover('reference',cover),'invalid_cover');
   requireOK(validTheme('reference',theme),'invalid_theme');
   const local=v.responses!==undefined;
   requireOK(p.length===1&&p[0].trim()&& (local?
@@ -71,7 +72,7 @@ async function main(){
   const models=join(out,'profile.json');
   save(models,json(profile));
   const planned=tasks.reduce((n,t)=>n+t.trials,0);
-  const data={version,requestedTheme:theme,requestedArt:art,mode:local?'file':'live',humanReview:'pending',currency:rates?.currency??null,
+  const data={version,requestedTheme:theme,requestedCover:cover,requestedArt:art,mode:local?'file':'live',humanReview:'pending',currency:rates?.currency??null,
     format:'compact',promptSha256:hash(compactPrompt),sources:{},missingModels:{},rows:[]};
   function checkpoint(){
     data.byModel=summarize(data.rows,ids,planned);
@@ -85,10 +86,10 @@ async function main(){
     save(source,task.source); data.sources[task.id]=hash(task.source);
     let runs=[];
     if(local){
-      for(let t=1;t<=task.trials;t++) runs.push(await fromFile(task,t,v.model,source,resolve(v.responses),dir,theme,art));
+      for(let t=1;t<=task.trials;t++) runs.push(await fromFile(task,t,v.model,source,resolve(v.responses),dir,theme,art,cover));
     } else {
       const cli=fileURLToPath(new URL('./internal-llm.mjs',import.meta.url));
-      const args=[cli,source,dir,'--models-file='+models,'--expected-slides=4','--lang=ko','--design=reference','--theme='+theme,'--art='+art,
+      const args=[cli,source,dir,'--models-file='+models,'--expected-slides=4','--lang=ko','--design=reference','--theme='+theme,'--cover='+cover,'--art='+art,
         '--format=compact','--trials='+task.trials,'--repairs=2','--network-retries=2','--max-tokens=8192','--timeout-ms=120000'];
       if(v['keep-raw'])args.push('--keep-raw');
       if(v['allow-http'])args.push('--allow-http');

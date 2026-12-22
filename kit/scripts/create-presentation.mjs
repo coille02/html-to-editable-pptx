@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-import {themeNames, validTheme} from './design-selector.mjs';
+import {themeNames, validCover, validTheme} from './design-selector.mjs';
 import { execFileSync } from 'node:child_process';
 import { lstat, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import {delivery,provenance,verifySvgMedia} from './delivery.mjs';
 import { prepareDesignReview } from './design-review.mjs';
 import { authoredDeck, normalizeChartBooks } from './authored-deck.mjs';
 import { buildBrief } from './build-brief.mjs';
@@ -14,10 +15,12 @@ import { validateBrief } from './brief-validation.mjs';
 const help = [
   'Usage: node scripts/create-presentation.mjs brief.json output-dir --source=source.txt',
   '       [--design=reference|adaptive|kakaopay|kakaopay-yellow|training|classic] [--expected-slides=N] [--notes=notes.json] [--baseline=prior.pptx]',
-  '       [--theme=auto|' + themeNames.join('|') + '] (reference design only)',
-  '       [--art=auto|illustrated|off|DIRECTORY | --image-command=/absolute/program] (reference briefs only)',
+  '       [--theme=auto|' + themeNames.join('|') + '] [--cover=yellow|warm] (reference design only)',
+  '       [--art=auto|illustrated|off|DIRECTORY | --image-command=/absolute/program | --svg-model=ID | --svg-dir=DIR] (reference briefs only)',
+  '       --svg-model sends illustration prompts to INTERNAL_BASE_URL. --svg-dir reads saved slide-NN SVG responses locally.',
+  '       --text-model=ID records a declared author. It does not request a model.',
   '       auto preserves prominent KPI, decision and worked-example layouts. illustrated prefers topic pictures.',
-  '       off disables automatic pictures. DIRECTORY reads slide-NN.png or .jpg.',
+  '       No topic pictures by default. Use --art=off to disallow them. DIRECTORY reads slide-NN.png or .jpg.',
   '       A trusted generator receives JSON including a topic or title on stdin and returns PNG/JPEG bytes.',
   '       --art-plan prints local image jobs for a reference brief without building or calling a generator.',
   '       node scripts/create-presentation.mjs deck.html output-dir --plan=storyboard.json --notes=notes.json --source=source.txt',
@@ -28,7 +31,7 @@ const help = [
   'Use trusted standalone HTML with inline CSS and embedded assets. Match each slide data-layout',
   'to a reviewed storyboard with lang (ko/en) and slides in order. Check authored facts against the source manually.',
   'Notes must be an array of { "talk": "...", "sources": ["..."] } in slide order.',
-  'Outputs include deck.html, screenshots/, deck.hybrid.manifest.json and deck.hybrid.pptx.',
+  'Open preview.html for the full preview. See build-info.json for provenance. Outputs include deck.html, screenshots/, deck.hybrid.manifest.json and deck.hybrid.pptx.',
   'Review warnings and rendered slides. A failed check can leave diagnostic files in the new directory.',
 ].join('\n');
 
@@ -50,7 +53,7 @@ function validateNotes(notes, count) {
 
 // Only replace the body placeholder of each exporter-generated notes page.
 // Without notes, clear the export diagnostics instead of shipping them as talk text.
-async function finalize(pptx, notes, count, ko, authored) {
+async function finalize(pptx, notes, count, ko, authored, info) {
   const { default: JSZip } = await import('jszip');
   const zip = await JSZip.loadAsync(await readFile(pptx));
   const lang = ko ? 'ko-KR' : 'en-US';
@@ -76,21 +79,33 @@ async function finalize(pptx, notes, count, ko, authored) {
     if (hits !== 1) throw Error('Unexpected notes layout in ' + part);
     zip.file(part, updated);
   }
+  await verifySvgMedia(zip,info.images);
+  const core = zip.file('docProps/core.xml');
+  if (core) {
+    const description='Editable Presentation Studio '+info.version+(info.textModel?' · '+info.modelSource+' '+info.textModel:'');
+    const xml=(await core.async('string')).replace(/<dc:description(?:\s[^>]*)?\/>|<dc:description>[\s\S]*?<\/dc:description>/g,'');
+    zip.file('docProps/core.xml',xml.replace('</cp:coreProperties>', '<dc:description>'+description+'</dc:description></cp:coreProperties>'));
+  }
   if (authored) await normalizeChartBooks(zip, JSZip);
   await writeFile(pptx, await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }));
 }
 
 async function main() {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
+    'svg-model':{type:'string'},'svg-dir':{type:'string'},'text-model':{type:'string'},'model-source':{type:'string'},
     art:{type:'string'}, 'image-command':{type:'string'}, 'art-plan':{type:'boolean'},
-    facts: { type:'string' }, 'conversion-only':{type:'boolean'}, baseline: { type: 'string' }, source: { type: 'string' }, notes: { type: 'string' }, design: { type: 'string' }, theme: { type: 'string' }, plan: { type: 'string' },
+    facts: { type:'string' }, 'conversion-only':{type:'boolean'}, baseline: { type: 'string' }, source: { type: 'string' }, notes: { type: 'string' }, design: { type: 'string' }, theme: { type: 'string' }, cover: { type: 'string' }, plan: { type: 'string' },
     'expected-slides': { type: 'string' }, 'charcoal-review': { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
   } });
   if (values.help) return console.log(help);
   const [input, directory] = positionals;
   const planning=values['art-plan'];
   const command=values['image-command'];
-  const art=values.art;
+  const art=values.art, svgModel=values['svg-model'],svgDir=values['svg-dir'];
+  const author=values['text-model'],origin=values['model-source'];
+  if ([author,svgModel].some(id=>id!=null && (!/^[a-zA-Z0-9][a-zA-Z0-9:._/+@-]{0,199}$/.test(id) ||
+      process.env.INTERNAL_LLM_API_KEY && id.includes(process.env.INTERNAL_LLM_API_KEY))) ||
+      origin!=null && (!author || !['gateway','requested','replay','file'].includes(origin)) || svgDir?.trim()==='') throw Error(help);
   const authored = /\.html$/i.test(input);
   const conversionOnly = values['conversion-only'] === true;
   const design = authored ? values.design : values.design ?? 'reference';
@@ -98,9 +113,9 @@ async function main() {
   const validInputs = authored
     ? values.plan?.trim() && values.notes?.trim() && values.design == null && (conversionOnly ? values.source == null && values.facts == null : values.source?.trim())
     : /\.json$/i.test(input) && values.source?.trim() && values.plan == null && !conversionOnly;
-  const imageOptions=[planning,command,art].filter(v=>v!==undefined).length;
+  const imageOptions=[planning,command,art,svgModel,svgDir].filter(v=>v!==undefined).length;
   if (imageOptions>1 || imageOptions && !reference || art?.trim()==='' || command!=null && !path.isAbsolute(command) ||
-      (planning ? positionals.length!==1 : positionals.length !== 2 || !directory?.trim()) || !validInputs || !validTheme(design, values.theme) ||
+      (planning ? positionals.length!==1 : positionals.length !== 2 || !directory?.trim()) || !validInputs || !validCover(design, values.cover) || !validTheme(design, values.theme) ||
       values.facts === '' || values.notes === '' || values.baseline === '') throw Error(help);
   const out = planning ? null : path.resolve(directory);
   if (out) {
@@ -134,7 +149,7 @@ async function main() {
         ({brief,notes}=edits=edited);
       }
       const {renderReference}=await import('./reference-layouts.mjs');
-      const rendered=await renderReference(brief, {originalBrief, sourceText, theme:values.theme, art, command, planning});
+      const rendered=await renderReference(brief, {originalBrief, sourceText, theme:values.theme, cover:values.cover, art, command, planning,svgModel,svgDir});
       if (planning) return console.log(JSON.stringify(rendered,null,2));
       ({html:markup,plan}=rendered);
     } else {
@@ -144,6 +159,7 @@ async function main() {
 
   await mkdir(path.dirname(out), { recursive: true });
   await mkdir(out); // Reserve the leaf exclusively even when two runs race.
+  const info=provenance(authored?undefined:plan,author,origin);
   const html = path.join(out, 'deck.html');
   const pptx = path.join(out, 'deck.hybrid.pptx');
   if (edits) await writeFile(path.join(out,'presented.json'), JSON.stringify(edits,null,2)+'\n',{flag:'wx'});
@@ -153,7 +169,7 @@ async function main() {
   run('qa-html-deck', html, '--strict', '--expected-slides=' + expectedSlides, '--screenshots=' + path.join(out, 'screenshots'));
   try {
     run('export-html-editable-deck', html, out, '--format=pptx', '--profile=powerpoint-editable', '--theme=light', '--device-scale-factor=2');
-    await finalize(pptx, notes, count, ko, authored || reference);
+    await finalize(pptx, notes, count, ko, authored || reference,info);
     run('qa-export-manifest', path.join(out, 'deck.hybrid.manifest.json'), '--min-preferred=1');
     run('qa-pptx-package', pptx, '--require-text-audit');
     if (ko && !planning) run('qa-korean-copy', pptx);
@@ -163,7 +179,9 @@ async function main() {
     await writeFile(path.join(out,'facts-report.json'), JSON.stringify(report,null,2)+'\n',{flag:'wx'});
     for (const warning of report.warnings) console.warn('[review] '+warning);
     console.log('Evidence audit · '+report.scope+' · '+report.pages+' slides · human review pending');
-    prepareDesignReview(pptx, {baseline: values.baseline, charcoal: design === 'kakaopay' || (reference && plan.design?.theme === 'charcoal') || values['charcoal-review']});
+    const visual=prepareDesignReview(pptx, {baseline: values.baseline, charcoal: design === 'kakaopay' || (reference && plan.design?.theme === 'charcoal') || values['charcoal-review']});
+    await delivery(out,info,report,visual);
+    console.log('Full preview: '+path.join(out,'preview.html'));
   } catch(err) {
     // Do not leave a rejected package at the delivery path.
     await rm(pptx,{force:true});

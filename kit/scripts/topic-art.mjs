@@ -58,8 +58,8 @@ function preference(s,theme,key) {
 
 function* candidates(brief,theme,source) {
   for (const [i,s] of brief.slides.entries()) {
-    if (s.layout) continue;
-    const cover = !i && s.kind==='lead';
+    if (s.layout && !(s.kind==='cover' && s.layout==='art-cover')) continue;
+    const cover = !i && (s.kind==='lead' || s.kind==='cover');
     if (!cover && (i===brief.slides.length-1 || !concept(s))) continue;
     const title = s.title.normalize('NFC');
     const conceptTitle = /개념|기본 원리|생기는 원리|유형|종류|기능 소개|작동\s*원리|기술\s*소개|구성\s*요소|살펴보기|\b(?:concept|how it works|introduction|overview)\b/i.test(title);
@@ -72,7 +72,7 @@ function* candidates(brief,theme,source) {
     if (!cover && !key && !conceptTitle && !/활용\s*예시|\b(?:use case|illustration)\b/i.test(title)) continue;
     const vector=topics.find(t=>t[0]===key);
     const scene = subjects[key] ?? (vector && 'Editorial study of '+vector[0]+' ('+vector[1]+') in '+colors[paletteFor(theme)]) ?? ('Single physical subject evoking the following topic in '+colors[paletteFor(theme)]+'. Topic '+JSON.stringify(s.title));
-    yield {page:i+1,theme,key,icons,role:cover?'cover':'concept',preference:preference(s,theme,key),
+    yield {page:i+1,theme,key,icons,role:cover?'cover':'concept',preference:s.kind==='cover'?'image':preference(s,theme,key),
       prompt:scene+'. Square editorial illustration, one central subject with breathing room. No writing, digits, logos, interface, diagram or chart.'};
   }
 }
@@ -101,21 +101,31 @@ async function bundled(key, pins) {
   }
 }
 
-export async function loadArtwork(brief,theme,{sourceText,art='auto',command}) {
+export function artworkRequested({art,command,svgModel,svgDir}={}) {
+  return art!==undefined ? art!=='off' : command!=null || svgModel!=null || svgDir!=null;
+}
+
+export async function loadArtwork(brief,theme,options={}) {
+  const {sourceText,art,svgModel,svgDir}=options;
+  let {command}=options;
   const images=new Map();
-  if (art==='off') return images;
+  const first=brief.slides[0];
+  const coverOnly=!artworkRequested(options);
+  if (art==='off' || coverOnly && !(first?.kind==='cover' && first.layout==='art-cover')) return images;
   let index;
   const pins=()=>index??=readFile(new URL('./public-references.json',import.meta.url),'utf8').then(JSON.parse);
   const directory=['auto','illustrated'].includes(art)?undefined:art;
-  const jobs=[...candidates(brief,theme,sourceText??'')];
-  // Reserve user files before automatic art can spend a slot or block a neighbor.
-  const reserved=new Set(directory ? jobs.filter(j=>localPictures(directory,j.page).length).map(j=>j.page).slice(0,4) : []);
+  const jobs=[...candidates(coverOnly?{slides:[first]}:brief,theme,sourceText??'')];
+  // A directory selects only the pages for which the user supplied art.
+  if (svgModel && !jobs.length) throw Error('No illustration candidates. Check --art-plan.');
+  const sourceDir=svgDir??directory;
+  const reserved=new Set(sourceDir ? jobs.filter(j=>localPictures(sourceDir,j.page,svgDir!=null).length).map(j=>j.page).slice(0,4) : []);
+  if(svgDir!=null && !reserved.size) throw Error('No matching slide-NN SVG files. Check --art-plan.');
   let last=-2;
   for (const {role,key,icons,preference,...job} of jobs) {
-    if (!reserved.delete(job.page) && (job.page-last<3 || images.size+reserved.size>=4 ||
-        (role==='concept' && [...reserved].some(n=>n-job.page<3)))) continue;
+    if (sourceDir ? !reserved.has(job.page) : job.page-last<3) continue;
     let provided;
-    try { provided=await imageInput({directory,command},job); }
+    try { provided=await imageInput({directory,command,svgModel,svgDir},job); }
     catch (err) {
       if (!(err instanceof GeneratorUnavailable)) throw err;
       console.warn('[art] '+err.message+' Using local selection for the rest of this deck.');
@@ -133,7 +143,7 @@ export async function loadArtwork(brief,theme,{sourceText,art='auto',command}) {
     const asset=provided ?? await bundled(key,pins) ?? vectorArt(alternative[key]??key,theme);
     const {src,width,height,sha256}=asset;
     const origin=provided ? command?'generator':'local' : asset.vector?'vector':'bundled';
-    const meta={role,origin,subject:provided?'custom':(asset.vector??key),width,height,sha256};
+    const meta={role,origin,subject:provided?'custom':(asset.vector??key),width,height,sha256,...asset.meta};
     if (Math.min(width,height)<(role==='cover'?600:400) || Math.max(width,height)>2*Math.min(width,height)) {
       meta.skipped='size';
     }

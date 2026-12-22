@@ -7,6 +7,11 @@ const clean = text => String(text).normalize('NFKC').toLowerCase()
   .replace(/\b(?:the|was|were|is|are)\b/g,' ')
   .replace(/[^\p{L}\p{N}]+/gu,' ').trim()
   .replace(/(?<=[가-힣]) +(?=[가-힣])/g,'');
+function timeBasis(q) {
+  if(!/^[kmgtpe]i?b$/.test(q.unit))return;
+  return /^\s*\/\s*(초|분|시간|일|주|월|년)/.exec(q.sentence.slice(q.end))?.[1]
+    ?? (/(?:매일|하루에?|일일)$/.test(q.context) ? '일' : undefined);
+}
 function matches(s,label) {
   if (label.length===1 || !/[가-힣]/.test(label)) return (' '+s+' ').includes(' '+label+' ');
   if (/^\d+[가-힣]/.test(label)) return (' '+s).includes(' '+label);
@@ -108,9 +113,12 @@ export function factBindings(source, {pages,split,quantities,fail,warnings,links
         /^(?:\d+|(?:\d{4}년\s*)?(?:\d{1,2}(?:월|분기)|q[1-4])|\d{4}년)$/.test(label)) return;
     // Keep the explicit site in “요청은 센터1 총 8건”, including in notes.
     if (label===q.context && /[a-z가-힣]\d+$/.test(q.tail)) label=q.tail;
-    const scopedClaims=scoped(label,'');
+    const scopedClaims=scoped(label,'',q.sentence.slice(q.at));
     const candidates=literals.filter(o=>o.unit===q.unit && (o.context===label || o.tail===label ||
       o.pairContext!==o.context && clean(o.pairContext)===label || scopedClaims.includes(o)));
+    const rate=timeBasis(q);
+    if(rate && candidates.length && !candidates.some(o=>timeBasis(o)===rate))
+      warnings.add('[facts.unresolved] '+where+' '+label+' has no matching source time basis for /'+rate+'.');
     if (new Set(candidates.map(o=>o.n)).size===1 && candidates[0].n!==q.n)
       fail('binding',where,label+' shows '+q.raw+' but the source reports '+candidates[0].raw+'.');
   }
@@ -125,7 +133,8 @@ export function factBindings(source, {pages,split,quantities,fail,warnings,links
           for (let j=i-1;j>=0 && j>=i-2;j--) {
             if (quantities(p.texts[j]).length) break;
             const candidate=clean(p.texts[j]);
-            if (literals.some(s=>s.tail===candidate || s.context===candidate)) labels.push(candidate);
+            if (literals.some(s=>s.tail===candidate || s.context===candidate) ||
+                scoped(candidate,'',t).some(s=>s.unit===o.unit)) labels.push(candidate);
           }
           if (labels.length>1) {
             warnings.add('[facts.unresolved] '+where+'.text['+i+'] Multiple preceding labels. Check the shape positions for '+o.raw+'.');
@@ -211,10 +220,15 @@ export function factBindings(source, {pages,split,quantities,fail,warnings,links
         const expected=scope[0];
         if (!same.length || q.n!==expected.n)
           fail('binding',where,name+' shows '+q.raw+' and '+origin+' reports '+expected.raw+'.');
+        const rate=value && timeBasis({...q,sentence:value,context:''});
+        if (rate && !scope.some(o=>timeBasis(o)===rate)) {
+          warn('has no matching source time basis for /'+rate+'.');
+          return false;
+        }
         return true;
       }
       const direct=candidates(original);
-      const aliases=!chartLocation && columnLabels.length<=1 ? scoped(r,c,value) : [];
+      const aliases=chartLocation ? [] : scoped(r,c,value);
       const evidence=direct.length ? direct : aliases;
       const verified=verify(evidence,'the source');
       if (!direct.length && verified) {

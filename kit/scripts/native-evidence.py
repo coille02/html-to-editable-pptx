@@ -161,7 +161,7 @@ def display_evidence(fmt, cells):
         if len(sections) > 3 or len(set(sections)) != 1:
             require("%" not in fmt, "Mixed or unsupported percentage label sections")
             return {}
-    match = re.fullmatch(r'(?:#,##)?0(?:\.([0#]{1,6}))?(?: ?(%)|" ?(ms|s|h|초|분|시간|건|개|대|회|명|원|MB|GB|TB)")?', sections[0])
+    match = re.fullmatch(r'(?:#,##)?0(?:\.([0#]{1,6}))?(?: ?(%)|" ?(ms|s|h|초|분|시간|건|개|대|회|명|[억만] ?원|원|MB|GB|TB)")?', sections[0])
     if not match:
         require("%" not in re.sub(r'"[^"]*"|\\.', "", sections[0]), "Unsupported percentage label format")
         return {}
@@ -238,12 +238,14 @@ def read_slide(deck, page):
     rels = relationships(deck, part)
     slide = xml(deck, part)
     require(slide.get("show") not in ("0", "false"), "Cannot verify a hidden slide")
-    texts, tables, charts = [], [], []
+    texts, tables, charts, fills = [], [], [], []
     for shape in shapes(one(slide, "p:cSld/p:spTree")):
         content = text(shape.find("p:txBody", NS))
         if content.strip():
             texts.append(content)
         for table in shape.findall(".//a:tbl", NS):
+            fills.append([[next((c.get("val", "").upper() for c in cell.findall("a:tcPr/a:solidFill/a:srgbClr", NS)), "")
+                           for cell in row.findall("a:tc", NS)] for row in table.findall("a:tr", NS)])
             tables.append([[text(cell.find("a:txBody", NS)) for cell in row.findall("a:tc", NS)]
                            for row in table.findall("a:tr", NS)])
         for chart in shape.findall(".//c:chart", NS):
@@ -257,7 +259,7 @@ def read_slide(deck, page):
     bodies = [s for s in shapes(one(notes, "p:cSld/p:spTree"))
               if s.find('.//p:ph[@type="body"]', NS) is not None]
     require(len(bodies) == 1, "Expected one visible speaker notes body")
-    return dict(page=page, texts=texts, tables=tables, charts=charts, notes=text(one(bodies[0], "p:txBody")))
+    return dict(page=page, texts=texts, tables=tables, tableFills=fills, charts=charts, notes=text(one(bodies[0], "p:txBody")))
 
 
 def read_deck(path):

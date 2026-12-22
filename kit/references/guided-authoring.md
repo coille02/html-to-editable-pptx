@@ -1,6 +1,6 @@
 # Guided authoring for short business presentations
 
-For automatic creation with new material, use `--design=reference` and let the renderer select a layout. See [layout choices](reference-layouts.md) for optional per-slide overrides on that path. Keep model responses to the six standard kinds. Provide the unchanged original for [final evidence checks](fact-review.md), including the native chart data and notes. Keep future goals and actual values separate. Describe each unapproved action as a proposal, including clauses after a comma. Prefer a meaningful short source label to a bare filename.
+For automatic creation with new material, use `--design=reference` and let the renderer select a layout. See [layout choices](reference-layouts.md) for optional per-slide overrides on that path. Use the six standard kinds for legacy designs. For a new reference presentation of at least three slides, use a standalone `cover` on slide 1 and put the key finding on slide 2. Count both toward the requested total. Provide the unchanged original for [final evidence checks](fact-review.md), including the native chart data and notes. Keep future goals and actual values separate. Describe each unapproved action as a proposal, including clauses after a comma. Prefer a meaningful short source label to a bare filename.
 
 The main command defaults to `--design=reference --theme=auto` for JSON. The earlier automatic layout engine is available via `--design=adaptive`. It ranks candidate layouts, measures line fit and tries a different candidate if copy cannot fit. To reproduce a prior design, provide its explicit preset. For a mixed narrative or custom slide use [composition planning](composition.md).
 
@@ -10,7 +10,7 @@ For new Korean technical presentations, use concise Korean phrases (개조식) t
 
 ## Write one JSON object
 
-Read the original. Lock the requested count. Write the titles as conclusions in the user's language. Keep the source units.
+Read the original. Lock the requested count. Use short topic titles in the reader's language. Prefer 2–4 words within 14 nonspace characters in Korean or up to six words in English. Keep the conclusion visible in the body, chart or note. Use a distinct label for context or timing. Keep the source units.
 
 **For an approval or decision meeting, write the first and last slides before the middle.**
 
@@ -40,6 +40,7 @@ This is a format example. Replace **all** example facts. `lang` is `ko` or `en`.
 
 | kind | Additional fields | Layout |
 |---|---|---|
+| `cover` | Only the common label and title, with its own notes | Standalone first page in `create-presentation.mjs --design=reference` |
 | `lead` | `value` short focal number or term, `caption` describing it, `body` giving context | Opening proposal with a focal value |
 | `metrics` | `items` of 2–3 triples `[label, value, detail]` and `note` | Independent values, each with context |
 | `table` | `rows` with one header row and 2–5 data rows, 2–5 equal-length columns, plus `note` | Compare on matched criteria with explicit units |

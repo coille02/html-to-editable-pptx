@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateBrief } from './brief-validation.mjs';
+import { copyBudget, longHeading, validateBrief } from './brief-validation.mjs';
 import { monthlyObservations } from './grounding.mjs';
 import { normalizeDraft } from './draft-format.mjs';
 
@@ -133,13 +133,23 @@ async function build(api, dir, {brief, notes}, result) {
   await save(noteFile, json(notes));
   const start = performance.now();
   result.build = 'failed';
+  const env=buildEnv();
+  if(api.svgModel) {
+    env.INTERNAL_BASE_URL=api.base;
+    if(api.key) env.INTERNAL_LLM_API_KEY=api.key;
+  }
+  const named=api.model && api.model!=='unknown' && /^[a-zA-Z0-9][a-zA-Z0-9:._/+@-]{0,199}$/.test(api.model);
   const child = spawnSync(process.execPath, [
     fileURLToPath(new URL('./create-presentation.mjs', import.meta.url)), input, out,
     '--source=' + api.source, '--notes=' + noteFile, '--expected-slides=' + expectedSlides, '--design=' + design,
+    ...(named?['--text-model='+api.model,'--model-source='+api.modelSource]:[]),
+    ...(api.svgModel?['--svg-model='+api.svgModel]:[]),
+    ...(api.svgDir?['--svg-dir='+api.svgDir]:[]),
     ...(api.options.art === undefined ? [] : ['--art=' + api.options.art]),
+    ...(api.options.cover === undefined ? [] : ['--cover=' + api.options.cover]),
     ...(theme === undefined ? [] : ['--theme=' + theme]),
     ...(api.facts ? ['--facts=' + api.facts] : []),
-  ], {encoding:'utf8', env:buildEnv(), timeout:240000, killSignal:'SIGKILL', maxBuffer:4*1024*1024});
+  ], {encoding:'utf8', env, timeout:api.svgModel?760000:240000, killSignal:'SIGKILL', maxBuffer:4*1024*1024});
   result.buildMs = elapsed(start);
   if (child.error?.code === 'ETIMEDOUT') fail('build_timeout');
   const log = (child.stderr || '') + '\n' + (child.stdout || '');
@@ -153,7 +163,7 @@ async function build(api, dir, {brief, notes}, result) {
       fail('layout', layoutFeedback(log, slide, brief, api.options.format));
     fail('build');
   }
-  const required = ['deck.hybrid.pptx','deck.hybrid.manifest.json','deck.html','facts-report.json','visual-review/report.json',
+  const required = ['preview.html','build-info.json','deck.hybrid.pptx','deck.hybrid.manifest.json','deck.html','facts-report.json','visual-review/report.json',
     ...brief.slides.map((_,i) => 'screenshots/' + String(i+1).padStart(2,'0') + '.png')];
   for (const file of required) {
     const info = await stat(join(out,file)).catch(() => null);
@@ -165,6 +175,15 @@ async function build(api, dir, {brief, notes}, result) {
   result.qa.structural = 'passed';
 }
 
+function checkLength(copy,titles) {
+  const dense=copy.filter(c=>c.over);
+  if (!dense.length && !titles.length) return;
+  const pages=dense.slice(0,6).map(c=>'slide '+c.page+' ('+c.characters+' / '+c.limit+')').join(', ');
+  const body=pages ? 'Shorten '+pages+' visible characters, excluding spaces. Move background and examples to talk. ' : '';
+  const heading=titles.length ? 'Use short topic headings on slides '+titles.join(', ')+'. Move title claims into the visible body. ' : '';
+  fail('density',body+heading+'Preserve all numbers, scopes, qualifiers and the requested number of slides.');
+}
+
 // Live requests and replay share precisely the same interpretation of prior drafts.
 // Validation-only runs deliberately do not claim any export or visual QA result.
 export async function evaluateDraft(content, context, dir) {
@@ -173,7 +192,17 @@ export async function evaluateDraft(content, context, dir) {
   try {
     if (context.key && content.includes(context.key)) fail('credential_echo');
     const draft = parseDraft(content, context.options, context.sourceText, result, context.key);
-    if (!context.options.validateOnly) await build(context, dir, draft, result);
+    result.copy=draft.brief.slides.map((s,i)=>({page:i+1,...copyBudget(s,draft.brief.lang)}));
+    if (context.options.validateOnly) return result;
+    const reference=context.options.design==='reference';
+    const titles=draft.brief.slides.flatMap((s,i)=>longHeading(s,draft.brief.lang)?[i+1]:[]);
+    if (context.shorten && (titles.length || !reference)) checkLength(result.copy,titles);
+    await build(context, dir, draft, result);
+    if (reference) {
+      const storyboard=JSON.parse(await readFile(join(dir,'out','storyboard.json'),'utf8'));
+      result.copy=storyboard.story.copy;
+      if (context.shorten) checkLength(result.copy,[]);
+    }
   } catch (e) {
     result.category = e.category || 'local';
     if (e.feedback) result.feedback = e.feedback;

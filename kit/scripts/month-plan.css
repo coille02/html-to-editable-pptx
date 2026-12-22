@@ -1,0 +1,19 @@
+/* The monthly grid needs equal columns in the browser and in PowerPoint.
+   Keep 18 pt for double-digit month names and for two-line descriptions.
+   Office can add space at script boundaries which HTML auto-sizing misses. */
+[data-composition=month-plan] main { display:grid; align-content:center }
+[data-composition=month-plan] table { height:362px }
+[data-composition=month-plan] :is(th,td) {
+  font-size:24px !important;
+  line-height:1.14;
+  padding:2px 7px;
+  color:var(--ink);
+  background:white;
+}
+[data-composition=month-plan] th { height:58px; background:#e8edf1 }
+[data-composition=month-plan] .period { text-align:center; padding:2px }
+[data-composition=month-plan] .slot { text-align:center; padding:0; white-space:nowrap }
+[data-composition=month-plan] .occupied { background:#345574 }
+[data-composition=month-plan] .parallel { background:#fff7cd }
+[data-composition=month-plan] :is(th,.occupied).parallel { background:var(--sun) }
+[data-composition=month-plan] tbody tr { height:60px }

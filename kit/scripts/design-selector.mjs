@@ -14,6 +14,8 @@ export const paletteFor = theme => theme==='yellow' ? 'yellow' : ['charcoal','al
 export const validArt = (design, mode) => mode === undefined ||
   (design === 'reference' && ['auto','off','illustrated'].includes(mode));
 
+export const validCover = (design, cover) => cover === undefined ||
+  (design === 'reference' && ['yellow','warm'].includes(cover));
 export const validTheme = (design, theme) => theme === undefined ||
   (design === 'reference' && (theme === 'auto' || themeNames.includes(theme)));
 
