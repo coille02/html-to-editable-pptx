@@ -2,6 +2,7 @@ import {spawnSync} from 'node:child_process';
 import {constants, lstatSync} from 'node:fs';
 import {open} from 'node:fs/promises';
 import {isAbsolute, join, resolve} from 'node:path';
+import {svgArtwork, svgLimit} from './svg-art.mjs';
 import {digest, ensure} from './preflight-kit.mjs';
 
 const limit = 12 * 1024 * 1024;
@@ -33,14 +34,21 @@ export function raster(bytes) {
 
 export class GeneratorUnavailable extends Error {}
 
-export function localPictures(directory,page) {
+export function localPictures(directory,page,svg=false) {
   ensure(directory.trim() && lstatSync(resolve(directory),{throwIfNoEntry:false})?.isDirectory(),'Expected a local image directory.');
   const base=join(directory,'slide-'+String(page).padStart(2,'0'));
-  return ['.png','.jpg'].map(ext=>base+ext).filter(path=>lstatSync(path,{throwIfNoEntry:false}));
+  return (svg?['.svg','.txt','.json']:['.png','.jpg']).map(ext=>base+ext).filter(path=>lstatSync(path,{throwIfNoEntry:false}));
 }
 
-export async function imageInput({directory,command}, {page,theme,prompt}) {
+export async function imageInput({directory,command,svgModel,svgDir}, {page,theme,prompt}) {
   ensure(Number.isSafeInteger(page) && page>0,'Expected a positive page number.');
+  if (svgDir!=null || svgModel!=null) {
+    ensure(directory==null && command==null && (svgDir==null || svgModel==null),'Choose one image source.');
+    const bytes=svgDir==null?undefined:await localInput(svgDir,page,true);
+    if (bytes===null) return null;
+    const {png,meta}=await svgArtwork({svgModel,bytes},{prompt});
+    return {...raster(png),meta};
+  }
   if (command!=null) {
     ensure(directory==null && isAbsolute(command),'Use one absolute image command or an image directory.');
     const result=spawnSync(command,[],{
@@ -51,7 +59,11 @@ export async function imageInput({directory,command}, {page,theme,prompt}) {
     return raster(result.stdout);
   }
   if (directory==null) return null;
-  const files=localPictures(directory,page);
+  return localInput(directory,page,false);
+}
+
+async function localInput(directory,page,svg) {
+  const files=localPictures(directory,page,svg);
   if (!files.length) return null;
   ensure(files.length===1,'Choose one picture for slide '+page+'.');
   const path=files[0];
@@ -59,9 +71,11 @@ export async function imageInput({directory,command}, {page,theme,prompt}) {
   const file=await open(path,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
   try {
     const stat=await file.stat();
-    ensure(stat.isFile() && stat.nlink===1 && stat.size<=limit,'Use an unlinked picture file of at most 12 MiB.');
+    ensure(stat.isFile() && stat.nlink===1 && stat.size<=(svg?svgLimit:limit),
+      'Use an unlinked picture file of at most '+(svg?'128 KiB.':'12 MiB.'));
     const bytes=Buffer.alloc(stat.size);
     ensure((await file.read(bytes)).bytesRead===stat.size,'Incomplete picture file.');
+    if (svg) return bytes;
     const picture=raster(bytes);
     ensure(picture.src.startsWith(path.endsWith('.png')?'data:image/png;':'data:image/jpeg;'),invalid);
     return picture;

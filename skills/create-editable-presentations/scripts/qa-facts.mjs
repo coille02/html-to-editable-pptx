@@ -40,7 +40,8 @@ const tentative=/제안|검토중|미정|미확정|미승인|승인(?:이|은|�
 const confirmed=/(?:승인|시행|도입|변경|배포)(?:완료|확정|했[다습]|됐[다습]|되었[다습])|(?<!not)(?<!notbeen)(?:approved|adopted|deployed)/i;
 const unmeasured=/미측정|측정(?:하지|되지)않|notmeasured|unmeasured/i;
 function subject(statement) {
-  return statement.slice(0,statement.search(unmeasured)).replace(/(?:은|는|이|가|을|를|:|아직|모두)+$/,'');
+  return statement.slice(0,statement.search(unmeasured)).replace(/(?:은|는|이|가|을|를|:|아직|모두)+$/,'')
+    .replace(/^(?:이번)?(?:시험|검증|점검)에서(?:는)?|^실제/,'');
 }
 
 // A missing count does not imply a missing measurement or an undecided
@@ -84,7 +85,11 @@ export function reviewScope(pages, source) {
   const openCause=/(?:원인|가설).{0,15}(?:미확인|확인되지|조사중|미정)|unconfirmedhypothesis/i.test(input);
   const estimateOnly=/예상|추정|전망|forecast|estimate/i.test(input)&&!/실측|확정비용|actualcost/i.test(input);
   const unknown=facts.filter(t=>unmeasured.test(t)).map(subject);
-  const mixedMeasurements=facts.some(t=>!unmeasured.test(t)&&/측정|measured/i.test(t));
+  const notRecovered=facts.some(t=>/평(?:시|소)(?:수준)?(?:까지|으로)?회복되지않/.test(t));
+  const outside=source.split(/[.!?。;\n]/).flatMap(t=>{
+    const m=/^(.+?)(?:은|는|을|를)\s*(?:이\s*(?:소개|문서|자료|보고서)에서\s*)?다루지\s*않(?:는다|았다|습니다|았습니다)$/.exec(t.trim());
+    return m ? m[1].split(/(?:과|와)\s+|·/).map(label=>compact(label).replace(/^실제/,'')) : [];
+  });
   const chartText=p=>p.charts.flatMap(c=>[...c.labels,...c.series.map(s=>s.name)]);
   const fields=p=>[...p.texts,...p.tables.flat(2),...chartText(p)];
   for(const target of simulationPages(source)) if(pages.length && !pages.some(p=>(target?p.page===target:p.page>1)&&isSimulation(fields(p).join(' '))))
@@ -96,11 +101,17 @@ export function reviewScope(pages, source) {
     const lines=p.texts.map((t,i)=>{
       const previous=p.texts[i-1];
       if(previous && /^(?:건수|여부)미집계/.test(compact(t)))return previous+' '+t;
-      return previous && (/^(?:미집계|미확인|미정|미측정)$/.test(compact(t)) ||
+      return previous && (/^(?:미집계|미확인|미정|미측정|완료)$/.test(compact(t)) ||
         compact(t)==='승인완료' && input.includes(compact(previous))) ? previous+' '+t : t;
     });
     const claims=[...lines,...chartText(p),...p.tables.flatMap(t=>t.map(row=>row.join(' '))),p.notes??''].flatMap(statements);
-    if(claims.some(t=>statusConflict(statuses,t)))
+    if(claims.some(t=>{
+      if(statusConflict(statuses,t))return true;
+      if(notRecovered && /평(?:시|소)(?:수준)?(?:까지|으로)?회복(?:여부)?(?:는|은|이|가)?(?:미확인|확인중|완료|했|됐|되었)/.test(t))return true;
+      const claim=scopeClaim(t);
+      return claim && ['미확인','미정'].includes(claim.kind) && outside.includes(claim.name)
+        && !statuses.some(f=>f.name===claim.name && f.kind===claim.kind);
+    }))
       warnings.add(where+'[scope.status] 해당 항목의 집계·측정·확인·결정 상태를 원문과 대조하세요.');
     if(!monthly && /월별/.test(text))
       warnings.add(where+'[scope.period] 월별 자료라는 근거를 확인하세요.');
@@ -110,8 +121,7 @@ export function reviewScope(pages, source) {
       if(!unmeasured.test(t))return false;
       const name=subject(t);
       // One omitted measurement cannot certify an aggregate or another subject.
-      if(mixedMeasurements || /모두|전체|각각/.test(t))return !unknown.includes(name);
-      return !unknown.some(label=>!name || label && (name.endsWith(label)||label.endsWith(name)));
+      return !name || !unknown.includes(name);
     }))
       warnings.add(where+'[scope.measurement] 해당 항목을 미측정으로 표시할 근거를 확인하세요.');
     if(checkDecision&&claims.some(t=>confirmed.test(t)&&!supports.some(s=>s.includes(t))))
@@ -137,7 +147,7 @@ export function approvalState(report) {
 export async function verifyDeck(file,{notes,plan,sourceText,facts,brief,conversionOnly=false}={}){
   const pptxSha256=hash(await readFile(file));
   const pages=await readNativeEvidence(file,{notes}).catch(e=>{throw Error('[native.objects] '+e.message);});
-  checkLayouts(pages,plan);
+  checkLayouts(pages,plan,brief);
   if(conversionOnly && (sourceText!==undefined || facts!==undefined))throw Error('Conversion-only mode cannot waive a supplied source.');
   const result=conversionOnly
     ? {schema:1,scope:'conversion-only',warnings:['Source not checked.'],humanReview:'pending'}
@@ -159,7 +169,7 @@ export async function verifyDeck(file,{notes,plan,sourceText,facts,brief,convers
   }
   result.notesCompared=!!notes;
   return {...result,pptxSha256,sourceSha256,approval:approvalState(result),
-    editorial:brief?.slides?reviewBrief(brief,{sourceText}):plan?.review??[],
+    editorial:brief?.slides?reviewBrief(brief,{sourceText,renderedCopy:plan?.story?.copy}):plan?.review??[],
     ledgerSha256:facts?hash(JSON.stringify(facts)):null,
     pages:pages.length,charts:pages.reduce((n,p)=>n+p.charts.length,0),tables:pages.reduce((n,p)=>n+p.tables.length,0)};
 }

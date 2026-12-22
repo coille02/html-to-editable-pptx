@@ -1,5 +1,11 @@
 # Review the rendered presentation
 
+## v6.4에서 여는 파일
+
+`preview.html`은 모든 글자와 그림이 포함된 HTML 화면을 순서대로 엽니다. `deck-hybrid-slides-png/`는 편집할 글자와 표가 빠진 배경입니다. 실제 PPTX는 Office로 열어 검토하세요. 자동 변환에 성공하면 `build-info.json`의 `preview.officeRender`에서 렌더 보고서를 찾을 수 있습니다. 값이 `null`이면 실제 화면 검토가 남아 있습니다.
+
+`cover-picture-missing`은 표지에 필요한 그림이 보이지 않는 경우, `cover-picture-overlap`은 제목과 그림이 겹치는 경우입니다. `rendered-text-overlap`은 텍스트 영역이 겹친 경우입니다. 자동 검사에서는 장식과 실제 삽화를 완벽히 구별할 수 없으므로 해당 페이지를 열어 확인하세요.
+
 ## 1. Keep the previous version
 
 Work in a new directory. For a revision, keep the actual previous PPTX as a baseline. For replacing a reference, use the current bundled file and the same source, page order and content scope. When a design has changed repeatedly, also compare with the last approved design that established the intended style. Evaluate a genuinely new story on its own. Never substitute a different topic or a new export of the candidate for the baseline.
@@ -47,3 +53,9 @@ For a new deck omit `--baseline`. For an authorized reference replacement, provi
 ## Evidence signoff
 
 Run the fact check before rendering. Keep facts-report.json beside the deck. A blocking finding requires a corrected rebuild. For a pending draft, review each issue in review.json content.checks and enter its resolution. Set content.verdict to accept with a written rationale only after checking the source. Check slide roles and transitions, then assess visual quality separately. A standalone rendering without evidence is for diagnosis only.
+
+## 화면 글자 수와 글꼴
+
+`storyboard.json`의 `story.copy`에서 최종 HTML의 장별 글자 수를 확인합니다. 표 셀, 월별 눈금, 축 이름과 자동 계산한 비교값을 포함하고 공백, 하단 출처, 페이지 번호와 발표 노트를 제외합니다. 표지 40자, 요약 80자, 일반 본문 110자, 표 140자를 넘으면 문구와 노트를 검토합니다. 영어 기준은 두 배입니다.
+
+PDF 검사 결과의 `pageText`는 화면 높이 720 중 650에서 시작하는 하단 영역을 제외하고 실제 렌더의 글꼴, 공백 제외 글자 수와 글자 크기 분포를 기록합니다. `ptAtWideScreen`은 높이 540pt 기준 환산값입니다. 렌더에서 추가된 기호나 도식 라벨은 원고 집계와 다를 수 있습니다. 글씨를 줄이기 전에 중복 설명을 노트로 옮기고 원문의 조건과 단위를 대조합니다.

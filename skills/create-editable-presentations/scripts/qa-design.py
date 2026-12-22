@@ -81,6 +81,8 @@ def typography(page, pix, spans):
     grid = fitz.Matrix(160 / rect.width, 90 / rect.height)
     to_pixels = fitz.Matrix(pix.width / rect.width, pix.height / rect.height)
     occupied, contrasts = set(), []
+    text_sizes, families = {}, set()
+    lines = 0
     peak = hidden = 0
     for s in spans:
         box = (fitz.Rect(s['bbox']) * page.rotation_matrix) & rect
@@ -93,6 +95,13 @@ def typography(page, pix, spans):
         if share >= 1 or s.get('alpha') == 0:
             hidden += 1
             continue
+        if box.y0 < rect.height * (650 / 720):
+            size = round(s['size'] * 540 / rect.height, 2)
+            characters = len(compact(s['text']))
+            if characters:
+                text_sizes[size] = text_sizes.get(size, 0) + characters
+                families.add(s['font'])
+                lines += 1
         peak = max(peak, s['size'])
         cells = (box * grid).irect
         occupied.update((x,y) for x in range(cells.x0,cells.x1) for y in range(cells.y0,cells.y1))
@@ -107,10 +116,63 @@ def typography(page, pix, spans):
             fg = luminance(s['color'].to_bytes(3, 'big'))
             contrasts.append((max(fg,bg)+.05)/(min(fg,bg)+.05))
     body = {(x//8,y//6) for x,y in occupied if 18 <= y < 81}
-    return dict(textAreaPct=round(100*len(occupied)/(160*90),2),
+    return dict(pageText=dict(nonSpaceCharacters=sum(text_sizes.values()), spans=lines,
+                              fonts=sorted(families), sizes=[dict(ptAtWideScreen=k, characters=v)
+                                                           for k,v in sorted(text_sizes.items())]),
+                textAreaPct=round(100*len(occupied)/(160*90),2),
                 peakTypePct=round(100 * peak / rect.height, 2), hiddenTextSpans=hidden,
                 contrastSamples=len(contrasts), minContrast=round(min(contrasts),2) if contrasts else None,
                 _body=body)
+
+
+def visible_pictures(page):
+    # A PDF may contain an image that contributes nothing to the final render.
+    # Remove each image on a private page copy and compare its rendered region.
+    rect = page.rect
+    regions = {}
+    for item in page.get_image_info():
+        box = (fitz.Rect(item['bbox']) * page.rotation_matrix) & rect
+        if .08 <= box.get_area() / rect.get_area() <= .65:
+            regions[item['number']] = box
+    if not regions:
+        return
+    scale = 1280 / max(rect.width, rect.height)
+    matrix = fitz.Matrix(scale, scale)
+    with fitz.open() as scratch:
+        scratch.insert_pdf(page.parent, from_page=page.number, to_page=page.number)
+        probe = scratch[0]
+        by_image = {}
+        for item in probe.get_image_info(xrefs=True):
+            if item['number'] in regions:
+                by_image.setdefault(item['xref'], []).append(regions[item['number']])
+        for xref, boxes in by_image.items():
+            if not xref or not hasattr(probe, 'delete_image'):
+                # Inline images have no independently removable PDF object.
+                for box in boxes:
+                    if probe.get_pixmap(matrix=matrix, clip=box + (-1, -1, 1, 1)).color_count() > 1:
+                        yield box
+                continue
+            before = [probe.get_pixmap(matrix=matrix, clip=b).digest for b in boxes]
+            probe.delete_image(xref)
+            for box, digest in zip(boxes, before):
+                if probe.get_pixmap(matrix=matrix, clip=box).digest != digest:
+                    yield box
+
+
+def rendered_regions(page, spans):
+    rect = page.rect
+    boxes = [(fitz.Rect(s['bbox']) * page.rotation_matrix) & rect for s in spans if s.get('alpha', 255)]
+    boxes = sorted((b for b in boxes if not b.is_empty), key=lambda b: b.y0)
+    pictures = list(visible_pictures(page))
+    for i, a in enumerate(boxes):
+        for j in range(i + 1, len(boxes)):
+            b = boxes[j]
+            if b.y0 >= a.y1:
+                break
+            overlap = a & b
+            if overlap.width > .35 * min(a.width, b.width) and overlap.height > .55 * min(a.height, b.height):
+                return True, pictures, boxes
+    return False, pictures, boxes
 
 
 def inspect(page, source, out, key, warnings):
@@ -140,6 +202,12 @@ def inspect(page, source, out, key, warnings):
         warnings.append(issue(n, 'text-edge', key + ' has text bounds outside the page'))
     area = pix.width * pix.height
     metrics = typography(page,pix,spans)
+    overlap, pictures, boxes = rendered_regions(page, spans)
+    if key == 'candidate' and overlap:
+        warnings.append(issue(n, 'rendered-text-overlap', 'Text regions overlap in the exported page. Inspect line breaks and font substitution.'))
+    metrics['visibleCharacters'] = len(text)
+    metrics['separatePictures'] = len(pictures)
+    metrics['pictureTextOverlap'] = any((pic & b).get_area() > .15 * b.get_area() for pic in pictures for b in boxes)
     if len(colors) == 1:
         warnings.append(issue(n,'blank-render',f'{key} renders as one solid color. Check hidden or covered content.'))
     elif metrics['hiddenTextSpans']:
@@ -182,6 +250,18 @@ def review_storyboard(report, path):
     previous = None
     for slide,s in zip(slides,plan):
         n, candidate = slide['page'], slide['candidate']
+        if s.get('kind') == 'cover':
+            if candidate.get('visibleCharacters', 0) > 72:
+                warnings.append(issue(n, 'cover-density', 'Move supporting copy to the next page.'))
+            image = s.get('image')
+            expected = not image.get('skipped') if isinstance(image, dict) else bool(image)
+            if s.get('layout') == 'art-cover' or expected:
+                if not candidate.get('separatePictures'):
+                    warnings.append(issue(n, 'cover-picture-missing', 'Verify the independent cover illustration in the exported file.'))
+                elif candidate.get('pictureTextOverlap'):
+                    warnings.append(issue(n, 'cover-picture-overlap', 'Keep the title outside the illustration in the exported file.'))
+        elif n == 1 and s.get('kind') == 'lead' and candidate.get('visibleCharacters', 0) > 110:
+            warnings.append(issue(n, 'opening-density', 'Consider a separate cover and a shorter summary.'))
         layout = s.get('layout') if isinstance(s.get('layout'),str) else None
         # The catalog layout supplies comparison metrics. The rendered
         # composition determines whether pages actually repeat.

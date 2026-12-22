@@ -4,6 +4,16 @@
 
 기존 응답이 있다면 [재검증](replay.md)부터 실행하세요. API 연결과 모델 다운로드가 필요 없습니다.
 
+## v6.4의 새 원고와 기록
+
+참조 디자인에서 3장 이상을 요청하면 첫 장은 제목과 짧은 분류만 담는 `cover`, 두 번째 장은 요약 또는 첫 근거로 작성하도록 지시합니다. 이전 원고 재생은 기존 장수를 유지합니다. 목표와 관측값, 제안과 결정, 제외와 미측정을 구분하세요.
+
+각 빌드의 `preview.html`에서 전체 화면을 열고 `build-info.json`에서 버전, 원고 모델, 이미지 출처와 렌더 경로를 확인합니다. 모델 ID의 출처는 게이트웨이 응답과 일치한 경우 `gateway`, 요청값만 확인한 경우 `requested`, 과거 응답은 `replay`, 파일 벤치마크는 `file`로 표시합니다. 직접 만든 원고에만 `create-presentation.mjs --text-model=ID`로 작성자가 확인한 이름을 기록할 수 있습니다. 기록이 없으면 `unknown`입니다.
+
+본문은 한 장에 한 가지 주장과 근거 세 개 이내로 정리합니다. 한국어 본문은 공백과 하단 출처를 빼고 70~95자를 권장합니다. 본문 제목은 ‘도입 배경’과 같은 짧은 주제형으로 정리합니다. 공백 제외 14자 이내를 권장하며 결론은 본문에 남깁니다. 표지 40자, 요약 80자, 일반 본문 110자, 표 140자를 넘으면 검토합니다. 수치와 단위, 날짜, 범위, 예외를 남기고 부연은 노트로 옮깁니다. 첫 응답에서 제목이나 본문 분량이 권장치를 초과하고 수정 기회가 남았다면 짧은 원고를 한 번 요청합니다. 재생하거나 직접 작성한 원고는 자동으로 자르지 않습니다.
+
+삽화를 요청받으면 [SVG 사용법](svg-art.md)을 따르세요. 보관한 응답은 `create-presentation.mjs --svg-dir=DIR`로 재사용할 수 있습니다. `internal-llm.mjs`는 원고 요청을 전송하며 `--svg-model=ID`를 지정한 경우 추가 삽화 요청도 보냅니다.
+
 ## 서버와 모델 선택
 
 관리자가 제공한 API 기본 주소를 `INTERNAL_BASE_URL`에, 선택한 모델 ID를 `MODEL_ID`에 설정한 셸에서 실행합니다. 서버가 `/v1`을 쓰면 기본 주소에 포함합니다. 인증이 필요하면 비밀 관리 도구로 `INTERNAL_LLM_API_KEY` 환경변수를 주입합니다. 키를 주소, 모델 이름, 원문, 명령행에 넣지 마세요.
@@ -40,6 +50,7 @@ node scripts/internal-llm.mjs source.txt comparison \
 | `--network-retries` | 초안별 일시적 오류 재전송 0~3회. 기본 0 |
 | `--expected-slides` | 필수. 총 1~40장 |
 | `--lang` | `ko` 또는 `en`. 기본은 `ko` |
+| `--cover` | reference 독립 표지는 기본 yellow, 미색은 warm. 본문과 원고 요청에 영향을 주지 않습니다. |
 | `--theme` | reference 전용. 기본 auto. 직접 지정 시 charcoal, yellow, blueprint, paper, alert, stage, neutral 중 하나 |
 | `--design` | 기본은 `reference`. `adaptive`, `kakaopay`, `kakaopay-yellow`, `training`, `classic`도 지원 |
 | `--facts=파일` | 선택. 원문과 대조할 지표별 근거 원장 JSON을 로컬 빌드에만 전달 |

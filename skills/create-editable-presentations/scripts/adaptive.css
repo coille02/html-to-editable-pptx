@@ -12,7 +12,7 @@
 [data-design="adaptive"] .slide :is(.source-note,.page-num) {font-size:16px}
 .ad {
   --ink:#191c21; --muted:#485467; --yellow:#ffdd00; --quiet:#ced4dc;
-  --rule:#cad0d8; background:white;
+  --rule:#cad0d8; background:var(--paper,#fafaf9);
 }
 .ad header {top:45px}
 .ad-label,.ad-period {font-size:21px;font-weight:700}

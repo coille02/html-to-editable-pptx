@@ -61,7 +61,8 @@ test('decision questions, pending deferral and definite decisions have different
   for (const t of ['연장은 승인하고 결제 확대는 보류할까?','보류 제안','운영팀 제안 보류','운영팀 제안 · 결제 서비스 확대 보류','보류; 승인·담당자 미정']) check(t);
   check({...lead, value:'보류', caption:'운영팀 제안'});
   check({...lead, label:'운영팀 제안', title:'결제 확대 보류'});
-  reject({...lead, label:'운영팀 제안', title:'결제 확대 보류합니다'});
+  check({...lead, label:'운영팀 제안', title:'결제 확대 보류합니다'});
+  reject({...lead, label:'운영팀 제안', title:'결제 확대 보류했습니다'});
   reject({...lead, label:'운영팀 제안', title:'연장 승인 완료'});
   for (const t of ['연장 승인 완료','연장 승인 완료·담당자 미정','연장을 승인하고 결제 확대를 보류합니다','결제 확대를 보류했습니다',
     '이미 연장은 승인하고 결제 확대는 보류할까?','연장을 승인했고 담당자는 미정']) reject(t);

@@ -102,7 +102,7 @@ async function evidence(dir,row,source,version) {
   check(task,'unknown_benchmark');
   let brief=json(join(dir,run,'brief.json')),notes=json(join(dir,run,'notes.json'));
   const presented=join(out,'presented.json');
-  if (['0.6.1','0.6.2','0.6.3'].includes(version) || existsSync(presented)) {
+  if (['0.6.1','0.6.2','0.6.3','0.6.4'].includes(version) || existsSync(presented)) {
     const expected=editPresentation(brief,notes,task.source,{version,theme:theme??'auto'});
     const edited=!isDeepStrictEqual(expected,{brief,notes});
     check(edited===existsSync(presented) && (!edited || isDeepStrictEqual(json(presented),expected)),'stale_presentation');

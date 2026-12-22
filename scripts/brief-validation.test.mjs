@@ -207,9 +207,12 @@ test('source checks reject explicitly reversed changes and unambiguous before/af
 test('editorial review points back to the smaller-model drafts without rewriting them', async () => {
   const fixture = (file) => readFile(new URL('../docs/quality/' + file, import.meta.url), 'utf8');
   for (const [name, original, paths] of [
-    ['pilot.initial', 'meeting', ['slide 1.title', 'slide 3.label/title']],
-    ['pilot.brief', 'meeting', ['slide 3.label/title']],
-    ['library.brief', 'library', ['slide 3.items[1]', 'slide 3.items[2]']],
+    ['pilot.initial', 'meeting', ['slide 1.title', 'slide 1.density', 'slide 1.title', 'slide 2.title',
+      'slide 3.title', 'slide 3.density', 'slide 3.label/title', 'slide 4.title', 'slide 4.density']],
+    ['pilot.brief', 'meeting', ['slide 1.title', 'slide 1.density', 'slide 2.title', 'slide 3.title',
+      'slide 3.density', 'slide 3.label/title', 'slide 4.title', 'slide 4.density']],
+    ['library.brief', 'library', ['slide 1.title', 'slide 1.density', 'slide 2.title', 'slide 2.density',
+      'slide 3.title', 'slide 3.density', 'slide 3.items[1]', 'slide 3.items[2]']],
   ]) {
     const brief = JSON.parse(await fixture(name + '.json'));
     const copy = structuredClone(brief);

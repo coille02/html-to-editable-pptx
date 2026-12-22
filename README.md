@@ -8,9 +8,11 @@ The HTML/CSS deck and its Chromium render are the canonical visual design. Fidel
 
 This package is standalone. It does not require the Visualize skill.
 
-## v6.3 · Editable PowerPoint
+## v6.4 · Editable PowerPoint
 
-Start with the [Korean v6.3 test guide](docs/quality/PPTX-v6.3-Prompts.ko.md) to run all six tasks or replay stored text responses. The default reference workflow selects a theme, individual page layouts and local illustrations. It checks numbers against their source labels, units, time periods and speaker notes. Review proposed edits in `presented.json` and verify the rendered deck before approval.
+Start with the [Korean v6.4 test guide](docs/quality/PPTX-v6.4-Prompts.ko.md) to replay stored responses and check cover, evidence, artwork and delivery changes. The [full benchmark](skills/create-editable-presentations/references/benchmark.md) lists all six tasks. The default reference workflow selects a theme and individual page layouts. Standalone covers use #FFDD12. Choose `--cover=warm` for the earlier #FAFAF9 cover. Automatic body slides use #FAFAF9. Use short topic titles. Keep Korean body pages near 70–95 visible characters and move context into notes. Use `--art=auto` or `--art=illustrated` only when illustrations are requested. Charts and diagrams remain available. It checks numbers against their source labels, units, time periods and speaker notes. Review proposed edits in `presented.json` and verify the rendered deck before approval.
+
+On automatic warm pages, [diagram colors](skills/create-editable-presentations/references/reference-layouts.md#역할색) identify repeated destinations, returning owners, management and storage checks, and routing conditions. The layout, labels, and native shapes stay editable. The Visualize light palette also applies to automatically laid-out body slides in the reference design. Comparison bars use lavender and blue. Pale surfaces keep the text in focus. The palette changes only colors. Explicit layouts, custom HTML, artwork and covers keep their authored colors.
 
 Use Node 24, npm 10+, local Chromium, Korean fonts, Python 3 with PyMuPDF and LibreOffice. Set `CHROME_PATH` if necessary. Use the full repository checkout for the following example. Outputs stay in a fresh directory.
 
@@ -20,7 +22,7 @@ case_dir=skills/create-editable-presentations/assets/server-patch
 npm run pptx -- "$case_dir/brief.json" dist-patch --source="$case_dir/source.txt" --notes="$case_dir/notes.json" --facts="$case_dir/ledger.json" --design=reference --expected-slides=4
 ```
 
-Open `dist-patch/deck.hybrid.pptx` and review `facts-report.json`, `storyboard.json` and the rendered pages in `visual-review/`. This example uses a fictional pilot. The [five complete reference decks](skills/create-editable-presentations/assets/README.md) include [42 slides in one PDF](skills/create-editable-presentations/assets/Reference-Decks-v5.pdf), editable PPTX, source HTML, storyboards, notes and previews. Select examples with the [page index](skills/create-editable-presentations/assets/pages.md) and [27 layout choices](skills/create-editable-presentations/references/reference-layouts.md). The separate server-patch exercise is for evaluation. Only use trusted self-contained HTML with the HTML export commands.
+Open `dist-patch/preview.html` for all pages and `dist-patch/build-info.json` for version and image origins. Open `dist-patch/deck.hybrid.pptx` and review `facts-report.json`, `storyboard.json` and the rendered pages in `visual-review/`. This example uses a fictional pilot. The [five complete reference decks](skills/create-editable-presentations/assets/README.md) include [42 slides in one PDF](skills/create-editable-presentations/assets/Reference-Decks-v5.pdf), editable PPTX, source HTML, storyboards, notes and previews. Select examples with the [page index](skills/create-editable-presentations/assets/pages.md) and [27 layout choices](skills/create-editable-presentations/references/reference-layouts.md). The separate server-patch exercise is for evaluation. Only use trusted self-contained HTML with the HTML export commands.
 
 - [Model benchmark](skills/create-editable-presentations/references/benchmark.md) · [Saved-response replay](skills/create-editable-presentations/references/replay.md)
 - [Examples and local rebuilding](skills/create-editable-presentations/assets/README.md)

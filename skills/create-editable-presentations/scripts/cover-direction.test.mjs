@@ -24,7 +24,7 @@ test('a performance report frames actual percentages using the pinned reference 
   const art=await coverArt(sample,'charcoal','');
   assert.equal(art.name,'orbit');
   assert.ok(art.src.startsWith('data:image/jpeg;base64,'));
-  const {html,plan}=await renderReference(sample,{theme:'charcoal'});
+  const {html,plan}=await renderReference(sample,{theme:'charcoal',art:'auto'});
   assert.equal(plan.slides[0].composition,'orbit');
   assert.match(html,/class="slide [^"]*report-rate/);
   assert.match(html,/>97\.5%</);
@@ -51,7 +51,8 @@ test('the keynote title leads the date, with light concept pages and space for b
       const box=s=>q(s).getBoundingClientRect();
       return {
         type:[font('.lead h1 span'),font('.lead h1 span:nth-child(2)'),font('.lead .value')],
-        graphite:getComputedStyle(q('.lead')).backgroundImage.includes('linear-gradient'),
+        cover:getComputedStyle(q('.lead')).backgroundColor,
+        background:getComputedStyle(q('.lead')).backgroundImage,
         pearl:getComputedStyle(q('.concept')).backgroundColor,
         gap:box('.concept .rule').top-box('.concept h1').bottom,
         folio:!q('.lead .page-num') || box('.lead .page-num').right===box('.concept .page-num').right,
@@ -60,8 +61,10 @@ test('the keynote title leads the date, with light concept pages and space for b
     });
     const [title,subtitle,date]=result.type;
     assert.ok(title>subtitle && subtitle>date);
-    assert.ok(result.graphite && result.folio && result.clear);
-    assert.equal(result.pearl,'rgb(250, 249, 246)');
+    assert.equal(result.cover,'rgb(250, 250, 249)');
+    assert.equal(result.background,'none');
+    assert.ok(result.folio && result.clear);
+    assert.equal(result.pearl,'rgb(250, 250, 249)');
     assert.ok(result.gap>=16);
   }finally{await browser.close()}
 });
@@ -81,7 +84,7 @@ const sample=()=>deck({...lead,caption:'9월 완료율',title:'백업 점검 시
 test('sample sizes are native, source-bound and exact on an unseen period and subject',async()=>{
   const brief=sample();
   assert.equal(rateBasis(brief,src),'80건 중 72건 완료');
-  const {html,plan}=await renderReference(brief,{theme:'charcoal',sourceText:src});
+  const {html,plan}=await renderReference(brief,{theme:'charcoal',sourceText:src,art:'auto'});
   assert.equal(plan.slides[0].composition,'orbit');
   assert.match(html,/data-deck-id="s1-basis" data-deck-native="text"[^>]*><span data-pptx-line="">80건 중 72건 완료</);
   assert.doesNotMatch(html,/240건|234건|97\.5%/);

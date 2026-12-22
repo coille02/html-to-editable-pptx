@@ -40,7 +40,7 @@
 [data-theme=charcoal] [data-composition=rate-table] .note-rule { height:1px; background:#64666b }
 
 /* A narrow fact table belongs beside its interpretation. */
-[data-composition=side-table] { background:linear-gradient(90deg,var(--night) 438px,white 438px) }
+[data-composition=side-table] { background:linear-gradient(90deg,var(--night) 438px,var(--paper) 438px) }
 [data-composition=side-table] :is(header,aside) { left:52px; right:878px; color:white }
 [data-composition=side-table] header { top:65px; height:345px }
 [data-composition=side-table] .label { color:var(--sun) }
@@ -189,7 +189,7 @@
 :is([data-composition=cost-gap],[data-composition=outcomes]) .value { color:var(--accent) }
 [data-composition=outcomes] .value { font-size:106px }
 [data-composition=outcomes] .item:last-child .value { color:var(--night) }
-[data-composition=outcomes] { background:#faf9f6 }
+[data-composition=outcomes] { background:var(--paper) }
 [data-composition=outcomes] aside { padding:0 }
 [data-composition=outcomes] .note-rule { height:1px; background:var(--rule) }
 [data-composition=cost-gap] .note-rule { background:var(--sun) }
@@ -204,7 +204,7 @@
 .body-auto .portion:first-child { left:0 }
 .body-auto .portion:nth-child(2) { right:0 }
 .body-auto .portion.exception { background:#ffda12 }
-.body-auto:has(.portion) { background:#faf9f6; color:#16202b; --muted:#445263 }
+.body-auto:has(.portion) { background:var(--paper); color:#16202b; --muted:#445263 }
 .body-auto:has(.portion) h1 { font-size:54px }
 .body-auto:has(.portion) aside { padding:0 }
 .body-auto:has(.portion) .note-rule { height:1px; background:#acb5be }
@@ -234,7 +234,7 @@
 [data-composition=side-table] main:has(.portion) { align-content:end }
 [data-composition=side-table] .portion ~ table { height:402px }
 [data-composition=side-table] .portion ~ table :is(th,td) {
-  background:#faf9f6; color:var(--ink); padding:7px 0; border:none; border-bottom:1px solid #acb5be
+  background:var(--paper); color:var(--ink); padding:7px 0; border:none; border-bottom:1px solid #acb5be
 }
 [data-composition=side-table] .portion ~ table th { color:var(--muted) }
 [data-composition=side-table] .portion ~ table tbody tr:first-child td { font-size:30px; color:var(--muted) }
@@ -279,7 +279,7 @@
 
 /* Anchor a scoped review on the constraint. Keep its examples in reading order. */
 :is([data-composition=limits],[data-composition=proposal],[data-composition=worked-case],[data-composition=process-track]) {
-  background:linear-gradient(90deg,var(--night) 451px,white 451px)
+  background:linear-gradient(90deg,var(--night) 451px,var(--paper) 451px)
 }
 :is([data-composition=limits],[data-composition=proposal],[data-composition=worked-case],[data-composition=process-track]) :is(header,aside) {
   color:white; left:46px; right:878px
@@ -307,11 +307,11 @@
 [data-composition=process-track] .item:last-child .dot { background:var(--night) }
 [data-composition=limits] .topic { font-size:38px; color:var(--accent) }
 [data-composition=limits] .detail { font-size:31px }
-[data-theme=charcoal] [data-composition=limits] { background:linear-gradient(90deg,#e9e8e4 451px,#faf9f6 451px) }
+[data-theme=charcoal] [data-composition=limits] { background:linear-gradient(90deg,#e9e8e4 451px,var(--paper) 451px) }
 [data-theme=charcoal] [data-composition=limits] :is(header,aside,.topic) { color:var(--ink) }
 [data-theme=charcoal] [data-composition=limits] .label { color:var(--muted) }
 [data-theme=charcoal] [data-composition=limits] .note-rule { background:#777e86; height:2px }
-[data-composition=proposal] { background:linear-gradient(90deg,var(--sun) 451px,white 451px) }
+[data-composition=proposal] { background:linear-gradient(90deg,var(--sun) 451px,var(--paper) 451px) }
 [data-composition=proposal] :is(header,.label,aside) { color:var(--ink) }
 [data-composition=proposal] .note-rule { background:var(--ink) }
 [data-composition=proposal] .topic { color:var(--accent); font-size:28px }
@@ -324,7 +324,7 @@
 [data-composition=worked-case] h1 { font-size:64px; margin-top:30px }
 [data-composition=worked-case] .item+.item { border-color:#748ead }
 
-[data-composition=scope] { background:linear-gradient(var(--sun) 433px,white 433px) }
+[data-composition=scope] { background:linear-gradient(var(--sun) 433px,var(--paper) 433px) }
 [data-composition=scope] main { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:245px 139px }
 [data-composition=scope] .item:first-child { padding-right:54px }
 [data-composition=scope] .item:nth-child(2) { border-left:2px solid var(--night); padding-left:54px }
@@ -333,7 +333,7 @@
 [data-composition=scope] .topic { font-size:35px }
 [data-composition=scope] .note-rule { background:var(--night) }
 [data-composition=scope] .note { color:white }
-[data-theme=charcoal] [data-composition=scope] { background:#faf9f6 }
+[data-theme=charcoal] [data-composition=scope] { background:var(--paper) }
 [data-theme=charcoal] [data-composition=scope] .item:last-child { border-top:2px solid var(--rule) }
 [data-theme=charcoal] [data-composition=scope] .item:nth-child(2) { border-color:var(--rule) }
 [data-theme=charcoal] [data-composition=scope] .detail { color:var(--muted) }
@@ -389,7 +389,7 @@
 /* A light opening example after a keynote cover, with product names and
    their use cases in separate columns. */
 [data-theme=stage] :is([data-composition=worked-case],[data-composition=product-family]) {
-  background:#faf9f6; color:#102746; --muted:#445263
+  background:var(--paper); color:#102746; --muted:#445263
 }
 [data-theme=stage] :is([data-composition=worked-case],[data-composition=product-family]) :is(header,aside,.topic) { color:var(--ink) }
 [data-theme=stage] :is([data-composition=worked-case],[data-composition=product-family]) :is(.detail,.label) { color:var(--muted) }
@@ -406,3 +406,125 @@
 /* Reserve room above the diagram for two measured lines, including explicit breaks. */
 .slide:where(:not(.concept)) header h1[data-limit="2"]:has([data-pptx-line]+[data-pptx-line]) { font-size:40px; line-height:1.18 }
 [data-composition=rate-table]:has(h1 [data-pptx-line]+[data-pptx-line]) main { top:177px; height:387px }
+
+/* Layout may change the geometry and the colors of individual objects.
+   Keep the reading surface constant across automatic theme changes. */
+[data-canvas=warm] .slide[data-composition]:not(.lead),
+[data-canvas=warm] .slide.lead:is(.photo,[data-composition=hero-stat],[data-composition=type-cover],
+    [data-composition=band],[data-composition=plain],[data-composition=ledger],[data-composition=art-cover],[data-composition=wide]) {
+  background:var(--paper); color:var(--ink); --muted:#445263; --rule:#b3bec9; --spot:var(--ink)
+}
+[data-canvas=warm] .slide.lead:is(.photo,.type-cover,.hero-stat) :is(.label,.caption,.body,footer) { color:var(--muted) }
+[data-canvas=warm] .slide.lead.photo .value { color:var(--ink) }
+[data-canvas=warm] .slide:not(.lead,.split) :is(header,.label,footer,aside) { color:var(--muted) }
+[data-canvas=warm] .slide:not(.lead,.split) h1 { color:var(--ink) }
+[data-canvas=warm] .slide:not(.lead,.split) .note-rule { background:#e7ebef }
+[data-canvas=warm] .slide:not(.lead,.split) .note { color:var(--ink) }
+[data-canvas=warm] .slide.split.editorial-index .field { background:var(--soft) }
+[data-canvas=warm] .slide.split.editorial-index .index { color:var(--ink) }
+[data-canvas=warm] .slide:is(.hero-stat.metrics,.stop-go) .detail { color:var(--muted) }
+[data-canvas=warm] .slide:is(.hero-stat.metrics,.checklist,.ordered-flow) :is(.value,.topic,.action) { color:var(--ink) }
+[data-canvas=warm] .slide.body-auto .item:not(.request) :is(.detail,.index) { color:var(--ink) }
+[data-canvas=warm] .slide.body-auto:not([data-composition=data-flow]) .item:not(.request) .topic { color:var(--ink) }
+[data-canvas=warm] .slide.body-auto:is([data-composition=side-table],[data-composition=limits],
+    [data-composition=process-track],[data-composition=worked-case],[data-composition=proposal]) .note-rule {
+  background:var(--accent)
+}
+
+[data-cover=yellow] .slide.title-page[data-composition] {
+  background:var(--sun); color:#171b21
+}
+[data-cover=yellow] .slide.title-page .label { color:#31363c }
+[data-cover=yellow] .title-page .cover-accent { background:currentColor }
+.slide header h1:only-child { margin-top:20px }
+
+/* One handoff across the slide or two independent, vertically aligned routes. */
+[data-composition=two-stage] main {
+  display:grid; grid-template-columns:1fr 1fr; gap:150px; align-items:stretch;
+}
+[data-composition=two-stage] .item { text-align:center; gap:19px }
+[data-composition=two-stage] .topic { font-size:48px; line-height:1.23 }
+[data-composition=two-stage] .detail { font-size:32px }
+:is([data-composition=two-stage],[data-composition=paired-routes]) .next {
+  background:var(--accent); width:120px; height:44px; left:516px; top:170px;
+  clip-path:polygon(0 25%,calc(100% - 22px) 25%,calc(100% - 22px) 0,100% 50%,calc(100% - 22px) 100%,calc(100% - 22px) 75%,0 75%)
+}
+[data-composition=paired-routes] main { display:grid; grid-template-rows:1fr 1fr }
+[data-composition=paired-routes] .item {
+  display:grid; grid-template-columns:360px 292px 1fr; column-gap:28px; align-items:center
+}
+[data-composition=paired-routes] .next { width:76px; left:696px; top:74px }
+[data-composition=paired-routes] .via { font-size:30px; color:var(--muted) }
+[data-composition=paired-routes] .detail { margin-left:100px; font-size:32px; font-weight:700 }
+[data-composition=paired-routes] .topic { font-size:34px }
+[data-composition=paired-routes] .rule { width:100%; height:2px }
+:is([data-composition=two-stage],[data-composition=paired-routes]) h1 { font-size:52px; line-height:1.18 }
+:is([data-composition=two-stage],[data-composition=paired-routes]) .note { font-size:30px; line-height:1.22 }
+[data-canvas=warm] .slide.body-auto:is([data-composition=two-stage],[data-composition=paired-routes]) .note-rule {
+  background:var(--sun); width:7px
+}
+
+/* Give long readiness checks room to wrap before the export lines are locked. */
+[data-auto-fit=true].actions.readiness-checklist .detail { font-size:28px; text-wrap:pretty }
+[data-auto-fit=true].actions.readiness-checklist:has(.detail [data-pptx-line]+[data-pptx-line]) .detail { min-height:2lh }
+
+/* Two named feeds converge on a check. Both right-hand actions follow
+   that check, and the qualification travels with the second action. */
+[data-composition=conditional-handoff] main {
+  display:grid; grid-template-columns:336px 268px 336px; gap:106px; text-align:center;
+}
+[data-composition=conditional-handoff] .item {
+  display:grid; grid-template-columns:1fr; grid-template-rows:80px 140px 140px;
+  gap:0; align-items:center; align-content:start
+}
+[data-composition=conditional-handoff] .actor { display:flex; gap:16px; align-items:baseline; justify-content:center }
+[data-composition=conditional-handoff] .owner { font-size:36px; font-weight:700 }
+[data-composition=conditional-handoff] .task { font-size:31px; font-weight:700 }
+[data-composition=conditional-handoff] .actor .task { color:var(--accent); font-size:27px }
+[data-composition=conditional-handoff] :is(.input,.result) { font-size:28px; text-wrap:balance }
+[data-composition=conditional-handoff] .judge { left:0; width:100%; top:135px; height:170px; background:var(--night) }
+[data-composition=conditional-handoff] .judge ~ .task { align-self:end; color:white; padding-bottom:8px }
+[data-composition=conditional-handoff] .judge ~ .result { align-self:start; color:white; padding-top:8px }
+[data-composition=conditional-handoff] main > [data-deck-native=shape] { background:var(--accent) }
+[data-composition=conditional-handoff] :is(.in-top,.in-bottom,.out-stem) { width:40px; height:4px; left:322px }
+[data-composition=conditional-handoff] .in-top { top:148px }
+[data-composition=conditional-handoff] .in-bottom { top:288px }
+[data-composition=conditional-handoff] .out-stem { left:710px; top:218px }
+[data-composition=conditional-handoff] :is(.in-join,.out-join) { left:360px; width:4px; height:144px; top:148px }
+[data-composition=conditional-handoff] .out-join { left:748px }
+[data-composition=conditional-handoff] [data-pptx-shape=rightArrow] {
+  left:362px; top:206px; width:70px; height:28px;
+  clip-path:polygon(0 25%,56px 25%,56px 0,100% 50%,56px 100%,56px 75%,0 75%)
+}
+[data-composition=conditional-handoff] .out-top { left:750px; top:136px }
+[data-composition=conditional-handoff] .out-bottom { left:750px; top:276px }
+[data-composition=conditional-handoff] .item:nth-last-child(3) > :is(.input,.result) { margin-right:25px }
+
+/* The scope applies to both checks. Do not draw two competing choices. */
+[data-composition=scope-checks] main { display:grid; grid-template-columns:1fr 1fr; column-gap:68px; grid-template-rows:132px 1fr }
+[data-composition=scope-checks] .item:first-child {
+  grid-column:1/-1; flex-direction:row; align-items:center; justify-content:flex-start; gap:54px; padding:0 28px
+}
+[data-composition=scope-checks] .fill { background:var(--soft) }
+[data-composition=scope-checks] .item:first-child .detail { font-size:33px; font-weight:700 }
+[data-composition=scope-checks] .item:not(:first-child) { gap:22px }
+[data-composition=scope-checks] .topic { font-size:34px }
+
+/* Selective role colors on warm diagrams. Keep results, legends and the
+   surrounding deck in the original theme. One role can occur in either row. */
+.slide [data-diagram-role=via] { color:#34465d }
+.slide [data-diagram-role=entry] { background:#2563d4 }
+[data-canvas=warm] .slide.body-auto .item .detail[data-diagram-role=destination] { color:#164baf }
+.slide [data-diagram-role=owner].owner,
+.slide .item [data-diagram-role=owner].task { color:#075bb6 }
+.slide .item [data-diagram-role=judge] { color:#5927a6 }
+.slide .item [data-diagram-role=judgment] { background:#6636b4 }
+.slide .tree [data-diagram-role=condition-a] { color:#1654b6 }
+.slide .tree [data-diagram-role=condition-b] { color:#662eb1 }
+.slide .tree [data-diagram-role=path-a] { background:#2563d4 }
+.slide .tree [data-diagram-role=path-b] { background:#7540b8 }
+.slide .tree [data-diagram-role=junction] { background:#526278 }
+.slide .tree [data-diagram-role=management] { color:#5929a2 }
+.slide .tree [data-diagram-role=storage] { color:#006045 }
+.slide .tree .child [data-diagram-role=management-field] { background:#eee8fc }
+.slide .tree .child [data-diagram-role=storage-field] { background:#dff3ea }

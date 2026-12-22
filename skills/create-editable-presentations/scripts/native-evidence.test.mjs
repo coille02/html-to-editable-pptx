@@ -64,7 +64,7 @@ test('count duration values only with their displayed units, without changing pe
   const [seconds, rates] = (await readNativeEvidence(yellow))[1].charts;
   assert.deepEqual(timed(seconds), ['42분','42ms','142초']);
   assert.equal(rates.unit, undefined);
-  for (const unit of ['ms','s','h','분','시간']) {
+  for (const unit of ['ms','s','h','분','시간','억 원','만원']) {
     const path = await copyWith(t, chartPart, /0&quot;초&quot;/g, '#,##0.0&quot; ' + unit + '&quot;');
     const [chart] = (await readNativeEvidence(path))[1].charts;
     assert.equal(chart.unit, unit);

@@ -60,6 +60,7 @@ test('archived models, retries and no-response calls stay separate with no netwo
   const {groups,runs,apiCalls,options} = report();
   assert.equal(apiCalls,0);
   assert.equal(options.sourceSha256,sourceSha256);
+  assert.equal(options.art,'off');
   assert.equal(groups.length,4);
   const group = groups.find(g=>g.model === model && g.set === 'base');
   assert.deepEqual([group.trials,group.attempts,group.missing,group.firstValid,group.anyValid],[2,3,1,0,1]);

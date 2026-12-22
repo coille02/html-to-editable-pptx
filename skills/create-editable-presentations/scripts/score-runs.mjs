@@ -1,5 +1,6 @@
 import {readFileSync,existsSync} from 'node:fs';
 import {join,dirname} from 'node:path';
+import {expandRates} from './grounding.mjs';
 import {readNativeEvidence} from './native-evidence.mjs';
 const read = f => JSON.parse(readFileSync(f,'utf8'));
 const compact = text => text.normalize('NFKC').replace(/(?<=\d),(?=\d{3}\b)/g,'').replace(/\s+/g,'').toLowerCase();
@@ -9,7 +10,7 @@ const costRound = x => Math.round(x*1e9)/1e9;
 // Keep the catalog layout separate from any specialized treatment. Older
 // storyboards did not record body signals or a specialization fallback.
 export function bodyPages(plan,visual) {
-  return (plan?.slides??[]).filter(s=>s.kind&&s.kind!=='lead').map(
+  return (plan?.slides??[]).filter(s=>s.kind&&s.kind!=='lead'&&s.kind!=='cover').map(
     ({page,kind,layout,composition=layout,bodySignals:signals=[],explicit,bodyFallback:fallback=false,referencePage})=>({
       page,kind,layout,composition,signals,explicit,fallback,referencePage,
       imageSha256:visual.slides[page-1].candidate.imageSha256,
@@ -20,7 +21,7 @@ export function bodyPages(plan,visual) {
 export function coverage(task, pages) {
   const fields=pages.flatMap(p=>[...p.texts,...p.tables.flat(2),...p.charts.flatMap(c=>[
     ...c.labels,...c.series.flatMap(s=>[s.name,...s.values.map(v=>c.percent?Number((v*100).toFixed(6))+'%':c.unit && c.decimalPlaces ? v.toFixed(c.decimalPlaces)+c.unit : String(v)+(c.unit??''))])
-  ])]).map(s=>compact(s).replace(/(\d+)\/(?=\d+건)/g,'$1건/'));
+  ])]).map(s=>compact(expandRates(s.normalize('NFKC'))).replace(/(\d+)\/(?=\d+건)/g,'$1건/'));
   const missing = task.required.filter(v=>{
     const key=compact(v);
     const pattern = new RegExp('(?<![0-9.])'+key.replaceAll('.', '\\.')+(key.endsWith('%')?'(?!p|포인트)':'(?![0-9])'));
@@ -42,7 +43,7 @@ export function prices(file) {
 
 export function qualityOf(metrics,flags,facts,reviews) {
   if (metrics.missing.length) return 'missing-evidence';
-  return flags.length||metrics.reviewTerms.length||facts.warnings.length||
+  return facts.approval?.status==='blocked'||flags.length||metrics.reviewTerms.length||facts.warnings.length||
     reviews||!facts.notesCompared ? 'check':'ready-for-review';
 }
 
@@ -88,6 +89,9 @@ export function summarize(rows,ids,planned) {
     const cost=data.length===planned?total('estCost'):null;
     const hashes=data.filter(r=>r.task==='patch'&&r.firstHash).map(r=>r.firstHash);
     return {model,planned,completed:data.length,notRun:planned-data.length,firstPass:count(r=>r.firstPass),built,
+      blocked:count(r=>r.build&&r.approval==='blocked'),
+      pendingCheck:count(r=>r.build&&r.approval==='pending'&&r.quality!=='ready-for-review'),
+      failures:Object.fromEntries([...new Set(data.filter(r=>!r.build).map(r=>r.status))].map(s=>[s,count(r=>!r.build&&r.status===s)])),
       evidenceComplete:complete,readyForReview:count(r=>r.quality==='ready-for-review'),
       identityVerified:count(r=>r.verifiedModel===true),distinctPatchDrafts:hashes.length?new Set(hashes).size:null,
       calls:total('calls'),repairs:total('repairs'),retries:total('retries'),input:total('input'),
@@ -100,7 +104,7 @@ export function csv(rows) {
   const columns={bodyLayouts:'layout',bodyCompositions:'composition',bodySignals:'signals',
     bodyExplicit:'explicit',bodyFallback:'fallback'};
   const keys=['task','model','trial','firstPass','build','status','quality','required','found','missing','reviewTerms',
-    'theme','themeMode','themeSignals','composition',...Object.keys(columns),'referenceMatches','flags','notesCompared','humanReview','verifiedModel','normalizations','calls','repairs','retries','input','output',
+    'theme','themeMode','themeSignals','composition',...Object.keys(columns),'referenceMatches','flags','notesCompared','approval','humanReview','verifiedModel','normalizations','calls','repairs','retries','input','output',
     'reasoning','requestMs','buildMs','estCost','file'];
   const cell=v=>'"'+String(Array.isArray(v)?v.join(' | '):v??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
   const value=(row,k)=>columns[k]?row.body?.map(p=>p.page+'='+p[columns[k]]):row[k];

@@ -39,6 +39,69 @@ class RenderChecks(unittest.TestCase):
         path = self.root / out / 'report.json'
         return json.loads(path.read_text(encoding='utf-8')) if path.is_file() else None
 
+    def test_presentation_type_profile_excludes_footer_and_scales_to_widescreen(self):
+        with fitz.open() as pdf:
+            page = pdf.new_page(width=640, height=360)
+            page.insert_text((40,65), 'Main title', fontsize=20)
+            page.insert_text((40,160), 'One line', fontsize=12)
+            page.insert_text((40,350), 'Page 1', fontsize=8)
+            pdf.save(self.root/'profile.pdf')
+        info=self.check('profile.pdf')['slides'][0]['candidate']['pageText']
+        self.assertEqual(info['nonSpaceCharacters'],16)
+        self.assertEqual(info['sizes'],[dict(ptAtWideScreen=18,characters=7),dict(ptAtWideScreen=30,characters=9)])
+        self.assertIn('Helvetica',info['fonts'])
+
+    def test_exported_cover_separation_and_geometry(self):
+        with fitz.open() as pdf:
+            for x in (32, 380, None):
+                page = pdf.new_page(width=640, height=360)
+                if x:
+                    pix = fitz.Pixmap(fitz.csRGB, fitz.IRect(0, 0, 20, 20), False)
+                    pix.clear_with(200)
+                    page.insert_image(fitz.Rect(x, 70, x+200, 270), pixmap=pix)
+                page.insert_text((40, 160), 'Ceph Storage', fontsize=24)
+            page.insert_text((42, 161), 'Wrong layer', fontsize=24)
+            pdf.save(self.root/'cover.pdf')
+        plan = dict(slides=[dict(kind='cover', image=dict(origin='local')) for _ in range(3)])
+        (self.root/'plan.json').write_text(json.dumps(plan))
+        report = self.check('cover.pdf', '--storyboard', 'plan.json')
+        flags = {(w['page'], w['code']) for w in report['warnings']}
+        self.assertIn((1,'cover-picture-overlap'), flags)
+        self.assertFalse(any(page==2 for page, code in flags))
+        self.assertIn((3,'cover-picture-missing'), flags)
+        self.assertIn((3,'rendered-text-overlap'), flags)
+
+    def test_cover_checks_use_visible_art_and_allow_optional_metadata(self):
+        cases = [
+            ('missing', {}, 'cover-picture-missing'),
+            ('missing', {'image': 'cover.jpg'}, 'cover-picture-missing'),
+            ('white', {'image': {'skipped': False}}, 'cover-picture-missing'),
+            ('covered', {'image': {'skipped': False}}, 'cover-picture-missing'),
+            ('overlay', {}, 'cover-picture-overlap'),
+            ('overlay', {'image': 'cover.jpg'}, 'cover-picture-overlap'),
+            ('separate', {}, None),
+            ('missing', {'layout': 'type-cover', 'image': {'skipped': 'size'}}, None),
+        ]
+        with fitz.open() as pdf:
+            for mode, _, _ in cases:
+                page = pdf.new_page(width=640, height=360)
+                if mode != 'missing':
+                    pix = fitz.Pixmap(fitz.csRGB, fitz.IRect(0, 0, 20, 20), False)
+                    pix.clear_with(255 if mode == 'white' else 160)
+                    x = 30 if mode == 'overlay' else 380
+                    box = fitz.Rect(x, 70, x + 200, 270)
+                    page.insert_image(box, pixmap=pix)
+                    if mode == 'covered':
+                        page.draw_rect(box, fill=(1, 1, 1), color=None)
+                page.insert_text((40, 160), 'Ceph Storage', fontsize=24)
+            pdf.save(self.root / 'covers.pdf')
+        slides = [{'kind': 'cover', 'layout': 'art-cover', **meta} for _, meta, _ in cases]
+        (self.root / 'plan.json').write_text(json.dumps(dict(slides=slides)))
+        report = self.check('covers.pdf', '--storyboard', 'plan.json')
+        self.assertEqual([(w['page'], w['code']) for w in report['warnings'] if w['code'].startswith('cover-')],
+                         [(i, code) for i, (_, _, code) in enumerate(cases, 1) if code])
+        self.assertEqual([s['candidate']['separatePictures'] for s in report['slides']], [0, 0, 0, 0, 1, 1, 1, 0])
+
     def test_compare_and_scope_style_warnings(self):
         old, new = self.deck('old.pdf', 3), self.deck('new.pdf', 3, dark=True, size=20)
         args = [new, '--baseline', old]

@@ -1,7 +1,7 @@
 import { compareRows, projectedColumn } from './brief-validation.mjs';
+import { improvement } from './visualize-palette.mjs';
 
 const font = 'Noto Sans CJK KR';
-const ink = '1D1F23';
 const accent = 'FFDD00';
 
 // A chart has a single number format per series. Do not strip qualifiers,
@@ -62,15 +62,15 @@ function incidentStages(labels) {
       /이후|후$|복구|회복|\b(?:after|recovery|post|restored)\b/i.test(labels[2]);
 }
 
-function pointColors({labels, values, name, change}, title, highlight) {
-  if (change !== undefined) return ['454B54', highlight];
-  if (incidentStages(labels)) return ['72869A', highlight, '233951'];
+function pointColors({labels, values, name, change}, title, highlight, palette) {
+  if (change !== undefined) return [palette?.comparison ?? '454B54', highlight];
+  if (incidentStages(labels)) return [palette?.neutral ?? '72869A', highlight, palette?.caption ?? '233951'];
   const min = Math.min(...values), max = Math.max(...values);
   const peak = /최고|최대|최다|가장\s*(?:높|많|길|크|큰)|피크|\b(?:maximum|highest|peak|most|longest|largest)\b/i.test(title);
   const low = /최저|최소|가장\s*(?:낮|적|짧|작)|\b(?:minimum|lowest|fewest|shortest|smallest|least)\b/i.test(title);
   const lower = /지연|소요 시간|응답 시간|대기 시간|오류|실패|누락|불량|비용|\b(?:latency|delays?|response time|wait time|errors?|failures?|defects?|costs?|downtime)\b/i.test(name);
   const focus = (low || (!peak && lower)) ? min : max;
-  return values.map(v => min !== max && v === focus ? highlight : '667480');
+  return values.map(v => min !== max && v === focus ? highlight : palette?.neutral ?? '667480');
 }
 
 // Gate both automatic routes. For example, "Account number" contains
@@ -134,16 +134,21 @@ export function canChart(s, lang) {
   }
 }
 
-function nativeChart(item, id, left, width, height, { attrs, escape, accent: markerAccent = accent }) {
+function nativeChart(item, id, left, width, height, { attrs, escape, accent: markerAccent = accent, chart }) {
+  const ink = chart?.value ?? '1D1F23';
+  const axis = chart?.rule ?? 'BCC6D6';
+  const lineColor = chart?.line ?? '40566B';
   const { name, labels, values, colors, format, raw } = item;
   const { trend, stages } = item;
   const ceiling = Math.max(...values) * (trend ? 1.36 : 1.3);
   const roomy = trend && raw.every(v => fits(v, width / labels.length / 40));
-  const sizes = stages ? [19, 27] : roomy ? [18, 24] : [16, 20];
+  const shortLabels = item.price || labels.every(v => fits(v, width / labels.length / 36));
+  const sizes = stages ? [19, 27] : roomy ? [18, 24] : [shortLabels ? 18 : 16, 20];
   const gap = stages ? 112 : 78;
   const spec = {
     type: trend ? 'line' : 'bar', labels, series: [{ name, values }],
-    chartColors: trend ? ['40566B'] : colors,
+    ...(item.price && {singleLineValues:true}),
+    chartColors: trend ? [lineColor] : colors,
     ...(trend && { markerColors: colors, markerAccent }),
     showValue: true, showLegend: false,
     options: {
@@ -152,9 +157,10 @@ function nativeChart(item, id, left, width, height, { attrs, escape, accent: mar
         { barDir: 'col', barGrouping: 'clustered', varyColors: true, barGapWidthPct: gap }),
       showTitle: false, showBorder: false, showCatName: false, showCatAxisLabel: true,
       showCatAxisTitle: false, showValAxisTitle: false, showCatAxisLine: true,
-      catAxisLineColor: 'BCC6D6', catAxisMajorTickMark: 'none', catAxisMinorTickMark: 'none',
-      catAxisLabelFontFace: font, catAxisLabelFontSize: sizes[0], catAxisLabelFontBold: true, catAxisLabelColor: ink,
+      catAxisLineColor: axis, catAxisMajorTickMark: 'none', catAxisMinorTickMark: 'none',
+      catAxisLabelFontFace: font, catAxisLabelFontSize: sizes[0], catAxisLabelFontBold: true, catAxisLabelColor: chart?.caption ?? ink,
       valAxisMinVal: 0, valAxisMaxVal: ceiling, valAxisHidden: true,
+      ...(chart && {valAxisLabelColor:chart.caption}),
       valAxisLabelFontFace: font, valGridLine: { style: 'none' },
       dataLabelPosition: trend ? 't' : 'outEnd', dataLabelColor: ink, dataLabelFormatCode: format,
       dataLabelFontBold: true, dataLabelFontFace: font, dataLabelFontSize: sizes[1],
@@ -167,7 +173,7 @@ function nativeChart(item, id, left, width, height, { attrs, escape, accent: mar
   const heights = values.map(v => Math.round(v / ceiling * (height - baseline)));
   const points = heights.map((h,i) => [(i + .5) * slot, height - baseline - h]);
   const line = trend ? '<svg width="' + width + '" height="' + height + '" style="position:absolute">' +
-    '<polyline points="' + points.join(' ') + '" fill="none" stroke="#40566B" stroke-width="4"/>' +
+    '<polyline points="' + points.join(' ') + '" fill="none" stroke="#' + lineColor + '" stroke-width="4"/>' +
     points.map(([x,y],i) => {
       const mark = colors[i] === markerAccent ? '<rect x="-12" y="-12" width="24" height="24" transform="rotate(45)"' :
         '<circle r="8"';
@@ -190,7 +196,7 @@ function nativeChart(item, id, left, width, height, { attrs, escape, accent: mar
     ' data-qa-native-container-ok="true" data-pptx-preview-native="true" data-pptx-chart="' +
     escape(JSON.stringify(spec)) + '" style="position:absolute;left:' + left + 'px;top:55px;width:' +
     width + 'px;height:' + height + 'px;line-height:1.25;color:#' + ink + '">' +
-    '<div style="position:absolute;bottom:38px;left:0;width:100%;height:2px;background:#bcc6d6"></div>' +
+    '<div style="position:absolute;bottom:38px;left:0;width:100%;height:2px;background:#' + axis.toLowerCase() + '"></div>' +
     line + columns + '</div>';
 }
 
@@ -203,14 +209,15 @@ export function renderBars(s, lang, api) {
   }
   const { text, shape } = api;
   for (const item of data.charts) {
-    item.colors = pointColors(item, s.title, api.accent || accent);
+    item.colors = pointColors(item, s.title, api.accent || accent, api.chart);
     item.trend = api.trend && monthlyTrend(s, lang);
     item.stages = incidentStages(item.labels) && item.raw.every(v => fits(v, 8)) && item.labels.every(v => fits(v, 11));
   }
   const pair = data.charts.length === 2;
   const width = pair ? 536 : 1104;
+  const gains = data.charts.map(c => pair && api.chart && improvement(c.name,c.change));
   const divider = pair ? shape('chart-divider', 'chart-divider',
-    'top:8px;left:575px;width:2px;height:359px;background:#e5e9f0', 'line') : '';
+    'top:8px;left:575px;width:2px;height:359px;background:#' + (api.chart?.rule ?? 'e5e9f0'), 'line') : '';
   return divider + data.charts.map((item, i) => {
     const left = pair ? i * 616 : 24;
     const id = 'plot-' + (i + 1);
@@ -218,7 +225,125 @@ export function renderBars(s, lang, api) {
     return text(id + '-name', 'plot-name', data.field + '  ·  ' + item.name, 1,
       style + 'top:0;font-weight:700;font-size:26px') +
       nativeChart(item, id, left, width, pair ? 248 : 310, api) +
-      (pair ? text(id + '-change', 'plot-change', data.change + '  ' + item.change, 1,
-        style + 'top:329px;font-size:23px;font-weight:700') : '');
+      (pair ? text(id + '-change', gains[i] ? 'plot-change improved' : 'plot-change', data.change + '  ' + item.change, 1,
+        style + 'top:329px;font-size:24px;font-weight:700') : '');
   }).join('');
+}
+
+// Price alternatives are scenarios, not a time series. A projected saving in
+// the title is valid here, but each alternative must have an explicit price.
+// Never infer an aggregate from detail rows or a unit from the title.
+// Price terms form an allowlist. The minimum is meaningful for a quoted
+// cost, but not for a discount, a change from budget, or a unit rate.
+const costMetric = /^(?:(?:초기|구매|구축|도입|장비|신규|총)\s*)*(?:비용|투자비?|투자액|견적(?:가|액)?|도입가|가격|구입가|구매가|요금|총액)$|^(?:(?:initial|purchase|installation|setup|total)\s+)*(?:costs?|prices?|investment|tco|quotes?)$/i;
+const totalCost = /^(?:\d+\s*년(?:간)?\s*)?(?:총\s*(?:소유\s*)?(?:비용|원가|투자비|액)|비용\s*합계)$|^(?:\d+[- ]years?\s+)?(?:total\s+costs?(?: of ownership)?|tco)$/i;
+const alternatives = /구매\s*조건|도입\s*방식|대안|선택지|시나리오|구축\s*방식|공급사|업체|비교안|\b(?:alternative|option|vendor|scenario|supplier)s?\b/i;
+
+// Keep named options with a dated quote (e.g. "2025년 정가"), but never
+// promote a period, accounting status or before/after pair into an option.
+function priceAxis(v) {
+  const t = v.normalize('NFKC').trim();
+  if (projectedColumn(t) || identifier.test(t) || Number.isFinite(monthNumber(t))) return false;
+  if (/^(?:[\d\s./~–-]+(?:년|년간|년차|일)?|FY\s*\d+)$|\d\s*(?:분기|개월|월|주차)|\d{4}[-./]\d|상반기|하반기|지난해|올해|전년|금년|작년|(?:지난|이번)\s*달/i.test(t)) return false;
+  if (/매월|연간|월간|월별|일별|연별|분기별|누계|누적|평균|예산|실적|실제|집행액|계획|한도|변경|(?:^|\s)[월연일]\s*(?:비용|단가|요금)|[전후]$/.test(t)) return false;
+  return !/\b(?:Q[1-4]|[1-4]Q|quarter\w*|FY\d*|before|after|previous|current|prior|next|monthly|annual(?:ly)?|daily|per|year\w*|month\w*|budget\w*|actuals?|average|cumulative)\b/i.test(t);
+}
+
+function priceComparisonBlocked(text) {
+  const t = text.normalize('NFKC').replace(/\s+/g,'');
+  if (/비교(?:대상|가능|할수는?|하지|하면|해서는)?[를는가이]?(?:없|불가|금지|아니|아님|제외|안|않|말|마|부적절|곤란|어렵)/.test(t)) return true;
+  if (/기준일?[이가은도]?(?:서로)?(?:다르|다른|달라|상이|다름|불일치|아님|아니|일치하지않)|다른(?:산정|과금|적용|비교|가격)?기준|포함여부가달/.test(t)) return true;
+  return /\b(?:different (?:basis|bases|criteria|assumptions|scopes)|not (?:for |a )?comparison|not on the same basis|noncomparable)\b/i.test(text);
+}
+
+function priceFits(text, ems) {
+  // Allow compact Latin product names on a half-width axis.
+  if (/[\r\n\t]/.test(text)) return false;
+  return Array.from(text).reduce((w,c)=>w+(c===' ' ? .25 : /[MWmw]/.test(c) ? 1 : /[a-z0-9.,]/.test(c) ? .6 :
+    /[A-Z+]/.test(c) ? .76 : 1), 0) <= ems;
+}
+
+function priceSeries(name, labels, raw, width) {
+  const amounts = raw.map(v => /^([0-9,.]+)( ?(?:(?:억|만) ?원|원))$/.exec(v));
+  if (amounts.some(m => !m || m[2] !== amounts[0][2])) return;
+  const numbers = amounts.map(m => m[1]);
+  // Source verification resolves 12 significant digits. Preserve a longer
+  // literal in a native table instead of comparing its rounded form.
+  if (numbers.some(v => v.replace(/[,.]/g,'').replace(/^0+/, '').length > 12)) return;
+  const data = numbers.map(quantity);
+  const grouped = data.some(d => d?.grouped);
+  if (data.some(d => !d || d.large && d.grouped !== grouped)) return;
+  const values = data.map(d => d.value);
+  if (Math.min(...values) / Math.max(...values) < .025) return;
+
+  // One format must reproduce every displayed decimal, including significant
+  // trailing zeroes: 0.0# can show 2.5 and 2.53 together, but not 2.50 and 2.5.
+  const places = numbers.map(v => v.split('.')[1]?.length ?? 0);
+  const min = Math.min(...places), max = Math.max(...places);
+  if (min < max && (!min || numbers.some((v,i) => places[i] > min && v.endsWith('0')))) return;
+  const decimals = max ? '.' + '0'.repeat(min) + '#'.repeat(max - min) : '';
+  const format = (grouped ? '#,##0' : '0') + decimals + '"' + amounts[0][2] + '"';
+  const slot = width / labels.length;
+  if (!fits(name,width / 31) || !distinct(labels.map(l => l.toLowerCase())) ||
+      labels.some(l => !priceFits(l, slot / 28)) || raw.some(v => !fits(v, slot / 31))) return;
+  return {name, labels, raw, values, format, price:true};
+}
+
+function costData(s) {
+  if (s?.kind !== 'table' || s.compare || !Array.isArray(s.rows) ||
+      s.rows.length < 3 || s.rows.length > 6) return;
+  const [headers, ...rows] = s.rows;
+  if (![2,3].includes(headers?.length) || !s.rows.every(r =>
+    Array.isArray(r) && r.length === headers.length && r.every(v => typeof v === 'string' && v.trim()))) return;
+  if (comparisonBlocked(s, headers, rows)) return;
+  const summary = headers.length === 3;
+  const [name,...values] = rows.at(-1);
+  const labels = summary ? headers.slice(1) : rows.map(row => row[0]);
+  if (!labels.every(priceAxis)) return;
+  if ([s.title, s.label, s.note, ...s.rows.flat()].filter(Boolean).some(priceComparisonBlocked)) return;
+  if ([s.title,s.label,s.note,...headers,...rows.map(r=>r[0])].some(v =>
+    /목표|한도|상한|하한|미측정|미정|측정\s*전|한계값|기준\s*(?:상이|다름)|비교\s*금지|\b(?:unknown|unmeasured|target|limit|threshold|ceiling|cap|floor)\b/i.test(v))) return;
+  if (!summary) {
+    if (!alternatives.test(headers[0]) || !costMetric.test(headers[1]) ||
+        identifier.test(headers[1]) || !fits(headers[0]+headers[1],33) ||
+        labels.some(v => /합계|총액|소계|\b(?:total|subtotal)\b/i.test(v) || totalCost.test(v))) return;
+    const chart = priceSeries(headers[1],labels,rows.map(r => r[1]),1104);
+    if (chart) return {layout:'cost-bars',chart,caption:headers.join('  ·  ')};
+    return;
+  }
+  // Keep all qualifications (e.g. a warranty period) inside the native
+  // detail table. Only the explicit final total moves to the chart.
+  const detail = s.rows.slice(0,-1);
+  if (!totalCost.test(name) || !distinct(rows.map(r=>r[0].toLowerCase())) ||
+      rows.slice(0,-1).some(r => totalCost.test(r[0])) ||
+      !rows.slice(0,-1).some(r => r.slice(1).every(v => /\d\s*(?:[억만]\s*)?원/.test(v))) ||
+      labels.some(v => /금액|수량|단가|비율|가격|증감|차액|\b(?:amount|quantity|price|delta)\b/i.test(v)) ||
+      detail.some(r=>r.some((v,i)=>!priceFits(v,[7.8,7.5,11][i])))) return;
+  const chart = priceSeries(name,labels,values,420);
+  if (chart) return {layout:'cost-summary',chart,caption:name,detail};
+}
+
+export function costLayout(s) {
+  return costData(s)?.layout;
+}
+
+export function renderCosts(s, lang, api) {
+  const data = costData(s);
+  if (!data) throw Error('Cost charts require distinct alternatives and comparable, explicitly priced values. Use a table for irregular or qualified values.');
+  const {chart,caption,detail} = data;
+  const {attrs,text,escape} = api;
+  const min = Math.min(...chart.values), max = Math.max(...chart.values);
+  chart.colors = chart.values.map(v => v === min && min !== max ? api.accent || accent : api.chart?.comparison ?? '667480');
+  const left = detail ? 732 : 24, width = detail ? 420 : 1104;
+  const plot = text('plot-1-name','plot-name',caption,1,
+    'position:absolute;text-align:center;top:0;left:'+left+'px;width:'+width+'px;font-weight:700;font-size:26px') +
+    nativeChart(chart,'plot-1',left,width,310,api);
+  if (!detail) return plot;
+  const row = (cells, tag) => '<tr>' + cells.map((v,i) =>
+    '<'+tag+(api.chart && tag==='th' && i && min!==max ?
+      ' data-color-role="'+(chart.values[i-1]===min?'proposed':'previous')+'"' : '')+
+    ' style="padding:7px 10px;font-size:24px;text-align:'+(i?'right':'left')+'">'+escape(v)+'</'+tag+'>').join('') + '</tr>';
+  return '<table '+attrs('table','table')+' data-pptx-table-mode="native" data-pptx-preview-native="true" style="width:710px">'+
+    '<colgroup><col style="width:30%"><col style="width:29%"><col style="width:41%"></colgroup>'+
+    '<thead>'+row(detail[0],'th')+'</thead><tbody>'+detail.slice(1).map(r=>row(r,'td')).join('')+'</tbody></table>'+plot;
 }

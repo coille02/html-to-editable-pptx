@@ -1,3 +1,5 @@
+import {copyBudget,longHeading} from './brief-validation.mjs';
+
 // Preserve the author's order. A repeated structure can be useful for
 // comparisons, but an example at the end of a process is not another step.
 const guide = [
@@ -8,12 +10,14 @@ const guide = [
 ];
 const byKind={lead:'opening',architecture:'structure',table:'evidence',metrics:'evidence',steps:'procedure',actions:'details'};
 
-export function reviewStory(slides, plan) {
+export function reviewStory(slides, plan, lang='ko', renderedCopy=[]) {
   const issues=[], sections=[], pairs=[];
   const warn=(page,code,detail)=>issues.push({page,code,detail});
   const roles=slides.map((s,i)=>{
     const number=i+1;
+    if (s.kind==='cover') return 'cover';
     if (s.kind==='lead') {
+      if (i===1 && slides[0].kind==='cover') return 'summary';
       sections.push(number);
       return i?'section':'opening';
     }
@@ -23,6 +27,7 @@ export function reviewStory(slides, plan) {
   });
   for (let i=1;i<slides.length;i++) {
     const left=slides[i-1],right=slides[i],a=plan[i-1],b=plan[i];
+    if (left.kind==='cover') continue;
     if (right.kind==='lead' && left.kind==='lead') warn(i+1,'successive-openers','연속된 도입부의 목적과 본문 시작 위치 확인');
     if (right.kind==='lead'||left.kind==='lead'||a.composition!==b.composition) continue;
     const comparable=left.kind===right.kind && (left.rows
@@ -45,5 +50,15 @@ export function reviewStory(slides, plan) {
         warn(i+5,'long-run','같은 역할이 다섯 장 이어집니다. 비교 목적 또는 구간 전환 확인');
     }
   }
-  return {roles,sections,pairs,issues};
+  const copy=slides.map((s,i)=>{
+    const count=copyBudget(s,lang,renderedCopy[i]);
+    if(longHeading(s,lang)) warn(i+1,'long-heading',lang==='ko'?
+      '제목은 2~4어절의 주제어로 줄이고 수치와 조건은 본문에 남기세요.':
+      'Use a short topic heading and keep the key finding visible in the body.');
+    if(count.over) warn(i+1,'copy-density',lang==='ko'?
+      `화면 문구 ${count.characters}자. 권장 ${count.limit}자에 맞춰 설명을 노트로 옮기세요.`:
+      `${count.characters} visible characters. Aim for ${count.limit} and move details to the notes.`);
+    return {page:i+1,...count};
+  });
+  return {roles,sections,pairs,issues,copy};
 }

@@ -23,7 +23,7 @@ function run(cwd, script, args, status) {
 
 test('release checks distinguish package, lock and catalog versions',()=>{
   const pkg = json('package.json'), lock = json('npm-shrinkwrap.json');
-  assert.deepEqual(release(pkg,lock,5),{version:'0.6.3',catalogVersion:5});
+  assert.deepEqual(release(pkg,lock,5),{version:'0.6.4',catalogVersion:5});
   assert.throws(()=>release(pkg,lock,4));
   assert.throws(()=>release({...pkg,version:'0.5.0'},lock,5));
   lock.packages[''].version = '0.5.0';

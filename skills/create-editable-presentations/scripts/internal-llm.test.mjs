@@ -54,6 +54,7 @@ test('theme is a local rendering choice and is never sent in the model input',as
   assert.deepEqual(JSON.parse(requests[0].body.messages[1].content),
     {lang:'ko',expectedSlides:1,design:'reference',source});
   assert.equal((await report()).options.theme,'paper');
+  assert.equal((await report()).options.art,'off');
 });
 
 test('local mock: list, reject unsupported value, repair on same model and build real editable deck', async t => {

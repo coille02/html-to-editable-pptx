@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {copyFileSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {artPlan} from './topic-art.mjs';
-import {renderReference} from './reference-layouts.mjs';
+import {artPlan,loadArtwork} from './topic-art.mjs';
+import {renderReference,referenceArtwork} from './reference-layouts.mjs';
 import {launchChromium} from './browser-options.mjs';
 import {validArt} from './design-selector.mjs';
 
@@ -46,10 +46,45 @@ test('art planning respects explicit layouts, evidence, order, scope and cost bo
     await assert.rejects(renderReference(deck(lead,concept,{...end,layout:'art-cover'}),opts),/slide 3.layout/);
 });
 
+test('art is opt-in for the title, legacy opening, concepts, photos and icons',async()=>{
+  const cover={kind:'cover',label:'기술 발표',title:lead.title};
+  const icons={...concept,title:'매장 결제의 구성 요소',items:[['전자 지갑','거래 ID'],['영수증','주문 번호'],['결제 단말기','접수 시각']]};
+  for(const [first,theme,photo] of [[cover,'stage'],[lead,'stage'],[{...lead,title:'Ceph 도입 제안'},'yellow','storage'],
+    [{...lead,title:'IDC 서버 반납'},'blueprint','facility'],[{...lead,title:'서버 패치 점검',value:'92%',caption:'점검 완료율'},'charcoal','orbit']]){
+    const input=deck(first,icons,end);
+    assert.equal((await loadArtwork(input,theme,{})).size,0);
+    const normal=await referenceArtwork(input,theme);
+    assert.deepEqual(normal,{pictures:new Map(),art:{}});
+    assert.deepEqual(normal,await referenceArtwork(input,theme,{art:'off'}));
+    const requested=await referenceArtwork(input,theme,{art:'auto'});
+    if(photo) {
+      assert.equal(requested.art.name,photo);
+      assert.ok(requested.art.src.startsWith('data:image/jpeg;base64,'));
+    }
+    assert.deepEqual(requested.pictures.get(2).meta.subjects,['wallet','receipt','terminal']);
+  }
+  const input=deck(cover,concept,end);
+  assert.deepEqual((await renderReference(input,{planning:true,theme:'stage'})).map(job=>job.page),[1,2]);
+  assert.deepEqual([...(await loadArtwork(input,'stage',{art:'illustrated'})).keys()],[1,2]);
+  const explicitlyIllustrated=deck({...cover,layout:'art-cover'},concept,end);
+  assert.deepEqual([...(await loadArtwork(explicitlyIllustrated,'stage',{})).keys()],[1]);
+  await assert.rejects(renderReference(explicitlyIllustrated,{theme:'stage',art:'off'}),/needs a cover picture/);
+});
+
+test('supplying one local image does not request other illustrations or a cover photo',async t=>{
+  const art=dir(t);
+  copyFileSync(new URL('../assets/art/maintenance.jpg',import.meta.url),join(art,'slide-02.jpg'));
+  const input=deck({...lead,title:'Ceph 도입 제안'},concept,end);
+  const selected=await referenceArtwork(input,'yellow',{art});
+  assert.deepEqual([...selected.pictures.keys()],[2]);
+  assert.equal(selected.pictures.get(2).meta.origin,'local');
+  assert.equal(selected.art.src,undefined);
+});
+
 test('topic cover and concept export native pictures and auditable candidate lists',async()=>{
   const input=deck(lead,concept,end);
   const plain=structuredClone(input);
-  const {html,plan}=await renderReference(input,{theme:'stage'});
+  const {html,plan}=await renderReference(input,{theme:'stage',art:'auto'});
   assert.deepEqual(input,plain);
   assert.equal(html.match(/data-deck-native="image"/g).length,2);
   assert.deepEqual(plan.slides.map(s=>s.image?.subject),['objects','database',undefined]);
@@ -60,14 +95,17 @@ test('topic cover and concept export native pictures and auditable candidate lis
   assert.ok(html.includes('data:image/svg'));
   const off=await renderReference(input,{theme:'stage',art:'off'});
   assert.doesNotMatch(off.html,/data:image/);
+  const normal=await renderReference(input,{theme:'stage'});
+  assert.doesNotMatch(normal.html,/<img |data:image/);
+  assert.deepEqual(normal.plan,off.plan);
 });
 
-test('focus and example layouts win by default and can be illustrated on request',async()=>{
+test('focus and example layouts win in automatic mode and can be illustrated on request',async()=>{
   const sample=deck({...lead,title:'서버 패치 점검',value:'92%',caption:'점검 완료율'});
-  assert.equal((await renderReference(sample,{theme:'charcoal'})).plan.slides[0].composition,'orbit');
+  assert.equal((await renderReference(sample,{theme:'charcoal',art:'auto'})).plan.slides[0].composition,'orbit');
   assert.equal((await renderReference(sample,{theme:'charcoal',art:'illustrated'})).plan.slides[0].image.subject,'maintenance');
   const example={...concept,items:[['용도','표 분석'],['활용 예시','거래 조회']]};
-  const {plan}=await renderReference(deck(lead,example,end),{theme:'stage'});
+  const {plan}=await renderReference(deck(lead,example,end),{theme:'stage',art:'auto'});
   assert.equal(plan.slides[1].composition,'worked-case');
 });
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {themeNames, validArt, validTheme} from './design-selector.mjs';
+import {themeNames, validArt, validCover, validTheme} from './design-selector.mjs';
 import {createHash} from 'node:crypto';
 import {existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync} from 'node:fs';
 import {basename, dirname, join, relative, resolve, sep} from 'node:path';
@@ -8,7 +8,7 @@ import {validateLedger} from './source-facts.mjs';
 import {evaluateDraft} from './draft-engine.mjs';
 
 const help = 'node scripts/replay-responses.mjs source.txt INPUT_DIRECTORY NEW_OUT --expected-slides=N ' +
-  '[--lang=ko|en] [--design=reference] [--art=auto|illustrated|off] [--theme=auto|' + themeNames.join('|') + '] [--facts=FILE] [--validate-only]';
+  '[--lang=ko|en] [--design=reference] [--art=auto|illustrated|off] [--cover=yellow|warm] [--theme=auto|' + themeNames.join('|') + '] [--facts=FILE] [--validate-only]';
 const sha = value => createHash('sha256').update(value).digest('hex');
 const decode = bytes => new TextDecoder('utf-8', {fatal:true}).decode(bytes);
 const json = data => JSON.stringify(data, null, 2) + '\n';
@@ -28,13 +28,13 @@ function read(path, limit) {
 function config() {
   const str = {type:'string'}, flag = {type:'boolean'};
   const {positionals:p, values:v} = parseArgs({allowPositionals:true, options:{
-    'expected-slides':str, lang:str, design:str, theme:str,art:str, facts:str, 'validate-only':flag, help:flag
+    'expected-slides':str, lang:str, design:str, theme:str,cover:str,art:str, facts:str, 'validate-only':flag, help:flag
   }});
   if (v.help) return;
   const {lang='ko', design='reference'} = v;
   const expectedSlides = Number(v['expected-slides']);
   if (p.length !== 3 || !p.every(s => s.trim()) || v.facts === '' || !positive(expectedSlides) ||
-      expectedSlides > 40 || !['ko','en'].includes(lang) || !validArt(design, v.art) || !validTheme(design, v.theme) ||
+      expectedSlides > 40 || !['ko','en'].includes(lang) || !validArt(design, v.art) || !validCover(design, v.cover) || !validTheme(design, v.theme) ||
       !['reference','adaptive','classic','training','kakaopay','kakaopay-yellow'].includes(design)) fail(help);
   const [source, input, output] = p.map(s => resolve(s));
   if (!lstatSync(input).isDirectory()) fail('input_directory');
@@ -47,7 +47,8 @@ function config() {
   const sourceText = decode(bytes);
   if (!sourceText.trim() || sourceText.includes('\0')) fail('source');
   const facts = v.facts && resolve(v.facts);
-  const options = {lang, design, theme:v.theme, art:v.art, expectedSlides, validateOnly:!!v['validate-only'], sourceSha256:sha(bytes)};
+  const art=design==='reference' ? v.art??'off' : undefined;
+  const options = {lang, design, theme:v.theme, cover:v.cover, art, expectedSlides, validateOnly:!!v['validate-only'], sourceSha256:sha(bytes)};
   if (facts) {
     const ledger = read(facts, 128 * 1024);
     try { validateLedger(sourceText, JSON.parse(decode(ledger))); }
@@ -266,7 +267,7 @@ async function main() {
       const directory = id + '/attempt-' + attempt.number;
       const dest = join(output,directory);
       mkdirSync(dest, {recursive:true, mode:0o700});
-      const result = await replay(attempt,engine,dest);
+      const result = await replay(attempt,{...engine,model:run.model,modelSource:'replay'},dest);
       result.directory = directory;
       if (result.build === 'passed') result.pptx = directory + '/out/deck.hybrid.pptx';
       save(join(dest,'attempt.json'), json(result));

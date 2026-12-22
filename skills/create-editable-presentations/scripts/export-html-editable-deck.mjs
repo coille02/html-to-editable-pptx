@@ -30,12 +30,24 @@ function duplicateValues(values) {
   return Array.from(counts.entries()).filter(([, count]) => count > 1).map(([value]) => value);
 }
 
-// PptxGenJS 4 sets one marker for an entire line. For a single-series
-// line with explicit point colors, add native markers to that same series.
-// Keep the category/value references and its data labels intact.
-async function applyLineMarkers(zip, charts) {
+// Preserve native series references while applying chart styles that
+// PptxGenJS 4 cannot express directly.
+async function styleNativeCharts(zip, charts) {
   let changed = false;
   for (const [i, spec] of charts.entries()) {
+    // A chart with pre-checked label widths may opt out of the default
+    // wrap that separates Korean price units. Leave axis text untouched.
+    if (spec.type === 'bar' && spec.singleLineValues === true) {
+      const file = zip.file('ppt/charts/chart' + (i+1) + '.xml');
+      const xml = await file.async('string');
+      const updated = xml.replace(/<c:dLbls>[\s\S]*?<\/c:dLbls>/g, labels =>
+        labels.replace('<a:bodyPr/>','<a:bodyPr wrap="none"/>'));
+      if (updated === xml) throw Error('Unexpected native data labels in ' + file.name);
+      zip.file(file.name, updated);
+      changed = true;
+      continue;
+    }
+    // PptxGenJS sets a single marker for the entire line.
     const colors = spec.markerColors;
     if (spec.type !== 'line' || spec.series.length !== 1 || !Array.isArray(colors) ||
         colors.length !== spec.labels.length || !colors.every(c => typeof c === 'string' && /^[0-9a-f]{6}$/i.test(c))) continue;
@@ -66,7 +78,7 @@ async function writeCheckedPptx(pptx, pptxPath, charts) {
   // relationship semantics), then enforce uniqueness as an export invariant.
   const source = await pptx.write({ outputType: 'nodebuffer' });
   const zip = await JSZip.loadAsync(source);
-  const styledMarkers = await applyLineMarkers(zip, charts);
+  const styledCharts = await styleNativeCharts(zip, charts);
   const slidePaths = Object.keys(zip.files).filter((name) => SLIDE_XML_PATH.test(name));
   let repairedTableIds = 0;
   let removedMissingMasterOverrides = 0;
@@ -124,7 +136,7 @@ async function writeCheckedPptx(pptx, pptxPath, charts) {
   }
   if (repairedContentTypes !== originalContentTypes) zip.file('[Content_Types].xml', repairedContentTypes);
 
-  if (!styledMarkers && !repairedTableIds && !removedMissingMasterOverrides) return writeFile(pptxPath, source);
+  if (!styledCharts && !repairedTableIds && !removedMissingMasterOverrides) return writeFile(pptxPath, source);
   const repairedPackage = await zip.generateAsync({
     type: 'nodebuffer',
     compression: 'DEFLATE',

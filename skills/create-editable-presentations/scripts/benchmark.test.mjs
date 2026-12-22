@@ -48,9 +48,10 @@ test('file mode keeps all six tasks with missing replies, refuses output reuse, 
   const run=(...args)=>spawnSync(process.execPath,['--require','./offline.cjs',entry,'out','--responses=raw','--model=local',...args],{cwd});
   assert.equal(run('--theme=light').status,2);
   assert.equal(run().status,1);
-  const {rows,byModel,version,requestedTheme}=JSON.parse(readFileSync(join(cwd,'out/benchmark.json')));
-  assert.equal(version,'0.6.3');
+  const {rows,byModel,version,requestedTheme,requestedArt}=JSON.parse(readFileSync(join(cwd,'out/benchmark.json')));
+  assert.equal(version,'0.6.4');
   assert.equal(requestedTheme,'auto');
+  assert.equal(requestedArt,'off');
   assert.match(readFileSync(join(cwd,'out/results.csv'),'utf8'),/"theme","themeMode","themeSignals","composition"/);
   assert.equal(rows.length,10);
   assert.equal(new Set(rows.map(r=>r.task)).size,6);

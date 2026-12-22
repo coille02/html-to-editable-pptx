@@ -1,6 +1,6 @@
 {
   "name": "create-editable-presentations",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "type": "module",
   "description": "Analyze sources or ideas, design storylines, author canonical HTML/CSS decks, and deliver editable PowerPoint or direct native Google Slides.",
   "license": "MIT",

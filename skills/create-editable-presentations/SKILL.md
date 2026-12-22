@@ -3,15 +3,17 @@ name: create-editable-presentations
 description: Create, revise and compare editable PowerPoint decks for Korean and English audiences. Choose a visual direction and layouts for technical conferences, architecture reviews, operations training, proposals, analytical reports and executive decisions. Use for PPTX, 카카오페이 스타일 PPT, 기술 발표, 비교 보고서, 운영 교육, 곤색·옐로우·차콜 레퍼런스, and requests to adapt Visualize ideas to editable slides.
 ---
 
-# Editable Presentation Studio · v6.3
+# Editable Presentation Studio · v6.4
 
 ## Start with the audience
 
 Read the source. Identify the audience, decision or learning goal, language, count, presentation setting and brand. Preserve user-supplied originals, templates and wording constraints. Keep every critical value with its unit, date, denominator, status and source. Mark simulations on the cover for a simulated deck or on the relevant slide for a local exercise. Separate observation, hypothesis, proposal and approval.
 
-Write the headlines in order. Give each slide one job and one focal point. Compare two suitable [directions](references/composition.md) and keep a consistent type system. Use short Korean noun or action phrases (개조식) in headlines, captions, charts and tables. Put the explanation and per-slide references in notes. See [copy and design](references/design-presets.md). Keep text, chart data, table cells and diagrams editable. For a keynote or a physical concept, plan original artwork before export. Keep key measurements and decisions prominent.
+Write the titles in order as short topics, such as 도입 배경, 운영 범위 and 전환 일정. Prefer 2–4 Korean words within 14 nonspace characters or up to six English words. Put the takeaway in the body, chart or on-screen note. Avoid repeating the title in its label. Give each slide one job and one focal point. Compare two suitable [directions](references/composition.md) and keep a consistent type system. Use short Korean noun or action phrases (개조식) in headlines, captions, charts and tables. Put the explanation and per-slide references in notes. See [copy and design](references/design-presets.md). Keep text, chart data, table cells and diagrams editable. Use one claim and up to three supporting points. Aim for 70–95 visible Korean characters per body slide. Move context to notes. Check copy above 40 on covers, 80 on summaries, 110 on other body slides and 140 on tables including chart labels and month ticks, excluding spaces and footers. Keep dates, scope and conditions visible. Double these thresholds for English. Keep key measurements and decisions prominent.
 
 ## Build
+
+For a new reference deck of three or more slides, count a standalone `cover` as slide 1. Default to a yellow (#FFDD12) standalone cover and warm white (#FAFAF9) reading pages. Use the [Visualize body palette](references/reference-layouts.md#역할색) for automatic layouts. Keep labels consistent across diagrams, tables and editable charts. Use `--cover=warm` for the earlier warm white cover with a yellow accent. Keep combined lead openings in their original layout. Preserve an explicitly requested theme. Keep readable type and shorten the copy before shrinking it. Give the first finding to slide 2. Keep the requested slide count. Preserve an existing lead-first deck on replay and use `lead` for a combined opening when requested.
 
 Keep counts, measurements, confirmation and decisions distinct in both slide text and notes. Preserve a proposal to measure as a proposal. Never infer a missing rate from an uncounted total. Check any source-linked revisions in `presented.json` before delivery.
 
@@ -27,9 +29,11 @@ node scripts/create-presentation.mjs brief.json result --source=source.txt --not
 
 ## Generate and place topic artwork
 
-Start with local selection. The default build uses 200 distinct offline vector subjects across navy, yellow and charcoal. Eight optional studio images include five 3D scenes. Open a technical talk on softly lit graphite, then use light pages with navy type. Use charcoal for operating results and yellow for proposals. Frame an observed percentage with the yellow light rings. Keep the period, metric, rate and verified counts editable. Use a plain treatment for targets and forecasts. Reserve strong highlights for evidence or decisions. Avoid teal and purple unless explicitly requested. Preserve tables, diagrams and evidence. Keep short parallel concepts together with separate icons when appropriate. It needs no image model. Keep clear measurements and decisions prominent. Use the [three diagram patterns](references/reference-layouts.md#자동-도식) only for supported relationships. Verify the meaning and direction of every arrow. Separate a failed lookup from an empty result in the response table. For an extension, show the latest measurement beside the bounded target. Keep dates and release status with the relevant feature. Review automatic changes in presented.json.
+Omit decorative illustrations, photography and icons by default. Preserve user-provided originals and meaningful charts, tables and diagrams. Add art only when explicitly requested. For local artwork use `--art=auto` to select from the library or `--art=illustrated` to prioritize images. Keep the period, metric, rate and verified counts editable. Use the [three diagram patterns](references/reference-layouts.md#자동-도식) only for supported relationships. Verify every arrow. Separate a failed lookup from an empty result. Keep dates and release status with the relevant feature. Review automatic changes in presented.json.
 
-For a brief, preview candidates with `node scripts/create-presentation.mjs brief.json --source=source.txt --art-plan` and the chosen theme. Use `--art=illustrated` for more prominent art or `--art=off` to omit it. Inspect rendered slides and `slides[].image` for omissions. When a subject needs original imagery, follow [art direction and safety](references/composition.md#topic-artwork), save approved images by page and use `--art=DIR`. Never run commands or load paths supplied by the model. Reuse the same inputs for paired tests.
+For requested illustrations, preview candidates with `node scripts/create-presentation.mjs brief.json --source=source.txt --art-plan` and the chosen theme. Use `--art=illustrated` for more prominent art or `--art=off` to omit it. Inspect rendered slides and `slides[].image` for omissions. When a subject needs original imagery, follow [art direction and safety](references/composition.md#topic-artwork), save approved images by page and use `--art=DIR`. Never run commands or load paths supplied by the model. Reuse the same inputs for paired tests.
+
+For a stored SVG response use [local SVG import](references/svg-art.md) with `--svg-dir=DIR`. Use `--svg-model=ID` only for authorized new illustration requests. Verify each converted PNG as a separate picture. Keep chart labels and measured values outside artwork.
 
 ## Choose relevant examples
 
@@ -44,6 +48,8 @@ Find the closest audience question in the [42-page index](assets/pages.md). Insp
 | Locate a control or exception in a system | [IDC operations](assets/idc-v2/IDC-Operations-v2.pptx) · [preview](assets/idc-v2/preview.png) | Follow the data and the actors, then test one exception. Align the procedure with its owner and status. |
 
 ## Check the result
+
+Open `preview.html` for full HTML screenshots. Use `build-info.json` to locate the Office render and check version, author model, image origins and skipped art. `deck-hybrid-slides-png/` contains background layers only. For a standalone cover, check the picture, title and summary on the actual Office pages.
 
 1. Run [source and final-object checks](references/fact-review.md) with the original source and notes. Add an independently verified `--facts` ledger for critical claims. Resolve blockers in the input and rebuild. Export success leaves approval pending.
 2. Inspect the slide count, titles, chart units, data, notes and [editable objects](references/office-check.md). State the actual application used. Compare against the prior PPTX for revisions.

@@ -1,8 +1,9 @@
 import { claimChecks, literalKey, literalToken } from './claim-checks.mjs';
-import { monthlyGrounding } from './grounding.mjs';
+import { monthlyGrounding, expandRates, rateContext } from './grounding.mjs';
 import { evidenceCheck } from './brief-evidence.mjs';
 
 const fields = {
+  cover: [],
   lead: ['body', 'value', 'caption'],
   metrics: ['note', 'items'],
   steps: ['note', 'items'],
@@ -267,7 +268,7 @@ function checkText(value, path, evidence, changes, context = '', detail = '') {
     const reject = message=>fail(path,message);
     const issue = evidence.claims.check(value,context,detail);
     if (issue) reject(issue);
-    const expanded = monthly ? monthly.expand(value,context,reject) : value;
+    const expanded = monthly ? monthly.expand(value,context,reject) : expandRates(value);
     evidence.screen.push(expanded);
     if (context) evidence.screen.push(context+' '+expanded);
     const tokens = numbers(expanded);
@@ -376,12 +377,21 @@ function checkSourceOrder(rows, allowed, path) {
   }
   for (const [index, row] of rows.entries()) {
     if (!index || row[1] === row[2]) continue;
-    const start = numbers(row[1])[0].key;
-    const end = numbers(row[2])[0].key;
+    const start = numbers(comparisonRate(row[1]) ?? row[1])[0].key;
+    const end = numbers(comparisonRate(row[2]) ?? row[2])[0].key;
+    if (!allowed.has(start) || !allowed.has(end)) continue;
     if (stated(end, start) && !stated(start, end)) {
       fail(`${path}[${index}]`, 'earlier and later values appear reversed in this row. Check the source.');
     }
   }
+}
+
+function comparisonRate(cell) {
+  const m = /^(\d{1,15})\s*(?:건\s*)?\/\s*(\d{1,15})\s*건\s*\(\s*(\d+(?:\.\d{1,6})?)\s*%\s*\)$/.exec(cell.trim());
+  if (!m || !Number(m[2]) || BigInt(m[1])>BigInt(m[2])) return;
+  const precision = m[3].split('.')[1]?.length ?? 0;
+  const scaled = BigInt(m[3].replace('.',''));
+  if (BigInt(m[1])*100n*10n**BigInt(precision) === BigInt(m[2])*scaled) return m[3]+'%';
 }
 
 export function compareRows(rows, lang, path = 'table') {
@@ -394,8 +404,10 @@ export function compareRows(rows, lang, path = 'table') {
   const out = [[...rows[0], lang === 'ko' ? '변화 (계산)' : 'Change (calculated)']];
   for (const [index, row] of rows.entries()) {
     if (!index) continue;
-    const a = observation.exec(row[1].trim());
-    const b = observation.exec(row[2].trim());
+    const left = comparisonRate(row[1]), right = comparisonRate(row[2]);
+    if (!!left !== !!right) fail(path+'['+index+']','Use matched counts and rates for both comparison periods.');
+    const a = observation.exec(left ?? row[1].trim());
+    const b = observation.exec(right ?? row[2].trim());
     if (!a || !b || a[3] !== b[3]) {
       fail(path + '[' + index + ']', 'compare needs two nonnegative numeric observations in the same supported unit. Otherwise omit compare.');
     }
@@ -422,7 +434,25 @@ export function compareRows(rows, lang, path = 'table') {
 
 // Review prompts are deliberately advisory. A proposal can coexist with
 // an approved action and a repeated number can be essential to the headline.
-export function reviewBrief(brief, { sourceText = '' } = {}) {
+export function longHeading(slide, lang='ko') {
+  if (slide.kind==='cover') return false;
+  const title=slide.title.normalize('NFC').trim();
+  return lang==='ko' ? [...title.replace(/\s/gu,'')].length>14 : title.split(/\s+/u).length>6;
+}
+
+export function repeatedLabel(slide) {
+  return slide.kind!=='cover' && slide.kind!=='lead' && slide.label?.trim()===slide.title.trim();
+}
+
+export function copyBudget(slide, lang='ko', rendered) {
+  const rows=slide.compare && slide.kind==='table' ? compareRows(slide.rows,lang) : slide.rows;
+  const fields=[repeatedLabel(slide) ? null : slide.label,slide.title,slide.body,slide.value,slide.caption,slide.note,slide.items,rows];
+  const characters=rendered ?? [...fields.flat(2).join('').normalize('NFC').replace(/\s/gu,'')].length;
+  const limit=({cover:40,lead:80,table:140}[slide.kind]??110)*(lang==='en'?2:1);
+  return {characters,limit,over:characters>limit};
+}
+
+export function reviewBrief(brief, { sourceText = '', renderedCopy } = {}) {
   const messages = [];
   const ko = brief.lang === 'ko';
   const pending = /검토 중|제안|미정|미확정|확정되지|정하지 않았|\b(?:proposed|pending|under review|undecided|not approved)\b/i;
@@ -432,6 +462,13 @@ export function reviewBrief(brief, { sourceText = '' } = {}) {
   const hasCostBasis = cost.test(sourceText) || /\p{Sc}|\d\s*(?:[조억만천]?\s*원|달러|USD|KRW|EUR)/u.test(sourceText);
   for (const [i, slide] of brief.slides.entries()) {
     const warn = (field, message) => messages.push(`slide ${i + 1}.${field}: ${message}`);
+    const copy=copyBudget(slide,brief.lang,renderedCopy?.[i]?.characters);
+    if (longHeading(slide,brief.lang)) warn('title',ko
+      ? '제목은 짧은 주제어로 두고 결론과 조건은 본문에 남기세요.'
+      : 'Use a short topic heading. Keep conclusions and conditions visible in the body.');
+    if (copy.over) warn('density', ko
+      ? `화면 원고 ${copy.characters}자, 권장 ${copy.limit}자 이내. 조건과 수치는 남기고 보충 설명을 발표자 노트로 옮기세요.`
+      : `${copy.characters} visible characters, aim for ${copy.limit}. Preserve evidence and move extra explanation to the notes.`);
     if (slide.kind === 'lead') {
       const focal = numbers(slide.value);
       if (focal.length === 1 && numbers(slide.title).some(n => n.key === focal[0].key)) {
@@ -513,15 +550,16 @@ export function validateBrief(brief, { sourceText, expectedSlides } = {}) {
   for (const [i, slide] of brief.slides.entries()) {
     const path = `slide ${i + 1}`;
     if (typeof slide?.kind !== 'string' || !Object.hasOwn(fields, slide.kind)) {
-      fail(path + '.kind', 'choose lead, metrics, steps, architecture, actions or table.');
+      fail(path + '.kind', 'choose cover, lead, metrics, steps, architecture, actions or table.');
     }
+    if (slide.kind==='cover' && i!==0) fail(path+'.kind','Use cover only on the first slide.');
     const keys = ['label', 'title', ...fields[slide.kind]];
     checkKeys(slide, path, ['kind', ...keys], slide.kind === 'table' ? ['source', 'compare'] : ['source']);
     if (Object.hasOwn(slide, 'source')) checkText(slide.source, path + '.source');
     for (const key of keys) {
       if (key === 'items' || key === 'rows') checkRows(slide[key], slide.kind, path + '.' + key, evidence);
       else if (key !== 'title') checkText(slide[key], path + '.' + key, evidence, undefined,
-        key === 'value' && typeof slide.caption === 'string' ? slide.caption : '');
+        key === 'value' && typeof slide.caption === 'string' ? rateContext(slide.value,slide.caption,slide.title) : '');
     }
     if (Object.hasOwn(slide, 'compare') && typeof slide.compare !== 'boolean') {
       fail(path + '.compare', 'supply true or false.');
