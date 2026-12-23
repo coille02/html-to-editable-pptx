@@ -1,0 +1,205 @@
+/* Opt-in 1280 × 720 layouts. Every fill below uses the canvas or a native
+   shape already in the presentation. Text remains in its original role. */
+[data-canvas] .slide[data-stage][data-variant][data-composition] {
+  --ink:#191b1e; --muted:#474e56; --secondary:#58606a;
+  --accent:#24282d; --blue-text:#191b1e; --blue-note:#272b32;
+  --blue-field:#fff2a5; --violet-field:#e8e9eb; --violet-text:#444b53;
+  --soft:#efefed; --mist:#f1f2f1; --paper:#fafaf9;
+  --key:#ffdd12; --head:#191b1e; --label:#45494c; --on-key:#191b1e;
+  --feature:#191b1e; --on-feature:#ffdd12; --caption:#f6f6f4;
+}
+[data-canvas] .slide[data-stage=technical-diagram][data-variant][data-composition] {
+  --accent:#154db6; --blue-text:#154db6; --blue-note:#153e86;
+  --blue-field:#e6eefc; --soft:#eef2f7; --mist:#eef2f7; --paper:#fff;
+  --key:#154db6; --on-key:#fff; --label:#154db6;
+  --feature:#ebf1fa; --on-feature:#154db6; --caption:#243653;
+}
+[data-canvas] .slide[data-stage=data-focus][data-variant][data-composition] {
+  --accent:#087153; --blue-text:#087153; --blue-note:#174438;
+  --blue-field:#e2f2eb; --soft:#eef5f2; --mist:#eef5f2;
+  --key:#087153; --on-key:#fff; --label:#087153;
+  --feature:#e2f2eb; --on-feature:#087153; --caption:#1d4438;
+}
+[data-canvas] .slide[data-stage=minimal-white][data-variant][data-composition] {
+  --paper:#fff; --key:#28292c; --on-key:white; --blue-field:#e8ebee;
+  --feature:#fff; --on-feature:#141619; --caption:#45484b;
+}
+[data-canvas] .slide[data-stage=charcoal-bold][data-variant][data-composition] {
+  --key:#191b1e; --on-key:white; --on-feature:white; --blue-field:#eef0f1;
+}
+[data-canvas] .slide[data-stage=illustrated][data-variant][data-composition] {
+  --key:#7a4123; --on-key:#fff; --label:#7a4123; --blue-field:#f8e7d8; --paper:#fcf8f2;
+}
+[data-canvas] .slide[data-stage][data-variant]:not(.lead,.title-page) {
+  background:var(--paper); color:var(--ink)
+}
+/* Opening typography. */
+[data-canvas] .slide.title-page[data-stage][data-variant]:not(.with-art) {
+  background:var(--paper); color:var(--head)
+}
+[data-canvas] .slide.title-page[data-stage][data-variant] h1 { color:inherit; line-height:1.18 }
+[data-canvas] .slide.title-page[data-stage][data-variant] .label { color:var(--label); font-size:27px }
+[data-canvas] .slide.title-page[data-stage][data-variant] .cover-accent {
+  left:0; width:100%; height:5px; background:var(--key)
+}
+[data-canvas] .slide.title-page[data-stage][data-variant=masthead]:not(.with-art) {
+  background:#ffdd12; --key:#191b1e; --label:#191b1e
+}
+.slide.title-page[data-stage][data-variant=masthead] main { align-items:flex-end; bottom:104px; text-align:left }
+.slide.title-page[data-stage][data-variant=masthead] main>div { padding-top:62px }
+.slide.title-page[data-stage][data-variant=masthead] h1 { margin-top:25px }
+[data-canvas] .slide.title-page[data-stage]:is([data-variant=book],[data-variant=stage]):not(.with-art) {
+  background:#191b1e; --label:#fafaf9; --key:#ffdd12; color:#fafaf9
+}
+.slide.title-page[data-stage][data-variant=book] main { align-items:flex-start; top:124px; text-align:left }
+[data-canvas] .slide.title-page[data-stage][data-variant=stage]:not(.with-art) { color:#ffdd12 }
+.slide.title-page[data-stage][data-variant=stage] main { align-items:center; text-align:center }
+.slide.title-page[data-stage][data-variant=stage] main>div { padding-top:0; padding-bottom:47px }
+[data-canvas] .slide.title-page[data-stage][data-variant=stage] .cover-accent {
+  top:auto; bottom:0; width:108px; height:7px; left:calc(50% - 54px)
+}
+.slide.title-page[data-stage][data-variant=stage] h1 { margin-top:25px }
+.slide.title-page[data-stage][data-variant=axis] main { align-items:center; text-align:left }
+.slide.title-page[data-stage][data-variant=axis] main>div { padding:9px 0 9px 48px }
+[data-canvas] .slide.title-page[data-stage][data-variant=axis] .cover-accent { width:11px; height:100% }
+.slide.title-page[data-stage][data-variant=folio] main { align-items:flex-end; bottom:128px; text-align:right }
+.slide.title-page[data-stage][data-variant=folio] main>div { padding-top:48px }
+[data-canvas] .slide.title-page[data-stage][data-variant=art-west] { background:var(--feature); color:#fff; --label:#fafaf9 }
+.slide.title-page[data-stage][data-variant=art-west] .illustration { left:32px; right:auto }
+.slide.title-page[data-stage][data-variant=art-west] main { left:690px; right:56px; align-items:center }
+.slide.title-page[data-stage][data-variant=art-east] main { align-items:flex-end; bottom:112px }
+
+/* Single claim. Use a real field if present and preserve the text-only case. */
+[data-canvas] .slide.lead[data-stage][data-variant] { background:var(--paper); color:var(--head) }
+[data-canvas] .slide.lead[data-stage][data-variant] :is(.label,footer) { color:var(--label) }
+[data-canvas] .slide.lead[data-stage][data-variant] :is(.copy,.focus) { grid-row:auto; grid-column:auto }
+[data-canvas] .slide.lead[data-stage][data-variant] .body { margin-top:22px; font-size:28px; color:var(--muted) }
+[data-canvas] .slide.lead[data-stage][data-variant] h1 { font-size:51px; color:inherit }
+[data-canvas] .slide.lead[data-stage][data-variant] .caption { margin-top:12px; font-size:25px; line-height:1.32 }
+[data-canvas] .slide.lead[data-stage][data-variant] footer { left:64px }
+[data-canvas] .slide.lead[data-stage][data-variant=value-east] main {
+  display:grid; grid-template-columns:575px 500px; grid-template-rows:1fr; gap:77px; align-items:center
+}
+[data-canvas] .slide.lead[data-stage][data-variant=value-east] .field { inset:0 0 0 auto; width:599px; background:var(--key) }
+[data-canvas] .slide.lead[data-stage][data-variant=value-east] .focus { display:block; color:var(--head); text-align:center }
+[data-canvas] .slide.lead[data-stage][data-variant=value-east]:has(.field) :is(.focus,.page-num) { color:var(--on-key) }
+[data-canvas] .slide.lead[data-stage][data-variant=value-east] .value { font-size:81px; color:inherit }
+[data-canvas] .slide.lead[data-stage][data-variant=value-east] .caption { color:inherit }
+[data-canvas] .slide.lead[data-stage]:is([data-variant=value-north],[data-variant=value-south]) {
+  background:var(--feature); color:var(--caption); --label:var(--caption); --muted:var(--caption)
+}
+[data-canvas] .slide.lead[data-stage]:is([data-variant=value-north],[data-variant=value-south]) .field {
+  inset:90px 64px auto; height:2px; width:auto; background:var(--on-feature)
+}
+[data-canvas] .slide.lead[data-stage]:is([data-variant=value-north],[data-variant=value-south]) main {
+  display:flex; flex-direction:column-reverse; gap:43px; align-items:center; justify-content:center;
+  top:115px; height:515px; text-align:center
+}
+[data-canvas] .slide.lead[data-stage][data-variant=value-south] main { flex-direction:column; align-items:flex-start; text-align:left }
+[data-canvas] .slide.lead[data-stage]:is([data-variant=value-north],[data-variant=value-south]) .focus {
+  display:block; text-align:inherit
+}
+[data-canvas] .slide.lead[data-stage]:is([data-variant=value-north],[data-variant=value-south]) .value {
+  font-size:115px; line-height:1.13; color:var(--on-feature)
+}
+[data-canvas] .slide.lead[data-stage]:is([data-variant=value-north],[data-variant=value-south]) .caption { color:var(--caption) }
+
+/* Independent editorial sequence, diagram sequence and presentation sequence. */
+.slide[data-stage]:is([data-variant=summary-first],[data-variant=figure-first],[data-variant=headline]) header {
+  display:flex; align-items:center; justify-content:space-between; gap:35px; top:14px; height:104px;
+}
+.slide[data-stage]:is([data-variant=summary-first],[data-variant=figure-first],[data-variant=headline]) header h1 {
+  margin:0; font-size:42px; line-height:1.15; order:-1; text-align:left
+}
+[data-canvas] .slide[data-stage][data-variant][data-composition]:not(.lead,.title-page,.split) header .label {
+  color:var(--label); font-size:21px; flex-shrink:0
+}
+.slide[data-stage][data-variant=summary-first] main { top:238px }
+.slide[data-stage][data-variant=summary-first] aside { top:126px; height:78px; padding:0 27px; align-items:center }
+.slide[data-stage][data-variant=figure-first] header { justify-content:flex-start }
+.slide[data-stage][data-variant=figure-first] header h1 { order:0 }
+.slide[data-stage][data-variant=figure-first] main { top:139px }
+.slide[data-stage][data-variant=figure-first] aside { top:561px; height:90px; padding:0; align-items:center }
+.slide[data-stage][data-variant=headline] header { top:19px; height:120px }
+.slide[data-stage][data-variant=headline] header h1 { font-size:49px }
+.slide[data-stage][data-variant=headline] main { top:150px }
+.slide[data-stage][data-variant=headline] aside { top:556px; height:91px; padding:0 30px; align-items:center }
+[data-canvas] .slide[data-stage][data-variant=summary-first][data-composition] aside .note-rule {
+  inset:0; height:auto; width:auto; background:var(--key)
+}
+[data-canvas] .slide[data-stage][data-variant=summary-first][data-composition] aside .note { color:var(--on-key) }
+[data-canvas] .slide[data-stage][data-variant=figure-first][data-composition] aside .note-rule {
+  inset:0 0 auto; height:3px; width:auto; background:var(--key)
+}
+[data-canvas] .slide[data-stage][data-variant=figure-first][data-composition] aside .note { color:var(--blue-note) }
+[data-canvas] .slide[data-stage][data-variant=headline][data-composition] aside .note-rule {
+  inset:0; height:auto; width:auto; background:var(--feature)
+}
+[data-canvas] .slide[data-stage][data-variant=headline][data-composition] aside .note { color:var(--on-feature) }
+.slide.split[data-stage][data-variant=inset-east] .field { left:auto; right:0; width:470px }
+.slide.split[data-stage][data-variant=inset-east] :is(header,aside) { left:848px; right:48px }
+.slide.split[data-stage][data-variant=inset-east] :is(main,footer) { left:64px; right:525px }
+.slide.split[data-stage][data-variant=inset-west] header { top:84px; height:306px }
+.slide.split[data-stage][data-variant=inset-west] h1 { margin-top:32px }
+.slide.split[data-stage][data-variant=inset-west] main { top:48px; height:585px }
+/* A technical lead places the observed quantity before the assumptions.
+   The source remains on the same light ground across the full page. */
+[data-canvas] .slide.lead[data-stage][data-variant=value-west] main {
+  display:grid; grid-template-columns:427px 640px; grid-template-rows:1fr; gap:85px; align-items:center
+}
+[data-canvas] .slide.lead[data-stage][data-variant=value-west] .field { inset:110px auto 90px 64px; width:442px; background:var(--feature) }
+[data-canvas] .slide.lead[data-stage][data-variant=value-west] .copy { grid-row:1; grid-column:2 }
+[data-canvas] .slide.lead[data-stage][data-variant=value-west] .focus {
+  grid-row:1; grid-column:1; display:block; color:var(--accent); text-align:center
+}
+[data-canvas] .slide.lead[data-stage][data-variant=value-west] .value { font-size:76px; color:inherit }
+[data-canvas] .slide.lead[data-stage][data-variant=value-west] .caption { color:var(--caption) }
+[data-canvas] .slide[data-stage=technical-diagram][data-variant][data-composition] {
+  --sun:#dbe8fe
+}
+[data-canvas] .slide[data-stage=technical-diagram][data-variant] th { color:#fff; background:#153e86 }
+[data-canvas] .slide[data-stage=technical-diagram][data-variant] .tree .root .fill { background:#154db6 }
+[data-canvas] .slide[data-stage=technical-diagram].topology-map .tree .root :is(.topic,.detail) { color:#fff }
+[data-canvas] .slide[data-stage=technical-diagram].topology-map .tree .child .fill { background:#e6eefc }
+[data-canvas] .slide[data-stage=technical-diagram].topology-map .tree .child :is(.topic,.detail) { color:#193661 }
+[data-canvas] .slide[data-stage=technical-diagram].topology-map .tree :is(.stem,.fork,.arm-a,.arm-b) { background:#154db6 }
+[data-canvas] .slide[data-stage=technical-diagram][data-variant].decision-split[data-variant=decision-rows] main {
+  left:64px; right:64px; top:170px; height:362px; grid-template-columns:1fr; grid-template-rows:repeat(var(--n),1fr); gap:14px
+}
+.slide[data-stage][data-variant=decision-rows].decision-split .item:nth-child(n) {
+  grid-column:1; display:grid; grid-template-columns:310px 1fr; padding:0 40px; text-align:left
+}
+.slide[data-stage][data-variant=decision-rows].decision-split .item .topic { font-size:34px }
+.slide[data-stage][data-variant=decision-rows] aside { padding:0 }
+.slide[data-stage][data-variant=decision-rows] .note { color:var(--blue-note) }
+[data-canvas] .slide[data-stage][data-variant=closing-statement].decision-split {
+  background:#191b1e; color:white
+}
+[data-canvas] .slide[data-stage][data-variant=closing-statement].decision-split :is(header,.label,h1,footer) { color:white }
+[data-canvas] .slide[data-stage][data-variant=closing-statement].decision-split header { top:50px; text-align:center }
+[data-canvas] .slide[data-stage][data-variant=closing-statement].decision-split main { top:214px; height:242px }
+[data-canvas] .slide[data-stage][data-variant=closing-statement].decision-split .item { text-align:center }
+[data-canvas] .slide[data-stage][data-variant=closing-statement].decision-split .item .fill { background:#272a2f }
+[data-canvas] .slide[data-stage][data-variant=closing-statement].decision-split .item :is(.topic,.detail) { color:#fff }
+[data-canvas] .slide[data-stage][data-variant=closing-statement].decision-split aside { top:491px; height:132px; justify-content:center }
+[data-canvas] .slide[data-stage][data-variant=closing-statement].decision-split .note-rule { background:#ffdd12; height:3px }
+[data-canvas] .slide[data-stage][data-variant=closing-statement].decision-split .note { font-size:39px; text-align:center; color:#ffdd12 }
+[data-canvas] .slide[data-stage].stop-go :is(.detail,footer),
+[data-canvas] .slide[data-stage].metrics.hero-stat :is(.detail,footer) { color:var(--muted) }
+[data-canvas] .slide[data-stage].metrics.hero-stat .value { color:var(--accent) }
+.slide[data-stage][data-variant=decision-rows].decision-split .item:nth-child(n) { align-items:center }
+[data-canvas] .slide[data-stage][data-variant=closing-statement].decision-split[data-composition] header .label {
+  color:#ffdd12
+}
+[data-canvas] .slide[data-stage=technical-diagram][data-variant=decision-rows].decision-split .item:nth-child(2) .fill { background:#153e86 }
+[data-canvas] .slide[data-stage=technical-diagram][data-variant=decision-rows].decision-split .item:nth-child(2) :is(.topic,.detail) { color:white }
+[data-canvas] .slide.lead.art-cover[data-stage]:not([data-variant=value-east]) .page-num { color:inherit }
+/* Put the question above short evidence pairs, and land on the final action. */
+.slide.evidence-pair[data-stage=yellow-editorial][data-variant=headline] header h1 {font-size:65px}
+.slide.editorial-index[data-stage=conference][data-variant=inset-east] header h1 {font-size:45px}
+[data-canvas] .slide[data-stage=conference][data-beat=closing][data-variant=headline][data-composition=process] aside {
+  top:506px; height:139px; padding:0 48px;
+}
+[data-canvas] .slide[data-stage=conference][data-beat=closing][data-variant=headline][data-composition=process] aside .note {
+  font-size:34px; line-height:1.28;
+}

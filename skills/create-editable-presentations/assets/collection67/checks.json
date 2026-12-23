@@ -1,0 +1,406 @@
+{
+  "renderer": "LibreOfficeDev 26.8.0.0.alpha0 2c87e51eeaa2b413ff4ae097b2705eea1995d8e5",
+  "powerpoint": "pending",
+  "humanReview": "pending",
+  "decks": {
+    "launch": {
+      "pptxSha256": "036f5e04a35947ab2d74755138cf82cca5b6e8a0bf496661637d7421e1160c5a",
+      "sourceSha256": "46ff7c28f66e8dcec709b05a266d8d4c9e20897c03e0fccfcafc0379c9f3d619",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [
+        "No recognized quantitative claims. Review qualitative statements and unparsed units manually."
+      ],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 4,
+        "notes": 4,
+        "texts": 33,
+        "tables": 1,
+        "cells": 8,
+        "charts": 0
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [],
+      "diversityWarnings": []
+    },
+    "results": {
+      "pptxSha256": "302f61d0e3458fb591cdf9a087ef69be6b2f438b1385844aaa5c69de1e472616",
+      "sourceSha256": "4567e517a0e37ff832a6834234b6a335c8e5c7227e159bfac9c1c5a15fbafd92",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 4,
+        "notes": 4,
+        "texts": 34,
+        "tables": 0,
+        "cells": 0,
+        "charts": 1
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [
+        {
+          "page": 2,
+          "code": "reference-focus",
+          "detail": "Largest non-footer text is 6.39% of page height. Expected at least 9.8475% based on reference page 38."
+        }
+      ],
+      "diversityWarnings": []
+    },
+    "culture": {
+      "pptxSha256": "7cb4167701922e35f4e0c397f14f80550f146dc2f26c02e83b2c97a111fe1a6c",
+      "sourceSha256": "a545a779746f895c42ecd7b321e42df08856148a33622e08aa49efdc7c08255d",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [
+        "No recognized quantitative claims. Review qualitative statements and unparsed units manually."
+      ],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 4,
+        "notes": 4,
+        "texts": 41,
+        "tables": 0,
+        "cells": 0,
+        "charts": 0
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [],
+      "diversityWarnings": []
+    },
+    "conference": {
+      "pptxSha256": "dc3500525f941276f98fc0ca7d7872405d6f42ad4a2194a48bdbde3c5cadebc2",
+      "sourceSha256": "e7e7c3447cf49a4e19b367ff08d75fdcf9cd812d6a465f1ccc6a1f5ca4401b9c",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 4,
+        "notes": 4,
+        "texts": 35,
+        "tables": 0,
+        "cells": 0,
+        "charts": 0
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [],
+      "diversityWarnings": []
+    },
+    "postmortem": {
+      "pptxSha256": "f4cb4cc7594f279dd94c410d48d330e6d8fe23fc26336276488241d2493da7dd",
+      "sourceSha256": "745bb166aaafedabe6d49682b9433373c7355c0612f6a684bc23c666731c3124",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 5,
+        "notes": 5,
+        "texts": 54,
+        "tables": 0,
+        "cells": 0,
+        "charts": 0
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [
+        {
+          "page": 3,
+          "code": "reference-focus",
+          "detail": "Largest non-footer text is 6.39% of page height. Expected at least 8.931% based on reference page 10."
+        },
+        {
+          "page": 5,
+          "code": "reference-focus",
+          "detail": "Largest non-footer text is 5.55% of page height. Expected at least 5.7785% based on reference page 31."
+        }
+      ],
+      "diversityWarnings": []
+    },
+    "strategy": {
+      "pptxSha256": "0a214ffb669031280d6120023c89679d526ef854eb9f2924b896b6bd480fc096",
+      "sourceSha256": "838baa0f2ba20856259f591c874c8a074262027524bb4b911ba2e2ed465246c0",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [
+        "No recognized quantitative claims. Review qualitative statements and unparsed units manually."
+      ],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 5,
+        "notes": 5,
+        "texts": 43,
+        "tables": 1,
+        "cells": 70,
+        "charts": 0
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [],
+      "diversityWarnings": []
+    },
+    "ux": {
+      "pptxSha256": "74cc4097333e70610e5918d6ef7f03ebe3f45275c71b303b3a9fc92341638acb",
+      "sourceSha256": "086cf83cb5efb411dc33c1f794430807e829e939f2a6b8790d0058dc28175ebc",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [
+        "No recognized quantitative claims. Review qualitative statements and unparsed units manually."
+      ],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 4,
+        "notes": 4,
+        "texts": 30,
+        "tables": 1,
+        "cells": 9,
+        "charts": 0
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [
+        {
+          "page": 1,
+          "code": "decision-basis",
+          "detail": "결정 요청의 근거를 어느 장에서 확인할 수 있는지 검토하세요."
+        }
+      ],
+      "diversityWarnings": []
+    },
+    "research": {
+      "pptxSha256": "20b221e38b09366c7cee60a9ebb7a2e94f659842c9735cfcbeb3d8f8c010b696",
+      "sourceSha256": "6b52a178623e237ea4edb2a7d91ae5861db7ff1f79ca17412b1c46f595afc7cb",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 5,
+        "notes": 5,
+        "texts": 35,
+        "tables": 1,
+        "cells": 9,
+        "charts": 0
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [],
+      "diversityWarnings": []
+    },
+    "demo": {
+      "pptxSha256": "b60364768a753ecf96be5c69b5837f02b354106575bc4607a37db50e0fc7e1a9",
+      "sourceSha256": "f92390d18090ae3ceb9136a3ab1659b995494b1f422ca572eebc97ed49de3c03",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [
+        "No recognized quantitative claims. Review qualitative statements and unparsed units manually."
+      ],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 4,
+        "notes": 4,
+        "texts": 36,
+        "tables": 0,
+        "cells": 0,
+        "charts": 0
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [],
+      "diversityWarnings": []
+    },
+    "brand": {
+      "pptxSha256": "e445287291eee6e4003dc9d30643508cb170b8024fec28c376b0f785107a5eef",
+      "sourceSha256": "4562a7ee1a9ca4b55fabefa2f44869b2c57a943157b64f8a0df59c1cc6ca7141",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [
+        "No recognized quantitative claims. Review qualitative statements and unparsed units manually."
+      ],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 4,
+        "notes": 4,
+        "texts": 34,
+        "tables": 0,
+        "cells": 0,
+        "charts": 0
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [
+        {
+          "page": 2,
+          "code": "reference-focus",
+          "detail": "Largest non-footer text is 7.78% of page height. Expected at least 8.931% based on reference page 10."
+        }
+      ],
+      "diversityWarnings": []
+    },
+    "training": {
+      "pptxSha256": "3282e21395fbe719ccb09d4efe2b99fcce673017c37eed423ae9fcd3feeccda8",
+      "sourceSha256": "8f816c4af638b282930a0ca8642d35d05a9bacdff1444cee88ecf70ec1d164a6",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [
+        "No recognized quantitative claims. Review qualitative statements and unparsed units manually."
+      ],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 4,
+        "notes": 4,
+        "texts": 28,
+        "tables": 1,
+        "cells": 12,
+        "charts": 0
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [
+        {
+          "page": 4,
+          "code": "reference-focus",
+          "detail": "Largest non-footer text is 5.55% of page height. Expected at least 5.7785% based on reference page 31."
+        }
+      ],
+      "diversityWarnings": []
+    },
+    "decision": {
+      "pptxSha256": "d08e3035746a7b96a9ccac801d2572bbee4fc26639ff1e5758077793d3db6d9e",
+      "sourceSha256": "59d670bede8c3c8260267fb91878cd30b01a09b70bb2f85144cb9d94adfc68b9",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [
+        "No recognized quantitative claims. Review qualitative statements and unparsed units manually."
+      ],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 4,
+        "notes": 4,
+        "texts": 27,
+        "tables": 1,
+        "cells": 12,
+        "charts": 0
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [],
+      "diversityWarnings": []
+    }
+  }
+}

@@ -3,8 +3,8 @@
 // to literal source quotes via --facts without sending that ledger to a provider.
 import {visualSchedule} from './visualize-palette.mjs';
 import {monthGrid} from './month-plan.mjs';
-import {factBindings,suffixPeriod} from './fact-bindings.mjs';
-import {goalToken,targetAsResult,unsupportedDecision} from './brief-evidence.mjs';
+import {factBindings,suffixPeriod,countPair} from './fact-bindings.mjs';
+import {projectionKind,projectionConflict,decisionCheck,neighboringStatus,tableStatus} from './brief-evidence.mjs';
 import {approvalText,claimChecks} from './claim-checks.mjs';
 import {countAfter,countPhrase,monthlyGrounding,monthComparison,expandRates,rateContext} from './grounding.mjs';
 
@@ -115,16 +115,22 @@ function manualMetrics(source,facts,monthly) {
     const cells=[];
     const literal=norm(m.quote);
     const matches=quantities(literal);
-    const mentions=matches.map((q,j)=>({...q,period:periods(literal.slice(j?matches[j-1].end:0,q.at)).at(-1)}));
+    const mentions=matches.map((q,j)=>{
+      const before=literal.slice(matches[j-1]?.end??0,q.at);
+      return {...q,period:periods(before).at(-1),projection:projectionKind(before,literal.slice(q.end),literal)};
+    });
     for(const [p,n] of Object.entries(m.values)){
       const period=p==='*'?undefined:periods(p).at(-1)??compact(p);
       const scoped=monthly.filter(r=>r.period===period && r.key===metric && r.unit===unit);
       if(scoped.length && !scoped.some(r=>r.n===n))
         fieldError('ledger',where,'metric and period conflict with source: '+p);
-      if(!valid(p)||!Number.isFinite(n)||!mentions.some(q=>q.n===n&&q.unit===unit&&(!period||!q.period||q.period===period))
+      const bound=mentions.filter(q=>q.n===n && q.unit===unit && (!period||!q.period||q.period===period));
+      if(!valid(p)||!Number.isFinite(n)||!bound.length
         || (p!=='*'&&!compact(source).includes(compact(p))) || cells.some(c=>c.period===period))
         fieldError('ledger',where,'value, unit or period has no source evidence: '+p);
-      cells.push({period,n,unit,key:'explicit:'+i});
+      const kinds=new Set(bound.map(q=>q.projection));
+      const projection=kinds.size===1 ? [...kinds][0] : undefined;
+      cells.push({period,n,unit,key:'explicit:'+i,projection,target:!!projection});
     }
     return {key:'explicit:'+i,metric,aliases,unit,cells,required:m.required===true};
   });
@@ -138,9 +144,9 @@ function infer(source, custom, monthly) {
       const p=suffixPeriod(after)??periods(before).at(-1);
       if(p)lastPeriod=p;
       const key=metricAt(before,after,q.unit,custom)??(previous?.unit===q.unit?previous.key:undefined);
-      const goal=goalToken(before,after,s);
-      const target=goal||/^\s*(?:이상|이하)/.test(after);
-      const row={...q,key,period:lastPeriod,target,goal};
+      const projection=projectionKind(before,after,s);
+      const target=!!projection||/^\s*(?:이상|이하)/.test(after);
+      const row={...q,key,period:lastPeriod,target,projection};
       rows.push(row);previous=row;start=q.end;
     }
   }
@@ -191,7 +197,7 @@ function derivedValues(rows,monthly){
 // A source can contain both prices even if their categories have been
 // swapped. Check the final editable objects against the requested mapping
 // before independently grounding the claims in the source.
-function checkDataView(page, layout, slide, visual) {
+function checkDataView(page, layout, slide, schedule) {
   const fail = detail => fieldError('binding', 'slide '+page.page, detail);
   const rows = slide.rows;
   const table = page.tables[0];
@@ -220,8 +226,7 @@ function checkDataView(page, layout, slide, visual) {
     const grid = monthGrid(slide);
     if (!grid) fail('Invalid calendar source.');
     checkTable(rows,grid.axis.length);
-    const c=visual ? visualSchedule :
-      {header:'E8EDF1',active:'345574',simultaneous:'FFDD12',inactiveParallel:'FFF7CD'};
+    const c=schedule;
     for (const [j,{label,active,overlap}] of grid.axis.entries()) {
       const col=rows[0].length+j;
       if (!equal(label,table[0][col])) fail('Unexpected month on the schedule.');
@@ -231,6 +236,15 @@ function checkDataView(page, layout, slide, visual) {
         fail('Schedule cells do not match the source intervals for '+label+'.');
     }
   }
+}
+
+// Select a single palette from the recorded layout, never from the observed
+// fills. A misplaced month remains an error, including in an overlap column.
+function schedulePalette(design,slide) {
+  if (design?.edition==='studio' && slide.treatment==='calendar')
+    return {header:'EDECE6',active:'191B1E',simultaneous:'FFDD12',inactiveParallel:'FFF7CD'};
+  if (design?.bodyPalette==='visualize' && !slide.explicit)return visualSchedule;
+  return {header:'E8EDF1',active:'345574',simultaneous:'FFDD12',inactiveParallel:'FFF7CD'};
 }
 
 export function checkLayouts(pages,plan,brief){
@@ -244,7 +258,7 @@ export function checkLayouts(pages,plan,brief){
        (['bar-comparison','line-chart','scatterplot','cost-bars','cost-summary'].includes(layout)&&!page.charts.length))
       fieldError('layout','slide '+page.page,layout+' does not match the exported native objects.');
     const input=brief?.slides?.[page.page-1];
-    if (input?.kind==='table') checkDataView(page,layout,input,plan.design?.bodyPalette==='visualize' && !slide.explicit);
+    if (input?.kind==='table') checkDataView(page,layout,input,schedulePalette(plan.design,slide));
   }
 }
 
@@ -287,7 +301,7 @@ export function auditSource(pages,{sourceText,facts,plan,brief}={}){
   if(typeof sourceText!=='string'||!sourceText.trim())fieldError('source','--source','supply the original source.');
   const source=norm(sourceText), grounding=monthlyGrounding(sourceText), monthly=grounding?.records??[];
   const constraints=claimChecks(sourceText,monthly);
-  const unconfirmed=unsupportedDecision(sourceText);
+  const decision=decisionCheck(sourceText);
   const custom=manualMetrics(source,facts,monthly);
   const rows=infer(sourceText,custom,monthly),derived=derivedValues(rows,monthly);
   const metric=key=>key && (custom.find(m=>m.metric===key)?.key??key);
@@ -328,11 +342,13 @@ export function auditSource(pages,{sourceText,facts,plan,brief}={}){
     if(pick.computed)summary.computed++;
     if (nums.every(n=>n.target) && monthly.some(r=>r.period===period) &&
         !/목표|target/i.test(content))fieldError('target',where,q.raw+' belongs to a target, not the stated month.');
-    if (nums.every(n=>n.goal) && targetAsResult(content,[status],strict))
-      fieldError('target',where,q.raw+' is a target, not an observed result.');
+    const kind=pick.projection;
+    const related=nums.filter(n=>(!key || n.key===pick.key) && (!period || !n.period || n.period===period));
+    if (kind && related.every(n=>n.projection===kind) && projectionConflict(kind,content,[status],strict))
+      fieldError('target',where,q.raw+' is a '+kind+'. Preserve the original qualifier.');
     const matched=key&&pick.key===key;
     const sameMetric=matched && rows.filter(c=>c.key===key&&compatible(c)&&(!period||c.period===period));
-    const anchored=matched&&(pick.key.startsWith('explicit:')||period&&period===pick.period&&sameMetric.length===1);
+    const anchored=q.part===undefined&&matched&&(pick.key.startsWith('explicit:')||period&&period===pick.period&&sameMetric.length===1);
     const resolved=untyped?direct:bind&&!anchored&&bind(q,where,matched&&sameMetric.length===1);
     if(matched) {
       summary.metricMatches++;
@@ -341,8 +357,10 @@ export function auditSource(pages,{sourceText,facts,plan,brief}={}){
     else if(resolved)summary.metricMatches++;
     else if(!bind&&(chart||strict))warnings.add('[facts.unresolved] '+where+' metric not automatically bound. Check the evidence labels.');
   }
-  function line(s,where,{subject='',column='',strict=false,detail='',status='',heading=false,scope='',bind}={}){
-    if (unconfirmed(s,subject,subject+' '+scope,heading)) fieldError('decision',where,'unsupported decision.');
+  function line(s,where,{subject='',topic=subject,column='',strict=false,detail='',status='',heading=false,scope='',bind}={}){
+    const verdict=decision(s,{topic,scope:subject+' '+scope,heading,detail});
+    if (verdict==='unsupported') fieldError('decision',where,'unsupported decision.');
+    if (verdict==='review') warnings.add('[scope.decision] '+where+' 보류 제안과 확정된 보류를 구분해 표시하세요.');
     const issue=constraints.check(s,subject,detail);
     if(issue)fieldError('metric',where,issue);
     const contextPeriod=localPeriod(column,custom)??localPeriod(subject,custom);
@@ -358,8 +376,9 @@ export function auditSource(pages,{sourceText,facts,plan,brief}={}){
         else warnings.add('[facts.unresolved] '+where+' no unit or recognized metric for a bare number.');
       }
       const claims=quantities(v);
+      const subset=bind && column && countPair(v,claims) && !claims[0].at && claims[1].end===v.length;
       const declared=strict&&statedUnit(subject);
-      if(declared && claims.length===1 && declared!==claims[0].unit && !/계산|증감|change/i.test(column))
+      if(declared && (claims.length===1 || subset) && declared!==claims[0].unit && !/계산|증감|change/i.test(column))
         fieldError('binding',where,claims[0].raw+' conflicts with the label unit '+declared+'.');
       // Each 각각 starts a fresh series. Counts already stated alongside
       // their months do not consume slots in the following series.
@@ -406,7 +425,8 @@ export function auditSource(pages,{sourceText,facts,plan,brief}={}){
         if(period && contextPeriod && period!==contextPeriod)
           fieldError('period',where,'cell period differs from its label.');
         period??=contextPeriod;
-        measure(q,key,period,where,{strict,bind:claims.length===1&&!delta?bind:undefined,change:delta,direction,order:monthComparison(prefix),status,content:subject+' '+before.slice(-12)+q.raw+after.slice(0,18)});
+        if(subset)q.part=i;
+        measure(q,key,period,where,{strict,bind:(claims.length===1||subset)&&!delta?bind:undefined,change:delta,direction,order:monthComparison(prefix),status,content:subject+' '+before.slice(-12)+q.raw+after.slice(0,18)});
         start=q.end;
       }
     }
@@ -425,12 +445,16 @@ export function auditSource(pages,{sourceText,facts,plan,brief}={}){
       // Captions can wrap into two or three consecutive native text runs.
       // Keep the adjacent value on the correct side of the full caption.
       const label=compact(subject);
-      let labelIndex=p.texts.findIndex(t=>compact(t)===label), span=1;
-      for (let n=2;labelIndex<0 && n<=3;n++) {
-        labelIndex=p.texts.findIndex((_,j)=>j+n<=p.texts.length && visible.slice(j,j+n).join('')===label);
+      const lead=slide.kind==='lead';
+      let labelIndex=-1, span=1;
+      for (let n=1;labelIndex<0 && n<=3;n++) {
+        const matches=(_,j)=>j+n<=p.texts.length && visible.slice(j,j+n).join('')===label;
+        labelIndex=lead ? p.texts.findLastIndex(matches) :
+          p.texts.findIndex((t,j)=>!paired.has(j+n) && matches(t,j));
         span=n;
       }
-      const next=labelIndex>=0 && p.texts[labelIndex+(slide.kind==='lead'?-1:span)];
+      const valueIndex=labelIndex+(lead?-1:span);
+      const next=labelIndex>=0 && p.texts[valueIndex];
       // A stale brief must not legitimize a swap between two visible
       // metric cards. Bind the actual neighboring shape when present.
       const neighbor=next && (pairs.some(([,v])=>compact(next)===compact(v)) ||
@@ -441,9 +465,9 @@ export function auditSource(pages,{sourceText,facts,plan,brief}={}){
         const status=slide.kind==='metrics' && neighbor ? p.texts[labelIndex+span+1] : '';
         const title=slide.kind==='lead' && visible.join('').includes(compact(slide.title??'')) ? slide.title : '';
         line(actual,page+'.pair['+i+']',{subject:rateContext(actual,subject,title),status,strict:true,
-          bind:(q,where,matched)=>checkPair(q,subject,'',where,matched,actual)});
+          bind:(q,where,matched)=>checkPair(q,subject,'',where,matched,actual,title)});
         attributed.push(subject+" "+actual);
-        paired.add(actual);
+        if(neighbor) paired.add(valueIndex);
       } else if (quantities(norm(value)).length) {
         warnings.add('[facts.unresolved] '+page+'.pair['+i+'] Check the exported label and value against the brief.');
       }
@@ -456,12 +480,18 @@ export function auditSource(pages,{sourceText,facts,plan,brief}={}){
         if(issue)fieldError('metric',page+'.text['+i+']',issue);
       }
       screen.push(t);
-      if(!paired.has(t)){
+      if(!paired.has(i)){
         const before=p.texts[i-1]??'', after=p.texts[i+1]??'';
-        const bare=/^(?:[<>]=?|[≥≤])?\s*\d+(?:\.\d+)?\s*%(?:\s*(?:이상|이하|초과|미만))?$/.test(norm(t));
-        const status=bare ? [before,after].filter(x=>!quantities(x).length).join(' ') : '';
+        const text=norm(t), values=quantities(text);
+        const bare=values.length===1 && /^(?:[<>]=?|[≥≤])?\s*(?:이상|이하|초과|미만)?$/.test(text.replace(values[0].raw,'').trim());
+        const nearby=x=>x.length<32 && !quantities(x).length ? x : '';
+        const follows=quantities(p.texts[i+2]??'').length && !/^(?:달성|도달|기록)/.test(after);
+        const status=values.length===1 ?
+          neighboringStatus(nearby(before),follows?'':nearby(after),bare,t) : '';
         const heading=!!after && /여부|미정|확인|필요|제안|요청/.test(after);
-        line(t,page+'.text',{subject:constraints.requestTopic(before,t),detail:after,status,scope:before,heading});
+        const subject=constraints.requestTopic(before,t);
+        const decisionTopic=/^보류(?:\s|됨|함|했|됐|합|되었|하였|완료|$)/.test(text)?before:subject;
+        line(t,page+'.text',{subject,topic:decisionTopic,detail:after,status,scope:before,heading});
       }
     }
     for(const rows of p.tables){
@@ -473,9 +503,12 @@ export function auditSource(pages,{sourceText,facts,plan,brief}={}){
           if(i&&/^\d+$/.test(cell)&&/\(건\)|\[건\]/.test(head[i]+cells[0]))screen.push(cell+'건');
         }
         for(const [c,cell] of cells.entries()){
-          const subject=c&&r?cells[0]+' '+head[c]:'';
+          const topic=c&&r?cells[0]:'';
+          const subject=c&&r?topic+' '+head[c]:'';
           if(subject) attributed.push(subject+' '+cell+(/^\d+$/.test(cell)&&/\(건\)|\[건\]/.test(subject)?'건':''));
-          line(cell,page+'.table['+r+']['+c+']',{subject,column:r?head[c]:'',strict:r>0&&c>0,heading:!r||!c,detail:c===0?cells[1]:'',
+          const status=tableStatus(head,cells,c);
+          line(cell,page+'.table['+r+']['+c+']',{subject,topic,status,scope:status,
+            column:r?head[c]:'',strict:r>0&&c>0,heading:!r||!c,detail:c===0?cells[1]:status,
             bind:c&&r?(q,where,matched)=>check(q,cells[0],head[c],where,matched,cell):undefined});
         }
       }

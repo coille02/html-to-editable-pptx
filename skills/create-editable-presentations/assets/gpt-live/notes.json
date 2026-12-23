@@ -1,0 +1,40 @@
+[
+  {
+    "talk": "그래프를 찾는 방법을 듣다가 먼저 그래프를 열면 AI가 어떤 말을 할까요? OpenAI가 공개한 GPT-Live-1.2의 실시간 영상 대화를 이 장면으로 살펴보겠습니다.",
+    "sources": [
+      "https://openai.com/index/introducing-gpt-live-1-2/"
+    ]
+  },
+  {
+    "talk": "기존 음성 모델은 상대의 말을 들으면서 동시에 말할 수 있었습니다. 이번 모델은 그동안 카메라나 공유 화면의 변화도 계속 읽습니다. 사용자가 직접 카메라를 켜거나 화면 공유를 시작하면 됩니다.",
+    "sources": [
+      "https://deploymentsafety.openai.com/gpt-live-1-2",
+      "https://openai.com/index/introducing-gpt-live-1-2/"
+    ]
+  },
+  {
+    "talk": "OpenAI가 소개한 대시보드 안내 사례를 바탕으로 구성한 시연입니다. 음성 대화의 더하기 메뉴에서 화면을 공유하고, 설명이 끝나기 전에 오류율 그래프를 열어 보세요. 이미 연 메뉴를 계속 찾으라고 하는지, 설명을 바꾸는지 들어봅니다.",
+    "sources": [
+      "https://openai.com/index/introducing-gpt-live-1-2/"
+    ]
+  },
+  {
+    "talk": "영상과 음성에서 각각 앞선 벤치마크의 개수를 셌습니다. 영상 평가에는 동점도 포함됩니다. HubSpot이 보고한 80건 중 79건은 음성 요청을 Breeze에 넘기는 데 성공한 건수입니다.",
+    "sources": [
+      "https://openai.com/index/introducing-gpt-live-1-2/"
+    ]
+  },
+  {
+    "talk": "Free와 Go의 기본 모델인 Quip은 음성만 처리합니다. 개발자는 API에서 GPT-Live-1.2를 사용하며, speech_eagerness 값을 낮춰 사용자가 말을 이어갈 시간을 더 줄 수 있습니다.",
+    "sources": [
+      "https://openai.com/index/introducing-gpt-live-1-2/",
+      "https://deploymentsafety.openai.com/gpt-live-1-2"
+    ]
+  },
+  {
+    "talk": "OpenAI는 모델이 빠른 움직임을 놓치거나 작은 글자를 잘못 읽을 수 있다고 설명합니다. 특히 생략한 절차를 마쳤다고 답할 수 있으니 저장 버튼을 누르기 전에 질문해 보세요. 이때 판단 기준은 화면의 실제 저장 표시입니다.",
+    "sources": [
+      "https://openai.com/index/introducing-gpt-live-1-2/"
+    ]
+  }
+]

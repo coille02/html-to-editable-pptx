@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
+import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -131,7 +131,11 @@ test('a valid archived draft rebuilds an editable deck and records the original 
   assert.equal(groups[0].comparableFailures,1);
   const deck = join(cwd,'out',runs[0].attempts[0].pptx);
   assert.equal(readFileSync(deck).subarray(0,2).toString(),'PK');
-  assert.ok(readdirSync(dirname(deck)).includes('facts-report.json'));
+  const {approval} = JSON.parse(readFileSync(join(dirname(deck),'facts-report.json')));
+  assert.equal(runs[0].attempts[0].approval,approval.status);
+  assert.equal(groups[0].anyPending,Number(approval.status==='pending'));
+  assert.equal(groups[0].blockedOnly,Number(approval.status==='blocked'));
+  assert.ok([1,2].includes(runs[0].attempts[0].renderAttempts));
   assert.equal(JSON.parse(readFileSync(join(dirname(deck),'storyboard.json'))).design.theme,'paper');
 });
 test('an interrupted trial keeps attempt numbers, the earlier source hash and no-response records', t => {
@@ -289,4 +293,21 @@ test('recorded response bytes must match before comparing with an archived succe
   put('in/attempt-1/response.txt',raw);
   assert.equal(run('ok','--validate-only').status,0);
   assert.equal(report('ok').runs[0].attempts[0].responseVerified,true);
+});
+
+test('two Apple event timeouts remain visible in both replay reports', {skip:process.platform==='win32'}, t => {
+  const {put,cwd,report,read}=fixture(t);
+  put('in/response.txt',raw);
+  put('soffice','#!/bin/sh\necho timeout >> "$(dirname "$0")/calls"\necho "AppleEvent timed out (-1712)" >&2\nexit 1\n');
+  chmodSync(join(cwd,'soffice'),0o700);
+  const result=spawnSync(process.execPath,['--require','./offline.cjs',entry,
+    'source.txt','in','out','--expected-slides=1','--theme=paper'],{
+      cwd,encoding:'utf8',env:{...process.env,HOME:cwd,PATH:cwd+':'+process.env.PATH,PPTX_RENDER_SERIAL:'1'}
+    });
+  assert.equal(result.status,1,result.stderr);
+  const attempt=report().runs[0].attempts[0];
+  assert.equal(attempt.category,'render_timeout');
+  assert.equal(attempt.renderAttempts,2);
+  assert.equal(read('calls'),'timeout\ntimeout\n');
+  assert.match(read('out/results.csv').trimEnd(),/,"2"$/);
 });

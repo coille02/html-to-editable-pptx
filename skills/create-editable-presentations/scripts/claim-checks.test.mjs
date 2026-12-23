@@ -222,3 +222,11 @@ test('coordinated approval and owner requests never authorize a named owner or a
   for(const notes of ['결정 요청 · 담당자 지정 완료','결정 요청 · 담당자 운영팀 지정','담당자를 지정했습니다'])
     rejectDeck(()=>auditSource([page([],notes)],{sourceText}));
 });
+
+test('only the last wrapped question can borrow the unmeasured continuation',()=>{
+  const start='11월 미완료 6건의 원인은 조사 중입니다. 패치 설치 성공';
+  const end='여부는 조사하지 않았습니다.';
+  auditSource([page([start,end])],{sourceText});
+  for (const value of [[start,'여부가 확인됐습니다.'],[start,'담당자 미확인'],['패치 설치 성공. '+start,end]])
+    assert.throws(()=>auditSource([page(value)],{sourceText}),/facts.metric/);
+});

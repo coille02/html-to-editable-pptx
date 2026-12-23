@@ -2,11 +2,13 @@
 import hashlib
 import json
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from zipfile import ZipFile
 
 import fitz
 
@@ -70,6 +72,48 @@ class RenderChecks(unittest.TestCase):
         self.assertFalse(any(page==2 for page, code in flags))
         self.assertIn((3,'cover-picture-missing'), flags)
         self.assertIn((3,'rendered-text-overlap'), flags)
+
+    @unittest.skipUnless(hasattr(fitz, 'PDF_REDACT_TEXT_NONE'), 'Requires PyMuPDF vector redaction')
+    def test_native_svg_must_contribute_visible_paths_inside_its_bounds(self):
+        inspect = runpy.run_path(str(CLI))['inspect']
+        boxes = [(0.5, 0.2, 0.9, 0.8)]
+        with fitz.open() as pdf:
+            for mode in ('visible', 'missing', 'covered', 'overlap', 'no-native-picture'):
+                page = pdf.new_page(width=640, height=360)
+                page.insert_text((340 if mode == 'overlap' else 30, 140), 'Title', fontsize=22)
+                if mode != 'missing':
+                    page.draw_circle((460, 180), 45, fill=(1, 0.8, 0))
+                if mode == 'covered':
+                    page.draw_rect(fitz.Rect(315, 68, 580, 290), color=None, fill=(1, 1, 1))
+                page.draw_rect(fitz.Rect(410, 110, 413, 113), color=None, fill=(1, 0, 0))
+                vectors = [] if mode == 'no-native-picture' else boxes
+                info = inspect(page, [(['Title'], vectors)] * len(pdf), self.root, 'candidate', [])
+                self.assertEqual(info['separatePictures'], int(mode in ('visible', 'overlap')), mode)
+                self.assertEqual(info['pictureTextOverlap'], mode == 'overlap', mode)
+
+    @unittest.skipUnless(hasattr(fitz, 'PDF_REDACT_TEXT_NONE'), 'Requires PyMuPDF vector redaction')
+    def test_opaque_rectangle_hides_only_earlier_svg(self):
+        qa = runpy.run_path(str(CLI))
+        bounds = '<xfrm><off x="320" y="72"/><ext cx="256" cy="216"/></xfrm>'
+        pic = f'<pic><svgBlip/><spPr>{bounds}</spPr></pic>'
+        rect = f'<sp><spPr>{bounds}<prstGeom prst="rect"/><solidFill><srgbClr val="FFFFFF"/></solidFill></spPr></sp>'
+        translucent = rect.replace('/></solidFill>', '><alpha val="50000"/></srgbClr></solidFill>')
+        for shapes, expected in ((pic + rect, 0), (rect + pic, 1), (pic + translucent, 1)):
+            with ZipFile(self.root / 'layers.pptx', 'w') as z:
+                z.writestr('ppt/_rels/presentation.xml.rels', '<rels><rel Id="s" Target="slides/slide1.xml"/></rels>')
+                z.writestr('ppt/presentation.xml', '<pres xmlns:r="rel"><sldSz cx="640" cy="360"/>'
+                           '<sldIdLst><sldId r:id="s"/></sldIdLst></pres>')
+                z.writestr('ppt/slides/slide1.xml', f'<sld><cSld><spTree>{shapes}</spTree></cSld></sld>')
+            with fitz.open() as pdf:
+                page = pdf.new_page(width=640, height=360)
+                page.draw_circle((460, 180), 45, fill=(1, 0.8, 0))
+                if shapes.startswith(pic):
+                    page.draw_rect(fitz.Rect(320, 72, 576, 288), color=None, fill=(1, 1, 1),
+                                   fill_opacity=0.5 if shapes.endswith(translucent) else 1)
+                page.draw_rect(fitz.Rect(410, 110, 440, 140), color=None, fill=(1, 0, 0))
+                source = qa['native_runs'](self.root / 'layers.pptx')
+                info = qa['inspect'](page, source, self.root, 'candidate', [])
+                self.assertEqual(info['separatePictures'], expected, shapes)
 
     def test_cover_checks_use_visible_art_and_allow_optional_metadata(self):
         cases = [
@@ -180,7 +224,7 @@ class RenderChecks(unittest.TestCase):
         slides = [dict(page=i+1, layout='number-table', referencePage=2) for i in range(3)]
         (self.root/'plan.json').write_text(json.dumps({'slides':slides}))
         data = self.check('repeat.pdf', '--storyboard', 'plan.json')
-        self.assertEqual(data['references'], {'availablePages':42, 'matchedPages':3})
+        self.assertEqual(data['references'], {'availablePages':60, 'matchedPages':3})
         self.assertEqual(data['diversity']['longestLayoutRun'],3)
         self.assertEqual(data['diversity']['distinctLayouts'],1)
         self.assertEqual(data['diversity']['similarPagePairs'],[[1,2],[2,3]])
@@ -202,17 +246,46 @@ class RenderChecks(unittest.TestCase):
             self.assertTrue(data['warnings'])
             self.assertFalse(data['errors'])
 
-    def test_catalog_matches_the_42_indexed_reference_pages(self):
+    def test_catalog_matches_the_60_indexed_reference_pages(self):
         assets = CLI.parent.parent / 'assets'
-        source = assets / 'Reference-Decks-v5.pdf'
+        source = assets / 'Reference-Decks-v6.pdf'
         catalog = json.loads(CLI.with_name('design-benchmarks.json').read_text())
         self.assertEqual(catalog['pdfSha256'],hashlib.sha256(source.read_bytes()).hexdigest())
         index = (assets / 'pages.md').read_text(encoding='utf-8').splitlines()
-        self.assertEqual(set(catalog['pages']),{str(n) for n in range(1,43)})
+        with fitz.open(source) as pdf:
+            self.assertEqual(len(pdf), 60)
+            self.assertEqual([r[2] for r in pdf.get_toc() if r[0]==1], [1,5,9,21,32,43,49,55])
+        self.assertEqual(set(catalog['pages']),{str(n) for n in range(1,61)})
         for n,item in catalog['pages'].items():
             line = next(row for row in index if row.startswith(f'| [{n}]('))
+            self.assertIn(f'(Reference-Decks-v6.pdf#page={n})',line)
             self.assertIn(item['layout'],line)
             self.assertTrue(0 < item['textAreaPct'] < 100)
+
+    def test_large_footer_cannot_mask_a_small_heading(self):
+        with fitz.open() as pdf:
+            # Retain both original samples and bracket the current type cover's
+            # focus threshold. A large folio should never count as the heading.
+            catalog = json.loads(CLI.with_name('design-benchmarks.json').read_text())
+            minimum = round(.65 * catalog['pages']['5']['peakTypePct'], 4)
+            sizes = [24, 40, (minimum - .3) * 3.6, (minimum + .3) * 3.6]
+            for size in sizes:
+                page = pdf.new_page(width=640, height=360)
+                page.insert_text((45, 120), 'Release review', fontsize=size)
+                page.insert_text((480, 358), '24', fontsize=44)
+            pdf.save(self.root/'focus.pdf')
+        plan = dict(slides=[dict(kind='lead', layout='type-cover', referencePage=5)] * len(sizes))
+        (self.root/'plan.json').write_text(json.dumps(plan))
+        data = self.check('focus.pdf', '--storyboard', 'plan.json')
+        warnings = [w['page'] for w in data['warnings'] if w['code'] == 'reference-focus']
+        self.assertEqual(warnings, [i for i, size in enumerate(sizes, 1) if round(size / 3.6, 2) < minimum])
+        self.assertIn(1, warnings)
+        self.assertIn(3, warnings)
+        self.assertNotIn(4, warnings)
+        self.assertEqual(data['slides'][0]['reference']['focus']['minimumPct'], minimum)
+        self.assertEqual(data['slides'][0]['reference']['focus']['measuredPct'], 6.67)
+        self.assertEqual(data['slides'][1]['reference']['focus']['measuredPct'], 11.11)
+        self.assertGreater(data['slides'][0]['candidate']['peakTypePct'], 12)
 
     def test_focus_and_text_density_outliers_are_advisory(self):
         with fitz.open() as pdf:

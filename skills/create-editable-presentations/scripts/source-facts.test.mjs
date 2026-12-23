@@ -73,3 +73,28 @@ test('reviewed rates allow verified percentage points and keep separate future t
   assert.equal(result('+3.5%p').computed,1);
   assert.throws(()=>result('+4%p'),/facts.value/);
 });
+
+test('Studio schedules preserve the source intervals and distinguish parallel from inactive cells',()=>{
+  const rows=[['업무','기간'],['기획','1~2월'],['개발','2~3월'],['운영','4월']];
+  const brief={slides:[{kind:'table',rows}]};
+  const plan={design:{edition:'studio',bodyPalette:'visualize'},slides:[{composition:'month-plan',treatment:'calendar'}]};
+  const table=rows.map((row,i)=>row.concat(i?['','','','']:['1월','2월','3월','4월']));
+  const fills=[
+    ['EDECE6','FFDD12','EDECE6','EDECE6'],
+    ['191B1E','FFDD12','FFFFFF','FFFFFF'],
+    ['FFFFFF','FFDD12','191B1E','FFFFFF'],
+    ['FFFFFF','FFF7CD','FFFFFF','191B1E']
+  ].map(colors=>['','',...colors]);
+  const page={page:1,tables:[table],tableFills:[fills],charts:[]};
+  assert.doesNotThrow(()=>checkLayouts([page],plan,brief));
+  for(const [row,col,color] of [[1,2,'FFFFFF'],[1,3,'FFF7CD'],[3,3,'FFDD12'],[2,5,'191B1E']]){
+    const altered=structuredClone(page);
+    altered.tableFills[0][row][col]=color;
+    assert.throws(()=>checkLayouts([altered],plan,brief),/facts.binding/);
+  }
+  for (const other of [{design:{}},{slides:[{composition:'month-plan'}]}])
+    assert.throws(()=>checkLayouts([page],{...plan,...other},brief),/facts.binding/);
+  const shifted=structuredClone(page);
+  shifted.tables[0][0][2]='2월';
+  assert.throws(()=>checkLayouts([shifted],plan,brief),/facts.binding/);
+});

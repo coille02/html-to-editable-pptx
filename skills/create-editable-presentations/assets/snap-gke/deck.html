@@ -1,0 +1,1179 @@
+<!DOCTYPE html><html lang="ko" data-design="reference" data-theme="paper" data-canvas="warm" data-cover="yellow"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>추천 모델의 강화학습 가속</title><style>* { box-sizing:border-box; margin:0; padding:0; min-width:0 }
+body {
+  --paper:#fafaf9; --ink:#171c23; --muted:#4d5a69; --rule:#c8cfd5; --sun:#ffdd12; --soft:#fff7c1;
+  font:400 25px/1.28 "Noto Sans CJK KR","Noto Sans KR","Malgun Gothic",sans-serif;
+  color:var(--ink); background:#dce0e4; word-break:keep-all; font-variant-numeric:tabular-nums;
+}
+.slide { position:relative; width:1280px; height:720px; overflow:hidden; margin:0 auto 20px; background:var(--paper) }
+[data-deck-native=shape], header, main, aside, footer { position:absolute }
+[data-deck-native=shape] { background:var(--ink) }
+[data-limit] { white-space:pre-line; text-wrap:balance; position:relative }
+[data-pptx-line] { display:block; white-space:nowrap }
+header, main, aside, footer { left:64px; right:64px }
+header { top:31px; height:138px }
+.label { font-weight:700; font-size:22px; color:var(--muted) }
+h1 { margin-top:8px; font-size:46px; line-height:1.2 }
+main { top:177px; height:384px }
+aside { top:578px; height:76px; display:flex; align-items:center; padding:0 25px }
+.note-rule { inset:0; background:#f0f3f5 }
+.note { font-size:24px; font-weight:700 }
+footer { bottom:24px; font-size:17px; color:var(--muted); display:flex; gap:25px; justify-content:space-between }
+.page-num { font-weight:700; flex:none }
+.topic, .action { font-size:30px; font-weight:700 }
+.detail { font-size:24px; color:var(--muted); text-wrap:pretty }
+.value { font-size:58px; font-weight:700 }
+.rule { left:0; right:0; height:1px; top:0; background:var(--rule) }
+.fill { inset:0 }
+.index { font-weight:700; color:#304c72; font-size:24px }
+
+/* Large, unbroken type on the opening page, with a separate focal value. */
+.type-cover { background:var(--paper) }
+.art-cover { background:var(--sun) }
+.lead header { top:55px; height:auto }
+.lead .label { color:inherit; font-size:26px }
+.lead main { top:117px; height:486px; display:grid; grid-template-columns:686px 1fr; gap:46px; align-items:center }
+.lead h1 { font-size:60px; line-height:1.25; margin:0 }
+.lead .body { font-size:27px; margin-top:43px; line-height:1.48; text-wrap:pretty }
+.lead .focus { text-align:center }
+.lead .value { font-size:94px }
+.caption { margin-top:16px; font-size:25px; font-weight:700 }
+.lead footer { color:inherit }
+.art-cover .field { inset:0 0 0 748px }
+.art-cover .focus, .art-cover .page-num { color:white }
+.art-cover .value { color:var(--sun) }
+.art-cover.wide .field { inset:370px 0 0 }
+.art-cover.wide main { top:110px; height:520px; grid-template-columns:1fr; grid-template-rows:260px 260px; gap:0 }
+.art-cover.wide .copy, .art-cover.wide .focus {
+  display:grid; grid-template-columns:744px 1fr; gap:48px; align-items:center; text-align:left
+}
+.art-cover.wide h1 { font-size:55px }
+.art-cover.wide .body { margin-top:0; font-size:25px }
+.art-cover.wide .value { font-size:64px }
+.art-cover.wide .caption { margin-top:0; font-size:28px }
+.art-cover.wide footer { color:white }
+.art-cover.wide .source-note { max-width:none }
+.lead.hero-stat .field { inset:0 auto 0 0; width:493px; background:var(--sun) }
+.lead.hero-stat main { grid-template-columns:370px 1fr; gap:120px }
+.lead.hero-stat .copy { grid-column:2; grid-row:1 }
+.lead.hero-stat .focus { grid-column:1; grid-row:1; text-align:left }
+.lead.hero-stat h1 { font-size:49px }
+
+/* The first heading and final column remain in the table, including any
+   calculated changes. All fills and alignment are native cell properties. */
+.table main { display:grid; align-content:center }
+table { border-collapse:collapse; table-layout:fixed; width:100%; font-size:24px; height:335px }
+td, th { text-align:left; vertical-align:middle; padding:9px 16px; line-height:1.29;
+         white-space:pre-line; background:white; border:1px solid #dfe4e9 }
+th { background:var(--ink); color:white; font-size:22px; height:64px; font-weight:700 }
+td:first-child { font-weight:700 }
+table.compact { font-size:21px }
+.compact th { font-size:20px }
+.numeric { text-align:right }
+.number-table td.numeric { font-weight:700 }
+.number-table:not([data-size="6"]) table:not(.compact) td.numeric { font-size:29px }
+.number-table td:last-child, .cost-breakdown td:last-child { background:var(--soft); font-weight:700 }
+.comparison-table th, .field-register th { color:var(--ink); background:#e8edf1 }
+.decision-table th:last-child, .cost-breakdown th:last-child, .grouped-register th:first-child { background:var(--sun); color:var(--ink) }
+.decision-table td:last-child, .grouped-register td:first-child { background:#f0f4f7 }
+.option-matrix { background:var(--ink); color:white }
+.option-matrix :is(.label,footer) { color:#d6dce2 }
+.option-matrix th { background:var(--sun); color:var(--ink) }
+.option-matrix td { background:var(--ink); border-color:#58626e; color:white }
+.option-matrix .note-rule { background:#333d49 }
+.cost-comparison th:not(:first-child) { background:var(--sun); color:var(--ink) }
+.cost-comparison td.numeric { font-weight:700 }
+.monthly-schedule :is(td,th):not(:first-child) { text-align:center }
+.monthly-schedule td.active { background:var(--sun); font-weight:700 }
+.bar-comparison .note-rule, .cost-comparison .note-rule { background:var(--sun) }
+
+/* A single root, two independent branches. Lines and node fills remain editable. */
+.tree { display:grid; height:100%; position:relative }
+.tree .node { display:flex; flex-direction:column; justify-content:center; gap:9px; position:relative }
+.horizontal { grid-template-columns:360px 1fr; column-gap:159px; grid-template-rows:1fr 1fr }
+.horizontal .root { grid-row:1 / span 2 }
+.horizontal .stem { top:191px; left:370px; width:57px; height:3px }
+.horizontal .fork { left:425px; top:95px; height:195px; width:3px }
+.horizontal :is(.arm-a,.arm-b) { left:425px; width:66px; height:3px }
+.horizontal .arm-a { top:95px }
+.horizontal .arm-b { top:287px }
+.horizontal .root .topic { font-size:38px }
+.horizontal .child .detail { font-size:22px }
+.vertical { grid-template-columns:1fr 1fr; grid-template-rows:123px 193px; gap:68px 48px; text-align:center }
+.vertical .node { padding:0 20px }
+.vertical .root { grid-column:1 / span 2 }
+.vertical .stem { left:575px; top:123px; width:3px; height:35px }
+.vertical .fork { left:275px; top:156px; width:602px; height:3px }
+.vertical :is(.arm-a,.arm-b) { top:156px; width:3px; height:35px }
+.vertical .arm-a { left:275px }
+.vertical .arm-b { left:875px }
+.scope-map .child .fill { background:#eef1f4 }
+.scope-map .child:nth-last-child(2) .fill, .topology-map .root .fill { background:var(--sun) }
+.topology-map .child, .architecture.evidence-pair .root, .architecture.decision-tree .root { color:white }
+.topology-map .child .detail, .architecture.evidence-pair .root .detail, .architecture.decision-tree .root .detail { color:#d6dce2 }
+.architecture.decision-tree .root { padding:0 29px }
+.architecture.evidence-pair .root .topic { color:var(--sun) }
+.architecture.evidence-pair .child .topic { font-size:28px }
+.architecture.branch-path .root .topic { color:#304c72 }
+
+/* Matched figures share baselines. A longer ledger allocates an entire row
+   to each assumption and carries the qualification beneath the ledger. */
+:is(.metrics,.actions,.steps) main { display:grid; grid-template-rows:repeat(var(--n),minmax(0,1fr)) }
+.item { position:relative; display:grid; grid-template-columns:303px 1fr; gap:32px; align-items:center }
+.metrics .item { grid-template-columns:270px 330px 1fr }
+.metrics .item:first-of-type .rule { background:var(--ink); height:3px }
+.metrics .note-rule { background:var(--ink) }
+.metrics .note { color:white }
+.metrics.cost-breakdown .item { grid-template-columns:255px 1fr 343px }
+.metrics.cost-breakdown .value { order:1; text-align:right; font-size:50px }
+.metrics.cost-breakdown .note-rule { background:var(--sun) }
+.metrics.cost-breakdown .note { color:var(--ink) }
+:is(.metrics,.actions).evidence-pair main, .metrics.hero-stat main { grid-template-rows:1fr; grid-template-columns:repeat(var(--n),1fr); gap:80px }
+:is(.metrics,.actions).evidence-pair .item, .metrics.hero-stat .item { display:flex; flex-direction:column; align-items:stretch; justify-content:center; gap:18px }
+.division { top:20px; bottom:20px; width:2px; left:575px; background:var(--rule) }
+.metrics.evidence-pair .value { font-size:77px }
+.metrics.evidence-pair .note-rule, .actions.evidence-pair .note-rule { background:var(--sun) }
+.metrics.evidence-pair .note { color:var(--ink) }
+.metrics.hero-stat { background:var(--ink); color:white }
+.metrics.hero-stat :is(.label,.detail,footer) { color:#d8dfe6 }
+.metrics.hero-stat .value { color:var(--sun); font-size:69px }
+.metrics.hero-stat .division { height:3px; width:100%; left:0; top:0 }
+.metrics.hero-stat .note-rule { background:#333d49 }
+.actions.evidence-pair .topic { font-size:40px }
+.actions.evidence-pair .detail { font-size:28px }
+
+/* Operations, checks, decisions and handoff. */
+.steps .item { grid-template-columns:221px 330px 1fr; padding-left:49px }
+.steps .action { color:#304c72; font-size:28px }
+.ordered-flow .stem, .actions.decision-tree .stem { left:11px; width:3px; top:calc(50% / var(--n)); bottom:calc(50% / var(--n)) }
+.joint { top:calc(50% - 10px); left:2px; width:21px; height:21px; border-radius:50%; background:#304c72 }
+.ordered-flow .rule, .actions.decision-tree .rule { left:46px }
+.actions.decision-tree .item { padding-left:54px; grid-template-columns:270px 1fr }
+.actions.decision-tree .topic { color:#304c72 }
+.stop-go { background:var(--ink); color:white }
+.stop-go :is(.detail,footer) { color:#dfe6ed }
+.stop-go .label { color:var(--sun) }
+.stop-go .rule { background:#58626e }
+.stop-go .item:last-child { padding:0 23px; color:var(--ink) }
+.stop-go .item:last-child .fill { background:var(--sun) }
+.stop-go .item:last-child .detail { color:var(--ink) }
+.stop-go .note-rule { background:#303c49 }
+.actions.field-register .item { grid-template-columns:350px 1fr }
+.actions.field-register .topic { color:#304c72; font-size:26px }
+.checklist .item:first-child .rule { height:3px; background:var(--ink) }
+.checklist .item .topic { font-size:27px }
+.checklist .note-rule { background:var(--sun) }
+.decision-split main { left:0; right:0; top:195px; height:357px; grid-template-columns:repeat(2,1fr); grid-template-rows:1fr }
+.decision-split[data-size="3"] main { grid-template-rows:1fr 93px }
+.decision-split .item:nth-child(-n+2) { display:flex; flex-direction:column; justify-content:center; align-items:stretch; gap:21px; padding:0 64px }
+.decision-split .item:nth-child(-n+2) .topic { font-size:37px }
+.decision-split .item:first-child .fill { background:var(--sun) }
+.decision-split .item:first-child .detail { color:var(--ink) }
+.decision-split .item:nth-child(2), .decision-split .item:nth-child(2) .detail { color:white }
+.decision-split .item:nth-child(3) { padding:0 64px; grid-column:span 2 }
+.decision-split aside { padding:0 }
+.decision-split .note-rule { height:2px; background:var(--rule) }
+.actions:is(.grouped-register,.readiness-checklist) main { grid-template-columns:1fr 1fr; grid-template-rows:repeat(2,1fr); column-gap:38px }
+.actions:is(.grouped-register,.readiness-checklist)[data-size="2"] main { grid-template-rows:1fr }
+.actions:is(.grouped-register,.readiness-checklist) .item {
+  grid-template-columns:46px 1fr; grid-template-rows:auto auto; align-content:center; gap:9px 12px; padding:0 20px;
+}
+.actions:is(.grouped-register,.readiness-checklist) .detail { grid-column:2; font-size:22px }
+.readiness-checklist .fill { background:#eaf0f8 }
+.actions.grouped-register .topic { font-size:27px }
+.actions.grouped-register .index { color:var(--ink); font-size:31px }
+.actions.grouped-register .note-rule { background:var(--sun) }
+.split .field { inset:0 auto 0 0; width:470px; background:var(--sun) }
+.split header, .split aside { right:848px; left:48px }
+.split header { top:57px; height:343px }
+.split h1 { margin-top:51px; font-size:40px; line-height:1.34 }
+.split .label { color:inherit }
+.split main { top:68px; height:548px; left:525px }
+.split aside { top:416px; height:210px; padding:22px 0 0; align-items:flex-start }
+.split .note-rule { height:2px; background:var(--ink) }
+.split .note { font-size:23px }
+.split .item { display:grid; grid-template-columns:48px 1fr; grid-template-rows:auto auto; gap:11px 15px; align-content:center }
+.split .item .detail { grid-column:2; font-size:22px }
+.split .topic { font-size:27px }
+.split.handoff-log .item { grid-template-columns:190px 1fr; grid-template-rows:1fr; gap:19px }
+.split.handoff-log .topic { font-size:24px; color:#304c72 }
+.split.worked-example .field { background:var(--ink) }
+.worked-example :is(header,aside) { color:white }
+.worked-example .label, .worked-example .note { color:var(--sun) }
+.worked-example .note-rule { background:#a8b5be }
+.split.steps .item { grid-template-columns:44px 180px 1fr; padding:0 }
+.split.steps .item .detail { grid-column:2 / span 2 }
+.split.steps :is(.topic,.action) { font-size:24px }
+.split footer, .lead.hero-stat footer { left:525px }
+.art-cover footer { left:64px; right:64px }
+.art-cover .source-note { max-width:650px }
+.split.editorial-index .field { background:var(--sun) }
+.editorial-index .note-rule { height:3px; background:var(--ink) }
+@page { size:13.333333in 7.5in; margin:0 }
+@media print {
+  .slide { margin:0; break-after:page; print-color-adjust:exact; -webkit-print-color-adjust:exact }
+  .slide:last-child { break-after:auto }
+}
+
+/* Keep units, qualifications and actions visible alongside proposal amounts. */
+.actions:is(.budget-request,.budget-brief) main { display:grid; grid-template-columns:440px 1fr; grid-template-rows:1fr; gap:52px }
+.actions.budget-brief main { height:470px; grid-template-columns:492px 1fr }
+.actions .budget { display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:20px }
+.actions .budget [data-limit] { max-width:100% }
+.budget-rule { position:relative; width:106px; height:9px; background:var(--sun) }
+.budget-amount { font-size:96px; line-height:1.16; font-weight:700 }
+.budget-caption, .budget-label { font-size:34px; font-weight:700 }
+.budget-basis { font-size:30px; color:var(--muted) }
+.budget-detail { font-size:84px; font-weight:700; line-height:1.23 }
+.budget-brief .budget-label { font-size:49px; line-height:1.3 }
+.budget-brief .budget-detail { font-size:30px; color:var(--muted); line-height:1.45 }
+.actions .terms { display:grid; grid-template-rows:repeat(3,1fr) }
+.actions .terms .item { display:flex; flex-direction:column; justify-content:center; align-items:stretch; gap:8px }
+.actions .terms .topic { font-size:29px }
+.price-terms table { height:376px }
+.price-terms th { height:51px }
+.price-terms :is(th,td):not(:first-child) { text-align:center }
+.price-terms tbody tr:first-child td { font-weight:700; background:var(--soft) }
+.price-terms tbody tr:first-child td:not(:first-child) { font-size:54px; line-height:1.17 }
+.auto-table tr[data-evidence] td { background:var(--soft); font-weight:700 }
+.auto-table[data-size="3"] table { height:252px }
+.auto-table[data-size="4"] table { height:295px }
+.auto-table[data-size="6"] table { height:368px }
+
+/* Question, explanation and evidence have distinct opening hierarchies. */
+.title-page[data-composition=question-cover] main { text-align:center }
+.title-page[data-composition=question-cover] .cover-accent { left:calc(50% - 45px) }
+.title-page[data-composition=concept-cover] main { align-items:flex-end }
+.title-page[data-composition=concept-cover] .cover-accent { width:100%; height:4px }
+.lead.hero-stat[data-composition=detail-lead] main { grid-template-columns:648px 1fr; gap:74px }
+.lead.hero-stat[data-composition=detail-lead] .field { inset:0 0 0 auto; width:486px; background:#e9eef7 }
+.lead.hero-stat[data-composition=detail-lead] .copy { grid-column:1 }
+.lead.hero-stat[data-composition=detail-lead] .focus { grid-column:2; text-align:center }
+.lead.hero-stat[data-composition=detail-lead] .value { color:#235bd8; font-size:100px }
+.lead.hero-stat[data-composition=concept-lead] main { display:flex; flex-direction:column; justify-content:center; align-items:stretch; gap:76px }
+.lead.hero-stat[data-composition=concept-lead] .field { inset:36px 64px auto auto; width:320px; height:5px; background:#235bd8 }
+.lead.hero-stat[data-composition=concept-lead] .focus { display:flex; align-items:baseline; gap:36px }
+.lead.hero-stat[data-composition=concept-lead] .value { font-size:62px; color:#235bd8 }
+.lead.hero-stat[data-composition=concept-lead] h1 { font-size:64px }
+.lead.hero-stat[data-composition=concept-lead] .body { font-size:31px; margin-top:24px }
+.lead.hero-stat:is([data-composition=detail-lead],[data-composition=concept-lead]) footer { left:64px }
+
+[data-theme=yellow] body { --ink:#17191c }
+:is([data-theme=blueprint],[data-theme=navy]) body { --ink:#102746; --sun:#ffdd12; --soft:#eaf0f8 }
+[data-theme=alert] body { --ink:#17191c; --sun:#ffdd12; --soft:#fff5bd }
+[data-theme=paper] body { --ink:#102746; --sun:#ffdd12; --soft:#eaf0f8; --muted:#445a76 }
+[data-theme=stage] body { --ink:#102746; --sun:#ffdd12; --soft:#eaf0f8; --muted:#445a76 }
+[data-theme=neutral] body { --ink:#102746; --sun:#ffdd12; --soft:#eaf3ff }
+[data-theme=charcoal] body { --ink:#17191c; --muted:#43464c; --rule:#b3b5b7 }
+.lead[data-composition] :is(.focus,.page-num,.value) { color:inherit }
+.lead:is([data-composition=art-cover],.wide) :is(.focus,.page-num) { color:white }
+.lead:is([data-composition=art-cover],.wide) .value { color:var(--sun) }
+.lead:is([data-composition=band],.type-cover.report-rate) { background:#191b1e; color:white }
+.lead:is([data-composition=band],.type-cover.report-rate) :is(.label,footer) { color:#bec3cb }
+.lead:is([data-composition=band],.type-cover.report-rate) .body { color:#d9dcdf }
+.lead[data-composition=band] .value { font-size:108px }
+.lead.type-cover.report-rate main { grid-template-columns:645px 1fr; gap:68px }
+.lead.type-cover.report-rate h1 { font-size:64px; line-height:1.23 }
+.lead.type-cover.report-rate .body { margin-top:32px; text-wrap:balance }
+.lead.type-cover.report-rate .value { font-size:119px; line-height:1.1 }
+.lead.type-cover.report-rate .caption { color:#d9dcdf; font-size:28px; margin-top:22px }
+/* The full kit uses the original text-free cover photograph. In the light
+   kit the same focal area is framed by quiet concentric outlines. */
+.lead[data-composition=orbit] {
+  color:white;
+  background:linear-gradient(90deg,#151619 0%,rgba(18,19,21,.67) 36%,transparent 65%),
+    var(--art,radial-gradient(circle at 78% 50%,transparent 238px,#ffdd12 239px 242px,transparent 243px 257px,#ffdd1270 258px 259px,transparent 260px 280px,#ffdd1240 281px 282px,transparent 283px 311px,#ffdd1226 312px 313px,transparent 314px 354px,#ffdd121c 355px 356px,transparent 357px)) center/cover no-repeat #101113;
+}
+.lead[data-composition=orbit] main { grid-template-columns:628px 436px; gap:88px }
+.lead[data-composition=orbit] h1 { font-size:62px; line-height:1.23 }
+.lead[data-composition=orbit] .body { margin-top:34px; font-size:26px; color:#d9dcdf; text-wrap:balance }
+.lead[data-composition=orbit] .label { color:var(--sun); font-size:24px }
+.lead[data-composition=orbit] .focus { display:flex; flex-direction:column; gap:16px; align-items:center }
+.lead[data-composition=orbit] .value { font-size:104px; color:var(--sun); line-height:1.15 }
+.lead[data-composition=orbit] .caption { order:-1; max-width:388px; font-size:27px; margin:0; color:white }
+.lead[data-composition=orbit] .basis { color:#e5e5e5; font-size:25px; font-weight:500; line-height:1.35 }
+.lead[data-composition=beacon] { color:white; background:var(--art) center/cover no-repeat #17191c }
+.lead[data-composition=beacon] main { grid-template-columns:626px 315px; gap:162px; top:100px }
+.lead[data-composition=beacon] .label { color:#ffdd12 }
+.lead[data-composition=beacon] .focus { color:#17191c }
+.lead[data-composition=beacon] .caption { margin-top:4px }
+.lead[data-composition=beacon] .body { color:#e4dedc }
+.lead:is([data-composition=storage],[data-composition=facility],[data-composition=schematic]) main {
+  display:flex; flex-direction:column; justify-content:center; align-items:stretch;
+  width:557px; gap:38px; top:113px; height:505px
+}
+.lead:is([data-composition=storage],[data-composition=facility],[data-composition=schematic]) h1 { font-size:56px }
+.lead:is([data-composition=storage],[data-composition=facility],[data-composition=schematic]) .body { margin-top:23px; font-size:25px }
+.lead:is([data-composition=storage],[data-composition=facility],[data-composition=schematic]) .focus { display:flex; align-items:baseline; text-align:left; gap:24px }
+.lead:is([data-composition=storage],[data-composition=facility],[data-composition=schematic]) .value { font-size:74px; flex:none }
+.lead:is([data-composition=storage],[data-composition=facility],[data-composition=schematic]) .caption { font-size:23px; margin-top:0 }
+.lead[data-composition=storage] { background:var(--art) right 3px center/652px 652px no-repeat #fdda02 }
+.lead[data-composition=facility] { background:linear-gradient(90deg,#102746 50%,rgba(16,39,70,.08) 73%),linear-gradient(0deg,#061b2e,transparent 16%),linear-gradient(#304c724d,#304c721f),var(--art) right center/640px 720px no-repeat #102746; color:white }
+.lead[data-composition=schematic] { background:var(--art) center/cover no-repeat #102746; color:white }
+.lead:is([data-composition=facility],[data-composition=schematic]) :is(.label,.value) { color:#ffdd12 }
+.lead[data-composition=ledger] { background:linear-gradient(#ffdd12 12px,var(--paper) 12px,var(--paper) 615px,#d8e3f1 615px,#d8e3f1 617px,var(--paper) 617px) }
+.lead[data-composition=ledger] .label { color:#304c72 }
+.lead[data-composition=ledger] .value { color:#304c72; font-size:107px }
+.lead[data-composition=plain] { background:linear-gradient(90deg,#fafcff 58%,#dfebfb 58%) }
+
+/* A dark reporting sequence with one bright page of checks and exceptions. */
+[data-theme=charcoal] :is(.number-table,.monthly-schedule,.editorial-index),
+[data-theme=alert] :is(.number-table,.monthly-schedule,.checklist),
+[data-theme=blueprint] .ordered-flow { background:var(--ink); color:white; --muted:#d5dce3; --rule:#55626d }
+[data-theme=charcoal] .editorial-index .index,
+[data-theme=alert] :is(.number-table,.monthly-schedule,.checklist) .label,
+[data-theme=blueprint] .ordered-flow :is(.label,.action) { color:var(--sun) }
+:is([data-theme=charcoal],[data-theme=alert]) :is(.number-table,.monthly-schedule) :is(th,td) {
+  background:#272b30; color:white; border-color:#51545a
+}
+:is([data-theme=charcoal],[data-theme=alert]) :is(.number-table,.monthly-schedule) th { background:#393e45 }
+[data-theme=alert] .number-table :is(td,th):last-child,
+:is([data-theme=charcoal],[data-theme=alert]) .monthly-schedule td.active { background:var(--sun); color:var(--ink) }
+:is([data-theme=charcoal],[data-theme=alert]) :is(.number-table,.monthly-schedule) .note-rule,
+[data-theme=alert] .checklist .note-rule { background:#33363d }
+[data-theme=charcoal] .editorial-index .field { background:#25292d }
+[data-theme=charcoal] .editorial-index .note-rule { background:var(--sun) }
+[data-theme=charcoal] .editorial-index .topic { font-size:31px }
+[data-theme=charcoal] .editorial-index .detail { font-size:25px }
+[data-theme=charcoal] .actions:is(.checklist,.grouped-register,.decision-split) {
+  --muted:#454950; --rule:#b2b6bb; background:var(--paper)
+}
+[data-theme=charcoal] .actions:is(.checklist,.grouped-register) .note-rule { background:#e8e9e9 }
+[data-theme=charcoal] .actions:is(.checklist,.grouped-register) .topic { font-size:31px }
+[data-theme=charcoal] .actions:is(.checklist,.grouped-register) .detail { font-size:26px }
+[data-theme=charcoal] .decision-split .item:first-child .fill { background:#e7e8ea }
+[data-theme=alert] .checklist .item:first-child .rule { background:var(--sun) }
+[data-theme=alert] .checklist .topic { color:var(--sun) }
+[data-theme=blueprint] .ordered-flow :is(.stem,.joint) { background:var(--sun) }
+[data-theme=blueprint] .ordered-flow .note-rule { background:#193c57 }
+:is([data-theme=blueprint],[data-theme=navy]) .evidence-pair .value { color:#304c72 }
+:is([data-theme=blueprint],[data-theme=navy]) .number-table th:last-child { background:var(--sun); color:var(--ink) }
+:is([data-theme=blueprint],[data-theme=navy]) .branch-path .root .topic { color:#304c72 }
+[data-theme=paper] .option-matrix { background:var(--paper); color:var(--ink) }
+[data-theme=paper] .option-matrix :is(.label,footer) { color:var(--muted) }
+[data-theme=paper] .option-matrix td { background:white; color:var(--ink); border-color:#99aabc }
+[data-theme=paper] .option-matrix th { background:var(--ink); color:white }
+[data-theme=paper] .option-matrix td:last-child { background:var(--soft) }
+[data-theme=paper] .option-matrix .note-rule { background:#eaf0f8 }
+[data-theme=paper] .metrics:not(.hero-stat) .value { color:#304c72 }
+/* Light reading pages following the keynote or illustrated navy cover. */
+:is([data-theme=stage],[data-theme=navy]) .slide:not(.lead,.body-auto) {
+  background:var(--paper); color:var(--ink); --muted:#445263; --rule:#b3bec9
+}
+:is([data-theme=stage],[data-theme=navy]) .slide:not(.lead,.body-auto) .note-rule { background:#e7ebef }
+:is([data-theme=stage],[data-theme=navy]) :is(.hero-stat.metrics,.option-matrix,.stop-go) :is(footer,.label,.detail) { color:var(--muted) }
+:is([data-theme=stage],[data-theme=navy]) :is(.metrics,.stop-go) .note { color:var(--ink) }
+:is([data-theme=stage],[data-theme=navy]) .metrics.hero-stat .value { color:#304c72 }
+:is([data-theme=stage],[data-theme=navy]) .option-matrix td { background:white; color:var(--ink); border-color:var(--rule) }
+:is([data-theme=stage],[data-theme=navy]) .option-matrix th { background:var(--ink); color:white }
+:is([data-theme=stage],[data-theme=navy]) .steps :is(.stem,.joint) { background:#304c72 }
+:is([data-theme=stage],[data-theme=navy]) .steps .action { color:#304c72 }
+:is([data-theme=stage],[data-theme=navy]) .actions.evidence-pair .topic { color:var(--ink) }
+/* Give brief checklists and compact ledgers a presentation-sized hierarchy. */
+[data-theme=charcoal] .checklist[data-brief] .topic { font-size:36px }
+[data-theme=charcoal] .checklist[data-brief] .detail { font-size:30px }
+[data-theme=charcoal] .checklist[data-brief] .note { font-size:28px }
+:is([data-theme=charcoal],:is([data-theme=blueprint],[data-theme=navy])) .number-table[data-brief] td { font-size:27px }
+:is([data-theme=charcoal],:is([data-theme=blueprint],[data-theme=navy])) .number-table[data-brief] td.numeric { font-size:31px }
+.lead[data-composition=facility] .value { font-size:83px }
+[data-theme=stage] .branch-path .root .topic { color:#304c72 }
+[data-theme=stage] .branch-path :is(.stem,.fork,.arm-a,.arm-b) { background:#304c72 }
+
+.illustration { position:absolute; object-fit:contain }
+.lead.photo { background:var(--ink); color:white; --spot:var(--sun) }
+.photo .illustration { width:614px; height:614px; top:53px; right:0 }
+.photo :is(header,main) { right:666px }
+.photo main { display:flex; flex-direction:column; justify-content:center; align-items:stretch; gap:44px; top:112px; height:500px }
+.photo h1 { font-size:58px; line-height:1.19 }
+.photo .body { margin-top:24px; font-size:25px; line-height:1.43 }
+.photo .focus { display:flex; text-align:left; align-items:center; gap:27px }
+.photo .caption { margin:0; font-size:24px }
+.lead.photo .value { flex:none; color:var(--spot); line-height:1.16; font-size:106px }
+.lead.photo .label { color:var(--spot); font-size:23px }
+[data-theme=charcoal] .photo { background:#0d0e10 }
+[data-theme=charcoal] .photo .body { color:#dfdede }
+[data-theme=charcoal] .photo.report-rate { --spot:white }
+[data-theme=charcoal] .photo.report-rate :is(.label,.caption,footer) { color:#d9dcdf }
+[data-theme=alert] .photo { background:black }
+[data-theme=alert] .photo main { flex-direction:column-reverse; gap:34px }
+[data-theme=alert] .photo .value { font-size:114px }
+[data-theme=paper] .photo { --spot:#304c72; background:var(--paper); color:var(--ink); border-top:12px solid var(--sun) }
+[data-theme=paper] .photo .illustration { right:48px; top:54px; width:578px; height:578px }
+[data-theme=yellow] .photo { --spot:#181818; color:var(--ink); background:var(--sun) }
+.concept { background:var(--paper) }
+.concept .illustration { top:90px; left:56px; width:520px; height:520px }
+.concept :is(header,main,aside) { left:632px }
+.concept h1 { font-size:60px; line-height:1.12 }
+.concept header { top:18px; height:174px }
+.concept .label { color:var(--muted) }
+.concept main { top:208px; height:359px; display:grid; grid-template-rows:repeat(var(--n),1fr) }
+.concept .item { position:relative; display:flex; flex-direction:column; align-items:stretch; justify-content:center; gap:10px }
+.concept .topic { font-size:35px }
+.concept .detail { font-size:28px }
+.concept aside { padding:0 }
+.concept .note-rule { height:3px; background:var(--ink) }
+.concept .note { font-size:22px }
+[data-theme=stage] .concept h1 { font-size:56px; line-height:1.17 }
+[data-theme=stage] .concept .topic { color:#304c72 }
+:is([data-theme=stage],[data-theme=navy]) .icon-columns .note { color:var(--ink) }
+
+/* Short parallel concepts, with a separately selectable picture per column. */
+.icon-columns main { display:grid; grid-template-columns:repeat(var(--n),minmax(0,1fr)); gap:42px }
+.icon-columns .item { display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center; justify-content:center }
+.icon-columns .illustration { position:static; width:174px; height:174px; flex:none }
+.icon-columns .topic { font-size:35px; font-weight:750 }
+.icon-columns .detail { font-size:26px; color:var(--muted); line-height:1.3 }
+.icon-columns .note-rule { background:var(--ink) }
+.icon-columns .note { color:white }
+[data-theme=navy] .actions.evidence-pair[data-brief] .topic { font-size:62px }
+
+/* The square image stays clear of the common folio and editable text. */
+:is([data-theme=stage],[data-theme=navy]) .lead.photo .illustration { width:626px; height:626px; top:38px; right:6px }
+:is([data-theme=stage],[data-theme=navy]) .lead.photo main { top:101px; height:523px; gap:57px; right:648px }
+:is([data-theme=stage],[data-theme=navy]) .lead.photo h1 { font-size:57px; line-height:1.22 }
+:is([data-theme=stage],[data-theme=navy]) .lead.photo .body { font-size:28px; margin-top:36px; text-wrap:balance }
+:is([data-theme=stage],[data-theme=navy]) .lead.photo .label { font-size:22px; color:var(--muted) }
+:is([data-theme=stage],[data-theme=navy]) .lead.photo footer { color:var(--muted) }
+[data-theme=navy] .lead.photo {
+  --spot:#102746; --muted:#445263; color:var(--ink);
+  background:linear-gradient(110deg,var(--paper) 25%,#f2f1ed)
+}
+[data-theme=navy] .lead.photo h1 { font-size:69px }
+[data-theme=navy] .lead.photo .body { color:var(--muted) }
+.lead.conference:not(.wide) {
+  --spot:#fff; --muted:#bec3cb; color:white;
+  background:linear-gradient(56deg,#121315 18%,#181a1e 53%,#343b44 100%)
+}
+.lead.conference:not(.wide) .body { color:#dedfe1 }
+.lead.conference.product-title:not(.wide) h1 [data-pptx-line]:first-child { font-size:101px; line-height:1.24 }
+.lead.conference.product-title:not(.wide) h1 [data-pptx-line]:nth-child(2) { margin-top:7px }
+
+/* A supporting field reads as context. Real observations keep their own focus. */
+.slide.lead.supporting-value .value { font-size:34px; line-height:1.3; color:inherit }
+.slide.lead.supporting-value .caption { font-size:24px; font-weight:400 }
+.lead.supporting-value:is([data-composition=ledger],[data-composition=plain],.conference.type-cover) main {
+  display:flex; flex-direction:column; align-items:stretch; justify-content:center; gap:66px
+}
+.lead.supporting-value:is([data-composition=ledger],[data-composition=plain]) { background:var(--paper) }
+.lead.supporting-value:is([data-composition=ledger],[data-composition=plain]) h1 { font-size:67px }
+.lead.supporting-value:is([data-composition=ledger],[data-composition=plain]) .body { font-size:32px; color:var(--muted); margin-top:28px }
+.lead.supporting-value:is([data-composition=ledger],[data-composition=plain],.conference.type-cover) .focus {
+  display:flex; gap:24px; align-items:baseline; text-align:left
+}
+.lead.supporting-value:is([data-composition=ledger],[data-composition=plain],.conference.type-cover) .caption { margin-top:0 }
+.lead.conference.supporting-value:not(.wide) .focus { color:var(--muted); align-items:baseline; gap:13px }
+.slide.lead.conference.supporting-value .value { font-size:25px }
+
+[data-theme=paper] .lead.supporting-value .focus { flex-direction:row-reverse; justify-content:flex-end; align-items:baseline }
+.lead.conference.photo.supporting-value:not(:has(.source-note)) main { height:564px }
+.lead.conference.photo.supporting-value:not(:has(.source-note)) .copy { margin-block:auto }
+
+.title-page { background:var(--paper); color:#18202d }
+.title-page main { inset:64px 80px; height:auto; display:flex; align-items:center }
+.title-page main > div { position:relative; width:100%; padding-top:36px }
+.title-page .cover-accent { width:90px; height:9px; top:0; background:var(--sun) }
+.title-page .label { font-size:24px; color:#546273 }
+.title-page h1 { margin-top:18px; font-size:76px; line-height:1.2 }
+.title-page.with-art main { right:660px }
+.title-page.with-art h1 { font-size:62px }
+.title-page.with-art .illustration { right:32px; top:56px; width:608px; height:608px }
+
+
+.slide.lead.type-cover[data-composition=type-cover] {
+  background:var(--paper); color:var(--ink); --muted:#445263
+}
+.slide.lead.type-cover[data-composition=type-cover] :is(.body,.caption,.label,footer) { color:var(--muted) }
+.slide.lead.type-cover[data-composition=type-cover]:not(.supporting-value) .value { font-size:76px }
+[data-theme=stage] .slide.lead[data-composition]:not(.photo,.supporting-value) .value { font-size:64px }
+[data-theme=stage] .slide.actions.evidence-pair .topic { font-size:36px }
+[data-theme=stage] .slide.actions.evidence-pair .detail { font-size:26px }
+
+/* Geometry is separate from the deck palette. Source order remains constant. */
+.body-auto { --accent:#304c72; --mist:#eaf0f8; --night:#17293c }
+[data-theme=charcoal] .body-auto { --night:#17191c; --accent:#363942; --mist:#f5f5f4 }
+[data-theme=alert] .body-auto { --night:#17191c; --accent:#43464c; --mist:#fff5bd }
+:is([data-theme=paper],[data-theme=blueprint],[data-theme=navy],[data-theme=stage]) .body-auto { --night:#102746 }
+[data-theme=neutral] .body-auto { --accent:#224b82; --mist:#ecf3ff }
+.body-auto .item { display:flex; flex-direction:column; gap:12px; align-items:stretch; justify-content:center }
+.body-auto .note-rule { background:var(--mist) }
+.body-auto .topic { font-size:35px }
+.body-auto .action { font-size:39px }
+.body-auto .detail { line-height:1.42; font-size:26px }
+.body-auto .value { font-size:68px }
+
+/* Keep the native grid, use the same focus row in both comparison columns. */
+[data-composition=rate-table] main { display:grid; align-content:center; top:148px; height:414px }
+[data-composition=rate-table] table { height:387px; font-size:27px }
+[data-composition=rate-table] th { font-size:23px }
+[data-composition=rate-table] :is(th,td) { padding:7px 23px }
+[data-composition=rate-table] td.numeric { font-size:30px }
+[data-composition=rate-table] td[data-rate] { font-weight:700; font-size:37px; background:var(--soft) }
+/* Give a percentage-point change its own emphasis. The raw observations,
+   changes in counts and all calculated labels stay in the native table. */
+[data-theme=charcoal] [data-composition=rate-table] { background:#191b1e; color:white; --muted:#cfd2d6 }
+[data-theme=charcoal] [data-composition=rate-table] h1 { font-size:56px }
+[data-theme=charcoal] [data-composition=rate-table] main { top:184px; height:382px }
+[data-theme=charcoal] [data-composition=rate-table] table { height:360px }
+[data-theme=charcoal] [data-composition=rate-table] :is(th,td) {
+  background:#191b1e; border:none; border-bottom:1px solid #64666b; padding:7px 16px
+}
+[data-theme=charcoal] [data-composition=rate-table] :is(th,td):first-child { padding-left:0 }
+[data-theme=charcoal] [data-composition=rate-table] th { color:#d0d3d8; font-size:24px; height:72px }
+[data-theme=charcoal] [data-composition=rate-table] td { border-top:1px solid #64666b; color:white }
+[data-theme=charcoal] [data-composition=rate-table] tr:last-child td { border-bottom:none }
+[data-theme=charcoal] [data-composition=rate-table] td[data-rate] { font-size:36px }
+[data-theme=charcoal] [data-composition=rate-table] table[data-compare] td[data-rate]+td[data-rate]+td {
+  color:var(--sun); font-weight:700; font-size:42px
+}
+[data-theme=charcoal] [data-composition=rate-table] aside { padding:0; color:var(--muted) }
+[data-theme=charcoal] [data-composition=rate-table] .note { font-weight:400 }
+[data-theme=charcoal] [data-composition=rate-table] .note-rule { height:1px; background:#64666b }
+
+/* A narrow fact table belongs beside its interpretation. */
+[data-composition=side-table] { background:linear-gradient(90deg,var(--night) 438px,var(--paper) 438px) }
+[data-composition=side-table] :is(header,aside) { left:52px; right:878px; color:white }
+[data-composition=side-table] header { top:65px; height:345px }
+[data-composition=side-table] .label { color:var(--sun) }
+[data-composition=side-table] h1 { margin-top:45px; font-size:49px }
+[data-composition=side-table] aside { top:429px; height:190px; padding:23px 0 0; align-items:flex-start }
+[data-composition=side-table] .note-rule { height:3px; background:var(--sun) }
+[data-composition=side-table] main { left:502px; top:92px; height:500px; display:grid; align-content:center }
+[data-composition=side-table] :is(table,table.compact) { height:465px; font-size:30px }
+[data-composition=side-table] th { background:var(--night); color:white; font-size:23px; padding:10px 22px }
+[data-composition=side-table] td { padding:10px 22px }
+[data-composition=side-table] td.numeric { font-weight:700; color:var(--accent); background:var(--mist); font-size:45px }
+[data-composition=side-table] footer { left:502px }
+
+/* Exclusive outcomes share a stem. Neither result follows the other. */
+[data-composition=fork] { background:var(--night); color:white; --muted:#d7e1e9 }
+[data-composition=fork] main { display:grid; grid-template-columns:386px 1fr; grid-template-rows:1fr 1fr; column-gap:193px }
+[data-composition=fork] .item:first-of-type { min-width:0 }
+[data-composition=fork] .item:nth-last-child(3) { grid-row:span 2 }
+[data-composition=fork] .item { gap:6px }
+[data-composition=fork] :is(.topic,.label) { color:var(--sun) }
+[data-composition=fork] .topic:not(:last-child) { font-size:30px }
+[data-composition=fork] .detail { font-size:23px }
+[data-composition=fork] .action { font-size:38px }
+[data-composition=fork] main > [data-deck-native=shape] { background:var(--sun) }
+[data-composition=fork] .stem { top:191px; left:390px; width:71px; height:3px }
+[data-composition=fork] .bridge { top:95px; left:460px; width:3px; height:195px }
+[data-composition=fork] :is(.upper,.lower) { left:461px; width:86px; height:3px }
+[data-composition=fork] .upper { top:95px }
+[data-composition=fork] .lower { top:287px }
+[data-composition=fork] .note-rule { background:var(--sun) }
+[data-composition=fork] .note { color:var(--ink) }
+
+/* Distinguish a single, scoped transfer from two branches. The terminals,
+   path and shared background are native PowerPoint geometry. */
+:is([data-composition=transfer],[data-composition=network-branch],[data-composition=evidence-review]) {
+  background:var(--night); color:white; --muted:#d9e1eb
+}
+:is([data-composition=transfer],[data-composition=network-branch],[data-composition=evidence-review]) .label { color:var(--sun) }
+:is([data-composition=transfer],[data-composition=network-branch],[data-composition=evidence-review]) h1 { font-size:54px }
+:is([data-composition=transfer],[data-composition=network-branch],[data-composition=evidence-review]) aside { padding:0 }
+:is([data-composition=transfer],[data-composition=network-branch],[data-composition=evidence-review]) .note-rule { height:2px; background:#758291 }
+:is([data-composition=transfer],[data-composition=network-branch],[data-composition=evidence-review]) .note { font-size:27px }
+[data-composition=transfer] main { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:98px 286px }
+[data-composition=transfer] .boundary { inset:98px 0 0; background:var(--sun) }
+[data-composition=transfer] .item:nth-last-child(3) {
+  grid-column:1/-1; flex-direction:row; align-items:center; justify-content:flex-start; gap:46px; padding-bottom:22px
+}
+[data-composition=transfer] .item:nth-last-child(3) .topic { font-size:27px; color:var(--sun) }
+[data-composition=transfer] .item:nth-last-child(3) .detail { font-size:32px; font-weight:700; color:white }
+[data-composition=transfer] .item:nth-last-child(-n+2) {
+  display:grid; grid-template-columns:1fr; grid-template-rows:88px 1fr; text-align:center; gap:64px; padding:0 19px; color:var(--ink)
+}
+[data-composition=transfer] .item:nth-last-child(-n+2) .topic { align-self:end; font-size:28px }
+[data-composition=transfer] .item:nth-last-child(-n+2) .detail { align-self:start; font-size:40px; line-height:1.3; color:var(--ink); font-weight:700 }
+[data-composition=transfer] .join { top:216px; height:4px; left:288px; width:576px }
+[data-composition=transfer] :is(.start,.end) { top:204px; width:28px; height:28px; border-radius:50% }
+[data-composition=transfer] .start { left:274px; border:5px solid var(--ink); background:var(--sun) }
+[data-composition=transfer] .end { left:850px }
+
+[data-composition=network-branch] main { display:grid; grid-template-columns:438px 1fr; grid-template-rows:1fr 1fr; column-gap:182px }
+[data-composition=network-branch] .item:nth-last-child(3) { grid-row:span 2; padding:0 36px; color:var(--ink) }
+[data-composition=network-branch] .fill { background:var(--sun) }
+[data-composition=network-branch] .item:nth-last-child(3) .detail { color:var(--ink) }
+[data-composition=network-branch] .item:nth-last-child(3) .topic { font-size:42px }
+[data-composition=network-branch] .item:nth-last-child(-n+2) .topic { color:var(--sun) }
+[data-composition=network-branch] main > [data-deck-native=shape] { background:var(--sun) }
+[data-composition=network-branch] .stem { top:190px; left:438px; width:80px; height:4px }
+[data-composition=network-branch] .bridge { top:94px; left:514px; width:4px; height:196px }
+[data-composition=network-branch] :is(.upper,.lower) { left:515px; width:72px; height:4px }
+[data-composition=network-branch] .upper { top:94px }
+[data-composition=network-branch] .lower { top:286px }
+[data-composition=network-branch] :is(.start,.branch-a,.branch-b) { width:22px; height:22px; border-radius:50%; left:575px }
+[data-composition=network-branch] main .start { left:505px; top:181px; border:4px solid var(--night) }
+[data-composition=network-branch] .branch-a { top:85px }
+[data-composition=network-branch] .branch-b { top:277px }
+
+[data-composition=product-family] main {
+  display:grid; grid-template-columns:1fr 1fr; grid-template-rows:124px 260px; column-gap:214px
+}
+[data-composition=product-family] .item:nth-last-child(3) {
+  grid-column:1/-1; flex-direction:row; align-items:center; justify-content:flex-start; gap:38px
+}
+[data-composition=product-family] .item:nth-last-child(3) .topic { font-size:29px }
+[data-composition=product-family] .item:nth-last-child(3) .detail { font-size:30px; font-weight:700 }
+[data-composition=product-family] { background:linear-gradient(119deg,var(--night) 0%,var(--ink) 85%); color:white; --muted:#eaf0f8 }
+[data-composition=product-family] main { column-gap:70px }
+[data-composition=product-family] .item:nth-last-child(-n+2) { border-top:3px solid var(--sun) }
+[data-composition=product-family] .topic { color:var(--sun); font-size:41px }
+[data-composition=product-family] .note { color:var(--ink) }
+
+/* Independent findings share a page, never a causal path. */
+[data-composition=evidence-review] main {
+  display:grid; grid-template-columns:1fr 1fr; grid-template-rows:144px 240px; column-gap:68px
+}
+[data-composition=evidence-review] .item:first-child {
+  grid-column:1/-1; display:grid; grid-template-columns:310px 1fr; align-items:center; padding:0 34px; color:var(--ink)
+}
+[data-composition=evidence-review] .fill { background:var(--sun) }
+[data-composition=evidence-review] .item:first-child .detail { color:var(--ink); font-weight:700; font-size:36px; line-height:1.25 }
+[data-composition=evidence-review] .item:not(:first-child) { justify-content:flex-start; padding-top:36px; gap:16px }
+[data-composition=evidence-review] .item:not(:first-child) .topic { color:var(--sun); font-size:36px }
+[data-composition=evidence-review] .item:not(:first-child) .detail { font-size:30px; color:white; text-wrap:balance }
+
+/* Change the reading direction for a new question while retaining copy order. */
+[data-composition=review-columns] main { display:grid; grid-template-columns:repeat(var(--n),1fr); column-gap:42px }
+[data-composition=review-columns] .item { justify-content:flex-start; padding-top:48px; gap:24px }
+[data-composition=review-columns] .rule { height:6px; background:var(--night) }
+[data-composition=review-columns] .topic { color:var(--accent) }
+[data-composition=review-columns] .detail { font-size:31px; color:var(--ink) }
+[data-composition=review-columns] .note-rule { background:var(--sun) }
+:is([data-composition=review-rows],[data-composition=review-compact]) main { display:grid; grid-template-rows:repeat(var(--n),minmax(0,1fr)) }
+:is([data-composition=review-rows],[data-composition=review-compact]) .item {
+  display:grid; grid-template-columns:308px 1fr; align-items:center; gap:30px
+}
+[data-composition=review-rows] .topic { color:var(--accent); font-size:31px }
+[data-composition=review-rows] .detail { color:var(--ink); font-size:27px; line-height:1.35 }
+[data-composition=review-rows] .note-rule { background:var(--night) }
+[data-composition=review-rows] .note { color:white }
+[data-composition=review-compact] .topic { color:var(--accent); font-size:27px }
+[data-composition=review-compact] .detail { color:var(--ink); font-size:24px }
+
+/* Read a process in time order. A worked example sits below the sequence. */
+[data-composition=process] main { display:grid; grid-template-columns:repeat(3,1fr); gap:52px }
+[data-composition=process] .item { justify-content:flex-start; padding-top:60px; gap:21px }
+[data-composition=process] .topic { color:var(--accent); font-size:27px }
+[data-composition=process] .action { font-size:33px }
+[data-composition=process] .detail { font-size:23px }
+[data-composition=process] .axis { top:25px; left:12px; width:803px; height:3px; background:var(--accent) }
+[data-composition=process] .dot { top:15px; left:0; width:23px; height:23px; border-radius:50%; background:var(--accent) }
+[data-composition=example-flow] main { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:246px 138px; column-gap:160px }
+[data-composition=example-flow] .join { top:121px; left:503px; height:3px; width:110px; background:var(--accent) }
+[data-composition=example-flow] .end { top:114px; left:604px; height:17px; width:17px; background:var(--accent); border-radius:50% }
+[data-composition=example-flow] .topic { font-size:26px; color:var(--accent) }
+[data-composition=example-flow] .item:last-child { grid-column:span 2; display:grid; grid-template-columns:215px 422px 1fr; align-items:center; border-top:3px solid var(--night) }
+[data-composition=example-flow] .item:last-child .action { font-size:32px }
+
+/* Keep estimates comparable, with unknown costs outside the value pair. */
+:is([data-composition=cost-gap],[data-composition=outcomes],[data-composition=metric-columns]) main {
+  display:grid; grid-template-columns:repeat(var(--n),minmax(0,1fr)); gap:0 36px
+}
+:is([data-composition=cost-gap],[data-composition=outcomes],[data-composition=metric-columns]) .item { border-top:4px solid var(--night) }
+[data-composition=cost-gap] main { grid-template-columns:1fr 1fr; grid-template-rows:278px 106px }
+[data-composition=cost-gap] .item:last-child { grid-column:span 2; display:grid; grid-template-columns:360px 270px 1fr; align-items:center }
+[data-composition=cost-gap] .item:last-child .value { font-size:35px }
+:is([data-composition=cost-gap],[data-composition=outcomes],[data-composition=metric-columns]) .topic { font-size:28px }
+:is([data-composition=cost-gap],[data-composition=outcomes]) .value { color:var(--accent) }
+[data-composition=outcomes] .value { font-size:106px }
+[data-composition=outcomes] .item:last-child .value { color:var(--night) }
+[data-composition=outcomes] { background:var(--paper) }
+[data-composition=outcomes] aside { padding:0 }
+[data-composition=outcomes] .note-rule { height:1px; background:var(--rule) }
+[data-composition=cost-gap] .note-rule { background:var(--sun) }
+[data-composition=metric-columns] .value { font-size:55px }
+[data-composition=metric-columns] .item { align-items:stretch; gap:21px }
+[data-composition=metric-columns] .note-rule { background:var(--night) }
+[data-composition=metric-columns] .note { color:white }
+
+/* Each segment is editable. Counts and their explanations keep their own
+   text boxes, even when a segment is too narrow to hold its label. */
+.body-auto .portion { background:#1b334b; height:68px; top:92px }
+.body-auto .portion:first-child { left:0 }
+.body-auto .portion:nth-child(2) { right:0 }
+.body-auto .portion.exception { background:#ffda12 }
+.body-auto:has(.portion) { background:var(--paper); color:#16202b; --muted:#445263 }
+.body-auto:has(.portion) h1 { font-size:54px }
+.body-auto:has(.portion) aside { padding:0 }
+.body-auto:has(.portion) .note-rule { height:1px; background:#acb5be }
+.body-auto:has(.portion) .note { color:#22334b }
+:is([data-composition=outcomes],[data-composition=metric-columns]) main:has(.portion) {
+  grid-template-columns:1fr 1fr; padding-top:185px; gap:12px 36px
+}
+.portion ~ .item { border:0; flex-direction:row; flex-wrap:wrap; justify-content:flex-start;
+  align-content:flex-start; align-items:baseline; gap:9px 18px }
+.portion ~ .item .value { order:-1; font-size:54px; color:#16202b }
+.portion ~ .item .topic { font-size:32px }
+.portion ~ .item .detail { width:100%; font-size:25px; color:#16202b }
+.portion ~ .item+.item { justify-content:flex-end; text-align:right }
+[data-composition=metric-columns] .portion { top:20px }
+[data-composition=metric-columns] main:has(.portion) { padding-top:106px; grid-template-rows:168px 1fr }
+[data-composition=metric-columns] .portion ~ .item:last-child {
+  grid-column:span 2; display:grid; grid-template-columns:1fr 240px 1fr; align-content:center; text-align:left;
+  border-top:1px solid #acb5be
+}
+[data-composition=metric-columns] .portion ~ .item:last-child .value { order:0; font-size:33px; color:var(--muted) }
+[data-composition=metric-columns] .portion ~ .item:last-child .topic { font-size:27px }
+[data-composition=metric-columns] .portion ~ .item:last-child .detail { text-align:right; color:var(--muted) }
+[data-composition=side-table]:has(.portion) :is(header,aside,.label) { color:var(--ink) }
+[data-composition=side-table]:has(.portion) h1 { font-size:48px }
+[data-composition=side-table]:has(.portion) aside { padding-top:26px }
+[data-composition=side-table] .portion { top:0; height:58px }
+[data-composition=side-table] main:has(.portion) { align-content:end }
+[data-composition=side-table] .portion ~ table { height:402px }
+[data-composition=side-table] .portion ~ table :is(th,td) {
+  background:var(--paper); color:var(--ink); padding:7px 0; border:none; border-bottom:1px solid #acb5be
+}
+[data-composition=side-table] .portion ~ table th { color:var(--muted) }
+[data-composition=side-table] .portion ~ table tbody tr:first-child td { font-size:30px; color:var(--muted) }
+
+/* An exploded stack shows separate tiers without implying data direction. */
+[data-composition=architecture-stack] { background:var(--night); color:white; --muted:#d8e3eb }
+[data-composition=architecture-stack] .label { color:var(--sun) }
+[data-composition=architecture-stack] h1 { font-size:54px }
+[data-composition=architecture-stack] main { display:grid; grid-template-rows:repeat(3,128px) }
+[data-composition=architecture-stack] .item {
+  display:grid; grid-template-columns:448px 1fr; align-items:center; gap:123px
+}
+[data-composition=architecture-stack] .topic { color:var(--ink); text-align:center; width:230px; justify-self:center; font-size:30px }
+[data-composition=architecture-stack] .detail { font-size:34px; color:white; font-weight:700; line-height:1.32 }
+[data-composition=architecture-stack] :is(.layer,.edge) {
+  left:0; top:4px; width:448px; height:112px; background:var(--sun);
+  clip-path:polygon(0 50%,50% 0,100% 50%,50% 100%)
+}
+[data-composition=architecture-stack] .edge { top:14px; background:#648597 }
+[data-composition=architecture-stack] .item:nth-child(2) .layer { background:var(--soft) }
+[data-composition=architecture-stack] .item:nth-child(3) .layer { background:white }
+[data-composition=architecture-stack] .callout { left:465px; top:63px; width:78px; height:2px; background:var(--muted) }
+[data-composition=architecture-stack] .note-rule { height:2px; background:var(--muted) }
+[data-composition=architecture-stack] aside { padding:0 }
+
+/* The three stations and two links are independent Office objects. */
+[data-composition=data-flow] main { display:grid; grid-template-columns:repeat(3,1fr); gap:36px }
+[data-composition=data-flow] .item { text-align:center; justify-content:flex-start; padding-top:44px; gap:35px }
+[data-composition=data-flow] .station {
+  left:88px; top:44px; height:184px; width:184px; border-radius:50%; background:var(--night)
+}
+[data-composition=data-flow] .link {
+  left:291px; top:118px; width:174px; height:36px; background:var(--accent);
+  clip-path:polygon(0 25%,156px 25%,156px 0,100% 50%,156px 100%,156px 75%,0 75%)
+}
+[data-composition=data-flow] .item:nth-child(2) .station { background:var(--sun) }
+[data-composition=data-flow] .topic { align-self:center; width:144px; height:184px; display:grid; align-content:center; font-size:31px; color:white }
+[data-composition=data-flow] .item:nth-child(2) .topic { color:var(--ink) }
+[data-composition=data-flow] .detail { color:var(--ink); font-size:29px; font-weight:700; line-height:1.32 }
+[data-composition=data-flow] .note-rule { background:var(--night) }
+[data-composition=data-flow] .note { color:white }
+
+/* Anchor a scoped review on the constraint. Keep its examples in reading order. */
+:is([data-composition=limits],[data-composition=proposal],[data-composition=worked-case],[data-composition=process-track]) {
+  background:linear-gradient(90deg,var(--night) 451px,var(--paper) 451px)
+}
+:is([data-composition=limits],[data-composition=proposal],[data-composition=worked-case],[data-composition=process-track]) :is(header,aside) {
+  color:white; left:46px; right:878px
+}
+:is([data-composition=limits],[data-composition=proposal],[data-composition=worked-case],[data-composition=process-track]) header { top:62px; height:347px }
+:is([data-composition=limits],[data-composition=proposal],[data-composition=worked-case],[data-composition=process-track]) h1 { font-size:49px; margin-top:43px; line-height:1.32 }
+:is([data-composition=limits],[data-composition=proposal],[data-composition=worked-case],[data-composition=process-track]) .label { color:var(--sun) }
+:is([data-composition=limits],[data-composition=proposal],[data-composition=worked-case],[data-composition=process-track]) aside {
+  top:428px; height:195px; padding:26px 0 0; align-items:flex-start
+}
+:is([data-composition=limits],[data-composition=proposal],[data-composition=worked-case],[data-composition=process-track]) .note-rule { height:3px; background:var(--sun) }
+:is([data-composition=limits],[data-composition=proposal],[data-composition=worked-case],[data-composition=process-track]) main {
+  left:518px; top:42px; height:578px; display:grid; grid-template-rows:repeat(var(--n),minmax(0,1fr))
+}
+:is([data-composition=limits],[data-composition=proposal],[data-composition=worked-case],[data-composition=process-track]) .item+.item { border-top:2px solid #bbc6cf }
+:is([data-composition=limits],[data-composition=proposal],[data-composition=worked-case],[data-composition=process-track]) footer { left:518px }
+[data-composition=process-track] .item { padding-left:64px; gap:5px }
+[data-composition=process-track] .item+.item { border:0 }
+[data-composition=process-track] .topic { color:var(--accent); font-size:26px }
+[data-composition=process-track] .axis { top:96px; left:15px; width:4px; height:386px; background:var(--night) }
+[data-composition=process-track] .dot {
+  left:0; top:calc(50% - 17px); width:34px; height:34px; border-radius:50%;
+  background:var(--sun); border:5px solid var(--night)
+}
+[data-composition=process-track] .item:last-child .dot { background:var(--night) }
+[data-composition=limits] .topic { font-size:38px; color:var(--accent) }
+[data-composition=limits] .detail { font-size:31px }
+[data-theme=charcoal] [data-composition=limits] { background:linear-gradient(90deg,#e9e8e4 451px,var(--paper) 451px) }
+[data-theme=charcoal] [data-composition=limits] :is(header,aside,.topic) { color:var(--ink) }
+[data-theme=charcoal] [data-composition=limits] .label { color:var(--muted) }
+[data-theme=charcoal] [data-composition=limits] .note-rule { background:#777e86; height:2px }
+[data-composition=proposal] { background:linear-gradient(90deg,var(--sun) 451px,var(--paper) 451px) }
+[data-composition=proposal] :is(header,.label,aside) { color:var(--ink) }
+[data-composition=proposal] .note-rule { background:var(--ink) }
+[data-composition=proposal] .topic { color:var(--accent); font-size:28px }
+[data-composition=proposal] .detail { font-size:35px; line-height:1.35; font-weight:700; color:var(--ink) }
+[data-composition=worked-case] { background:linear-gradient(117deg,var(--night) 0%,var(--ink) 80%); color:white; --muted:#eaf0f8 }
+[data-composition=worked-case] .topic { color:var(--sun); font-size:31px }
+[data-composition=worked-case] .detail { color:white; font-size:39px; font-weight:700 }
+[data-composition=worked-case] :is(header,aside) { left:58px; right:767px }
+[data-composition=worked-case] :is(main,footer) { left:588px }
+[data-composition=worked-case] h1 { font-size:64px; margin-top:30px }
+[data-composition=worked-case] .item+.item { border-color:#748ead }
+
+[data-composition=scope] { background:linear-gradient(var(--sun) 433px,var(--paper) 433px) }
+[data-composition=scope] main { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:245px 139px }
+[data-composition=scope] .item:first-child { padding-right:54px }
+[data-composition=scope] .item:nth-child(2) { border-left:2px solid var(--night); padding-left:54px }
+[data-composition=scope] .item:last-child { grid-column:span 2; display:grid; grid-template-columns:295px 1fr; align-items:center }
+[data-composition=scope] .detail { color:var(--ink); font-size:33px }
+[data-composition=scope] .topic { font-size:35px }
+[data-composition=scope] .note-rule { background:var(--night) }
+[data-composition=scope] .note { color:white }
+[data-theme=charcoal] [data-composition=scope] { background:var(--paper) }
+[data-theme=charcoal] [data-composition=scope] .item:last-child { border-top:2px solid var(--rule) }
+[data-theme=charcoal] [data-composition=scope] .item:nth-child(2) { border-color:var(--rule) }
+[data-theme=charcoal] [data-composition=scope] .detail { color:var(--muted) }
+
+/* Make the original decision request prominent, preserving the other roles. */
+:is([data-composition=closing-request],[data-composition=opening-request]) {
+  --band:var(--night); --lead:var(--sun); --on-band:white
+}
+:is([data-composition=closing-request],[data-composition=opening-request]) main {
+  display:grid; grid-template-columns:repeat(calc(var(--n) - 1),minmax(0,1fr)); column-gap:42px;
+  top:161px; height:407px
+}
+[data-composition=closing-request] main { grid-template-rows:246px 161px }
+[data-composition=opening-request] main { grid-template-rows:161px 246px }
+:is([data-composition=closing-request],[data-composition=opening-request]) .item { gap:10px }
+:is([data-composition=closing-request],[data-composition=opening-request]) .index { color:var(--accent); font-size:22px }
+:is([data-composition=closing-request],[data-composition=opening-request]) .topic { font-size:30px }
+:is([data-composition=closing-request],[data-composition=opening-request]) .detail { font-size:24px }
+.body-auto .item.request {
+  display:grid; grid-template-columns:320px 1fr; justify-items:stretch; align-items:center;
+  grid-column:1/-1; color:var(--on-band); padding:0 32px; background:var(--band)
+}
+.body-auto[data-size="4"] .item.request {
+  grid-template-columns:55px 300px 1fr
+}
+.body-auto .item.request :is(.topic,.index) { color:var(--lead) }
+.body-auto .item.request .detail { font-size:29px; color:var(--on-band); font-weight:700 }
+[data-composition=decision-focus] {
+  --band:var(--sun); --on-band:var(--ink); --lead:var(--ink);
+  background:var(--night); color:white; --muted:#d9e1eb
+}
+[data-composition=decision-focus] main { display:flex; flex-direction:column }
+[data-composition=decision-focus] .item {
+  display:grid; grid-template-columns:285px 1fr; align-items:center; gap:30px; flex:1 1 0; min-height:0; padding:0 34px
+}
+[data-composition=decision-focus] .item .topic { font-size:29px }
+[data-composition=decision-focus] .item .detail { font-size:30px; color:white }
+[data-composition=decision-focus] .item.request { background:none; flex-grow:1.5; grid-template-columns:285px 1fr; padding:0 34px }
+[data-composition=decision-focus] .item.request .fill { background:var(--band) }
+[data-composition=decision-focus] .item.request .detail { font-size:39px; line-height:1.25; color:var(--ink) }
+[data-composition=decision-focus] :is(.label,.item:not(.request) .topic) { color:var(--sun) }
+[data-composition=decision-focus] aside { padding:0 }
+[data-composition=decision-focus] .note-rule { height:2px; background:#758291 }
+[data-composition=decision-focus] .note { font-size:27px }
+[data-theme=charcoal] :is([data-composition=closing-request],[data-composition=opening-request]) {
+  --band:#282c31; --lead:var(--sun); --on-band:white; --muted:#d2d6db; background:var(--night); color:white
+}
+[data-theme=charcoal] :is([data-composition=closing-request],[data-composition=opening-request]) .item:not(.request) .index { color:#a2afbd }
+[data-theme=charcoal] :is([data-composition=closing-request],[data-composition=opening-request]) .request .detail { font-size:32px }
+[data-theme=charcoal] :is([data-composition=closing-request],[data-composition=opening-request]) aside { padding:0; color:var(--muted) }
+[data-theme=charcoal] :is([data-composition=closing-request],[data-composition=opening-request]) .note-rule { background:#64666b; height:1px }
+
+/* A light opening example after a keynote cover, with product names and
+   their use cases in separate columns. */
+[data-theme=stage] :is([data-composition=worked-case],[data-composition=product-family]) {
+  background:var(--paper); color:#102746; --muted:#445263
+}
+[data-theme=stage] :is([data-composition=worked-case],[data-composition=product-family]) :is(header,aside,.topic) { color:var(--ink) }
+[data-theme=stage] :is([data-composition=worked-case],[data-composition=product-family]) :is(.detail,.label) { color:var(--muted) }
+[data-theme=stage] [data-composition=worked-case] header { right:722px }
+[data-theme=stage] [data-composition=worked-case] h1 { font-size:48px; text-wrap:wrap }
+[data-theme=stage] [data-composition=worked-case] .detail { font-size:36px }
+[data-theme=stage] [data-composition=worked-case] .note-rule { background:var(--night) }
+[data-theme=stage] [data-composition=product-family] .item:nth-last-child(-n+2) { border-color:#72869a }
+[data-theme=stage] [data-composition=product-family] .topic { font-size:38px }
+
+/* Single-series charts leave room above the plot for a short title. */
+.bar-comparison.duration h1 { font-size:56px }
+.bar-comparison.duration .note { font-size:27px }
+/* Reserve room above the diagram for two measured lines, including explicit breaks. */
+.slide:where(:not(.concept)) header h1[data-limit="2"]:has([data-pptx-line]+[data-pptx-line]) { font-size:40px; line-height:1.18 }
+[data-composition=rate-table]:has(h1 [data-pptx-line]+[data-pptx-line]) main { top:177px; height:387px }
+
+/* Layout may change the geometry and the colors of individual objects.
+   Keep the reading surface constant across automatic theme changes. */
+[data-canvas=warm] .slide[data-composition]:not(.lead),
+[data-canvas=warm] .slide.lead:is(.photo,[data-composition=hero-stat],[data-composition=type-cover],
+    [data-composition=band],[data-composition=plain],[data-composition=ledger],[data-composition=art-cover],[data-composition=wide]) {
+  background:var(--paper); color:var(--ink); --muted:#445263; --rule:#b3bec9; --spot:var(--ink)
+}
+[data-canvas=warm] .slide.lead:is(.photo,.type-cover,.hero-stat) :is(.label,.caption,.body,footer) { color:var(--muted) }
+[data-canvas=warm] .slide.lead.photo .value { color:var(--ink) }
+[data-canvas=warm] .slide:not(.lead,.split) :is(header,.label,footer,aside) { color:var(--muted) }
+[data-canvas=warm] .slide:not(.lead,.split) h1 { color:var(--ink) }
+[data-canvas=warm] .slide:not(.lead,.split) .note-rule { background:#e7ebef }
+[data-canvas=warm] .slide:not(.lead,.split) .note { color:var(--ink) }
+[data-canvas=warm] .slide.split.editorial-index .field { background:var(--soft) }
+[data-canvas=warm] .slide.split.editorial-index .index { color:var(--ink) }
+[data-canvas=warm] .slide:is(.hero-stat.metrics,.stop-go) .detail { color:var(--muted) }
+[data-canvas=warm] .slide:is(.hero-stat.metrics,.checklist,.ordered-flow) :is(.value,.topic,.action) { color:var(--ink) }
+[data-canvas=warm] .slide.body-auto .item:not(.request) :is(.detail,.index) { color:var(--ink) }
+[data-canvas=warm] .slide.body-auto:not([data-composition=data-flow]) .item:not(.request) .topic { color:var(--ink) }
+[data-canvas=warm] .slide.body-auto:is([data-composition=side-table],[data-composition=limits],
+    [data-composition=process-track],[data-composition=worked-case],[data-composition=proposal]) .note-rule {
+  background:var(--accent)
+}
+
+[data-cover=yellow] .slide.title-page[data-composition] {
+  background:var(--sun); color:#171b21
+}
+[data-cover=yellow] .slide.title-page .label { color:#31363c }
+[data-cover=yellow] .title-page .cover-accent { background:currentColor }
+.slide header h1:only-child { margin-top:20px }
+
+/* One handoff across the slide or two independent, vertically aligned routes. */
+[data-composition=two-stage] main {
+  display:grid; grid-template-columns:1fr 1fr; gap:150px; align-items:stretch;
+}
+[data-composition=two-stage] .item { text-align:center; gap:19px }
+[data-composition=two-stage] .topic { font-size:48px; line-height:1.23 }
+[data-composition=two-stage] .detail { font-size:32px }
+:is([data-composition=two-stage],[data-composition=paired-routes]) .next {
+  background:var(--accent); width:120px; height:44px; left:516px; top:170px;
+  clip-path:polygon(0 25%,calc(100% - 22px) 25%,calc(100% - 22px) 0,100% 50%,calc(100% - 22px) 100%,calc(100% - 22px) 75%,0 75%)
+}
+[data-composition=paired-routes] main { display:grid; grid-template-rows:1fr 1fr }
+[data-composition=paired-routes] .item {
+  display:grid; grid-template-columns:360px 292px 1fr; column-gap:28px; align-items:center
+}
+[data-composition=paired-routes] .next { width:76px; left:696px; top:74px }
+[data-composition=paired-routes] .via { font-size:30px; color:var(--muted) }
+[data-composition=paired-routes] .detail { margin-left:100px; font-size:32px; font-weight:700 }
+[data-composition=paired-routes] .topic { font-size:34px }
+[data-composition=paired-routes] .rule { width:100%; height:2px }
+:is([data-composition=two-stage],[data-composition=paired-routes]) h1 { font-size:52px; line-height:1.18 }
+:is([data-composition=two-stage],[data-composition=paired-routes]) .note { font-size:30px; line-height:1.22 }
+[data-canvas=warm] .slide.body-auto:is([data-composition=two-stage],[data-composition=paired-routes]) .note-rule {
+  background:var(--sun); width:7px
+}
+
+/* Give long readiness checks room to wrap before the export lines are locked. */
+[data-auto-fit=true].actions.readiness-checklist .detail { font-size:28px; text-wrap:pretty }
+[data-auto-fit=true].actions.readiness-checklist:has(.detail [data-pptx-line]+[data-pptx-line]) .detail { min-height:2lh }
+
+/* Two named feeds converge on a check. Both right-hand actions follow
+   that check, and the qualification travels with the second action. */
+[data-composition=conditional-handoff] main {
+  display:grid; grid-template-columns:336px 268px 336px; gap:106px; text-align:center;
+}
+[data-composition=conditional-handoff] .item {
+  display:grid; grid-template-columns:1fr; grid-template-rows:80px 140px 140px;
+  gap:0; align-items:center; align-content:start
+}
+[data-composition=conditional-handoff] .actor { display:flex; gap:16px; align-items:baseline; justify-content:center }
+[data-composition=conditional-handoff] .owner { font-size:36px; font-weight:700 }
+[data-composition=conditional-handoff] .task { font-size:31px; font-weight:700 }
+[data-composition=conditional-handoff] .actor .task { color:var(--accent); font-size:27px }
+[data-composition=conditional-handoff] :is(.input,.result) { font-size:28px; text-wrap:balance }
+[data-composition=conditional-handoff] .judge { left:0; width:100%; top:135px; height:170px; background:var(--night) }
+[data-composition=conditional-handoff] .judge ~ .task { align-self:end; color:white; padding-bottom:8px }
+[data-composition=conditional-handoff] .judge ~ .result { align-self:start; color:white; padding-top:8px }
+[data-composition=conditional-handoff] main > [data-deck-native=shape] { background:var(--accent) }
+[data-composition=conditional-handoff] :is(.in-top,.in-bottom,.out-stem) { width:40px; height:4px; left:322px }
+[data-composition=conditional-handoff] .in-top { top:148px }
+[data-composition=conditional-handoff] .in-bottom { top:288px }
+[data-composition=conditional-handoff] .out-stem { left:710px; top:218px }
+[data-composition=conditional-handoff] :is(.in-join,.out-join) { left:360px; width:4px; height:144px; top:148px }
+[data-composition=conditional-handoff] .out-join { left:748px }
+[data-composition=conditional-handoff] [data-pptx-shape=rightArrow] {
+  left:362px; top:206px; width:70px; height:28px;
+  clip-path:polygon(0 25%,56px 25%,56px 0,100% 50%,56px 100%,56px 75%,0 75%)
+}
+[data-composition=conditional-handoff] .out-top { left:750px; top:136px }
+[data-composition=conditional-handoff] .out-bottom { left:750px; top:276px }
+[data-composition=conditional-handoff] .item:nth-last-child(3) > :is(.input,.result) { margin-right:25px }
+
+/* The scope applies to both checks. Do not draw two competing choices. */
+[data-composition=scope-checks] main { display:grid; grid-template-columns:1fr 1fr; column-gap:68px; grid-template-rows:132px 1fr }
+[data-composition=scope-checks] .item:first-child {
+  grid-column:1/-1; flex-direction:row; align-items:center; justify-content:flex-start; gap:54px; padding:0 28px
+}
+[data-composition=scope-checks] .fill { background:var(--soft) }
+[data-composition=scope-checks] .item:first-child .detail { font-size:33px; font-weight:700 }
+[data-composition=scope-checks] .item:not(:first-child) { gap:22px }
+[data-composition=scope-checks] .topic { font-size:34px }
+
+/* Selective role colors on warm diagrams. Keep results, legends and the
+   surrounding deck in the original theme. One role can occur in either row. */
+.slide [data-diagram-role=via] { color:#34465d }
+.slide [data-diagram-role=entry] { background:#2563d4 }
+[data-canvas=warm] .slide.body-auto .item .detail[data-diagram-role=destination] { color:#164baf }
+.slide [data-diagram-role=owner].owner,
+.slide .item [data-diagram-role=owner].task { color:#075bb6 }
+.slide .item [data-diagram-role=judge] { color:#5927a6 }
+.slide .item [data-diagram-role=judgment] { background:#6636b4 }
+.slide .tree [data-diagram-role=condition-a] { color:#1654b6 }
+.slide .tree [data-diagram-role=condition-b] { color:#662eb1 }
+.slide .tree [data-diagram-role=path-a] { background:#2563d4 }
+.slide .tree [data-diagram-role=path-b] { background:#7540b8 }
+.slide .tree [data-diagram-role=junction] { background:#526278 }
+.slide .tree [data-diagram-role=management] { color:#5929a2 }
+.slide .tree [data-diagram-role=storage] { color:#006045 }
+.slide .tree .child [data-diagram-role=management-field] { background:#eee8fc }
+.slide .tree .child [data-diagram-role=storage-field] { background:#dff3ea }
+
+/* The monthly grid needs equal columns in the browser and in PowerPoint.
+   Keep 18 pt for double-digit month names and for two-line descriptions.
+   Office can add space at script boundaries which HTML auto-sizing misses. */
+[data-composition=month-plan] main { display:grid; align-content:center }
+[data-composition=month-plan] table { height:362px }
+[data-composition=month-plan] :is(th,td) {
+  font-size:24px !important;
+  line-height:1.14;
+  padding:2px 7px;
+  color:var(--ink);
+  background:white;
+}
+[data-composition=month-plan] th { height:58px; background:#e8edf1 }
+[data-composition=month-plan] .period { text-align:center; padding:2px }
+[data-composition=month-plan] .slot { text-align:center; padding:0; white-space:nowrap }
+[data-composition=month-plan] .occupied { background:#345574 }
+[data-composition=month-plan] .parallel { background:#fff7cd }
+[data-composition=month-plan] :is(th,.occupied).parallel { background:var(--sun) }
+[data-composition=month-plan] tbody tr { height:60px }
+
+/* Light Visualize palette, composited on #fafaf9. Only automatic body pages
+   opt in. Restrict this stylesheet to paint so line breaks, scaling and
+   native PowerPoint object bounds remain independent of the palette. */
+[data-canvas=warm] .slide[data-palette=visualize][data-composition] {
+  --ink:#0f172a; --muted:#455368; --rule:#cfd3d9;
+  --accent:#2563eb; --soft:#edf1f8; --mist:#edf1f8;
+  --blue-text:#235bd8; --blue-note:#1c439a; --blue-field:#e9eef7;
+  --violet-text:#6938c8; --violet-field:#f2eef8;
+  --green-text:#077f5e; --green-note:#096350; --green-field:#ebf4f0;
+  --amber-text:#9e5b10; --amber-field:#f7efe5; --secondary:#5f6e85;
+  --band:var(--blue-field); --on-band:var(--ink); --lead:var(--blue-text);
+  color:var(--ink)
+}
+[data-canvas=warm] .slide[data-palette=visualize][data-composition] :is(header,h1,.plot-name) { color:var(--ink) }
+[data-canvas=warm] .slide[data-palette=visualize][data-composition] .label { color:var(--accent) }
+[data-canvas=warm] .slide[data-palette=visualize][data-composition] footer { color:var(--secondary) }
+[data-canvas=warm] .slide[data-palette=visualize][data-composition] .note-rule { background-color:var(--soft) }
+[data-canvas=warm] .slide[data-palette=visualize][data-composition] .note { color:var(--blue-note) }
+[data-canvas=warm] .slide[data-palette=visualize]:is(.split,.decision-split) .note-rule { background-color:var(--rule) }
+[data-canvas=warm] .slide[data-palette=visualize].decision-split .note { color:var(--muted) }
+[data-canvas=warm] .slide[data-palette=visualize]:is([data-composition=two-stage],[data-composition=paired-routes],
+  [data-composition=side-table],[data-composition=limits],[data-composition=proposal],
+  [data-composition=process-track],[data-composition=worked-case]) .note-rule { background-color:var(--accent) }
+
+/* Text and chart keys. Green marks a measured improvement, not merely a
+   negative number. Unmeasured figures retain their own neutral text. */
+[data-canvas=warm] .slide[data-palette=visualize]:is(.metrics,.body-auto) .value,
+.slide[data-palette=visualize] :is(.budget-amount,.budget-request .budget-detail,.index,.steps .action) { color:var(--blue-text) }
+.slide[data-palette=visualize] .budget-rule { background-color:var(--accent) }
+.slide[data-palette=visualize] .axis-label { color:var(--muted) }
+[data-canvas=warm] .slide[data-palette=visualize].split .label { color:var(--blue-text) }
+[data-canvas=warm] .slide[data-palette=visualize]:is(.metrics,.body-auto) .value[data-color-role=attention] { color:#a65f0f }
+[data-canvas=warm] .slide[data-palette=visualize]:is(.metrics,.body-auto) .value[data-color-role=unknown] { color:var(--secondary) }
+[data-canvas=warm] .slide[data-palette=visualize]:is(.metrics,.body-auto) .value[data-color-role=improved],
+.slide[data-palette=visualize] .plot-change.improved,
+[data-canvas=warm] .slide[data-palette=visualize] table td[data-color-role=improved] { color:var(--green-text) }
+[data-canvas=warm] .slide[data-palette=visualize].bar-comparison:has(.improved):not(:has(.plot-change:not(.improved))) .note-rule { background-color:var(--green-field) }
+[data-canvas=warm] .slide[data-palette=visualize].bar-comparison:has(.improved):not(:has(.plot-change:not(.improved))) .note { color:var(--green-note) }
+
+/* Tints are deliberately subtler for full-width decision fields. */
+[data-canvas=warm] .slide[data-palette=visualize].split .field,
+.slide[data-palette=visualize].decision-split .item:first-child .fill { background-color:var(--blue-field) }
+.slide[data-palette=visualize].decision-split .item:first-child .topic { color:var(--blue-text) }
+.slide[data-palette=visualize].decision-split .item:nth-child(2) .fill { background-color:var(--violet-field) }
+.slide[data-palette=visualize].decision-split .item:nth-child(2) .topic { color:var(--violet-text) }
+.slide[data-palette=visualize].decision-split .item:nth-child(-n+2) .detail { color:var(--muted) }
+.slide[data-palette=visualize].decision-split .item .fill[data-color-role=hold],
+.slide[data-palette=visualize].stop-go .item:last-child .fill { background-color:var(--amber-field) }
+.slide[data-palette=visualize].decision-split .item .topic[data-color-role=hold],
+.slide[data-palette=visualize].stop-go .item:last-child .topic { color:var(--amber-text) }
+.slide[data-palette=visualize].readiness-checklist .fill { background-color:var(--soft) }
+.slide[data-palette=visualize].split .topic { color:var(--blue-text) }
+
+/* An automatically chosen dark theme may also supply dark cells. Reset
+   both foreground and background on a light page, before the focus rules. */
+.slide[data-palette=visualize]:is(.number-table,.monthly-schedule,.option-matrix,[data-composition=rate-table]) td {
+  background-color:white
+}
+[data-canvas=warm] .slide[data-palette=visualize][data-composition=rate-table] table[data-compare] td[data-rate]+td[data-rate]+td {
+  color:var(--blue-note)
+}
+[data-canvas=warm] .slide[data-palette=visualize][data-composition=rate-table] table[data-compare] td[data-rate]+td[data-rate]+td[data-color-role=improved] {
+  color:var(--green-text)
+}
+.slide[data-palette=visualize] .portion { background-color:#2e69ec }
+.slide[data-palette=visualize] .portion.exception { background-color:#a67af1 }
+.slide[data-palette=visualize]:is(.topology-map,.architecture.evidence-pair,.architecture.decision-tree) .node:has(.fill) .fill {
+  background-color:var(--soft)
+}
+.slide[data-palette=visualize]:is(.topology-map,.architecture.evidence-pair,.architecture.decision-tree) .node:has(.fill) .detail { color:var(--ink) }
+.slide[data-palette=visualize].architecture:is(.topology-map,.evidence-pair,.decision-tree) .node:has(.fill) .topic { color:var(--blue-text) }
+
+/* Match category headers to their chart series. Avoid giving ordinary
+   measurements a positive, negative or warning status. */
+[data-canvas=warm] .slide[data-palette=visualize] table th { background-color:var(--soft); color:var(--blue-note) }
+[data-canvas=warm] .slide[data-palette=visualize] table td { color:var(--ink) }
+[data-canvas=warm] .slide[data-palette=visualize] table :is(td,th) { border-color:#dce3ed }
+[data-canvas=warm] .slide[data-palette=visualize] :is(table[data-compare] th:nth-child(2),th[data-color-role=previous]) {
+  background-color:var(--violet-field); color:var(--violet-text)
+}
+[data-canvas=warm] .slide[data-palette=visualize] :is(table[data-compare] th:nth-child(3),th[data-color-role=proposed]) {
+  background-color:var(--blue-field); color:var(--blue-text)
+}
+[data-canvas=warm] .slide[data-palette=visualize] table[data-compare] td:nth-child(2)[data-rate] { background-color:var(--violet-field) }
+[data-canvas=warm] .slide[data-palette=visualize] table[data-compare] td:nth-child(3)[data-rate],
+[data-canvas=warm] .slide[data-palette=visualize].number-table td:last-child:not([data-color-role=improved]) { background-color:var(--soft); color:var(--blue-note) }
+.slide[data-palette=visualize].decision-table td:last-child { background-color:#f3f6fb }
+.slide[data-palette=visualize].auto-table tr[data-evidence] td,
+.slide[data-palette=visualize].price-terms tbody tr:first-child td { background-color:#f3f6fb }
+[data-canvas=warm] .slide[data-palette=visualize].price-terms table th:nth-child(2) {
+  background-color:var(--violet-field); color:var(--violet-text)
+}
+[data-canvas=warm] .slide[data-palette=visualize].price-terms table th:nth-child(3) {
+  background-color:var(--blue-field); color:var(--blue-text)
+}
+.slide[data-palette=visualize].monthly-schedule td.active { background-color:var(--blue-field) }
+.slide[data-palette=visualize] td.occupied { background-color:#2e69ec }
+.slide[data-palette=visualize] td.parallel { background-color:var(--violet-field) }
+[data-canvas=warm] .slide[data-palette=visualize] table :is(th,.occupied).parallel { background-color:var(--violet-text); color:white }
+
+/* Preserve the identity of named equipment, owners, and branches. */
+[data-canvas=warm] .slide[data-palette=visualize].body-auto .item:not(.request) .detail { color:var(--muted) }
+[data-canvas=warm] .slide[data-palette=visualize].body-auto:is([data-composition=process],[data-composition=review-rows],[data-composition=scope-checks]) .item:not(.request) .topic { color:var(--blue-text) }
+[data-canvas=warm] .slide[data-palette=visualize].body-auto .item .detail[data-diagram-role=destination],
+.slide[data-palette=visualize] .item [data-diagram-role=owner],
+.slide[data-palette=visualize] .tree :is([data-diagram-role=condition-a],[data-color-role=proposed]) { color:var(--blue-text) }
+.slide[data-palette=visualize] [data-diagram-role=via] { color:var(--muted) }
+.slide[data-palette=visualize] :is([data-diagram-role=entry],[data-diagram-role=path-a]) { background-color:var(--accent) }
+.slide[data-palette=visualize] .tree :is([data-diagram-role=condition-b],[data-diagram-role=management],[data-color-role=previous]),
+.slide[data-palette=visualize] .item [data-diagram-role=judge] { color:var(--violet-text) }
+.slide[data-palette=visualize] .tree [data-diagram-role=path-b] { background-color:#7c3aed }
+.slide[data-palette=visualize] .tree [data-diagram-role=junction] { background-color:var(--secondary) }
+.slide[data-palette=visualize] .tree [data-diagram-role=storage] { color:var(--green-note) }
+.slide[data-palette=visualize] .tree .child [data-diagram-role=management-field],
+.slide[data-palette=visualize] .item [data-diagram-role=judgment] { background-color:var(--violet-field) }
+.slide[data-palette=visualize] .judge[data-diagram-role=judgment] ~ :is(.task,.result) { color:var(--ink) }
+.slide[data-palette=visualize] .tree .child [data-diagram-role=storage-field] { background-color:var(--green-field) }
+.slide[data-palette=visualize].branch-path .root .topic { color:var(--ink) }
+.slide[data-palette=visualize].branch-path .tree :is(.stem,.fork,.arm-a,.arm-b):not([data-diagram-role]) { background-color:var(--secondary) }
+.slide[data-palette=visualize].scope-map .child .fill:not([data-diagram-role]) { background-color:var(--soft) }
+
+.preview {display:none}
+@media screen and (max-width:1279px) {
+  body {width:max-content;min-width:100%}
+  .slide {margin-left:0}
+  .preview {display:block;position:sticky;top:0;left:0;width:100vw;z-index:10;font-size:16px;background:#171c23;color:white}
+  .preview summary {cursor:pointer;padding:12px 16px}
+  .preview:not([open]) .fit, .preview[open] .full {display:none}
+  .preview:not([open]) + .slide {zoom:calc(100vw / 1280px);position:sticky;left:0}
+}
+</style></head><body><details class="preview"><summary>1 / 6　<span class="full">원본 크기</span><span class="fit">화면 맞춤</span></summary></details><section class="slide title-page" style="--n:1" data-size="1" data-pptx-slide="" data-layout="type-cover" data-composition="type-cover" aria-label="추천 모델의 강화학습 가속"><main><div><div class="cover-accent" data-deck-id="s1-accent" data-deck-native="shape" data-deck-editability="required" data-pptx-shape="rect" style=""></div><p class="label" data-deck-id="s1-label" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" style="" data-pptx-text-mode="lines"><span data-pptx-line="">Snap · Google Cloud</span></p><h1 class="" data-deck-id="s1-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="4" style="font-size: 100px;" data-pptx-text-mode="lines"><span data-pptx-line="">추천 모델의 강화학습 가속</span></h1></div></main></section>
+<details class="preview"><summary>2 / 6　<span class="full">원본 크기</span><span class="fit">화면 맞춤</span></summary></details><section class="slide lead hero-stat" style="--n:1" data-size="1" data-pptx-slide="" data-layout="hero-stat" data-composition="hero-stat" aria-label="같은 GPU에서 단축한 시간"><div class="field" data-deck-id="s2-field" data-deck-native="shape" data-deck-editability="required" data-pptx-shape="rect" style=""></div><header><p class="label" data-deck-id="s2-label" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" style="" data-pptx-text-mode="lines"><span data-pptx-line="">GKE 벤치마크</span></p></header><main><div class="copy"><h1 class="" data-deck-id="s2-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="3" style="" data-pptx-text-mode="lines"><span data-pptx-line="">같은 GPU에서 단축한 시간</span></h1><p class="body" data-deck-id="s2-body" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="4" style="" data-pptx-text-mode="lines"><span data-pptx-line="">H100 8개를 장착한 단일 노드</span><span data-pptx-line="">스텝당 53.4초에서 19.9초로 단축</span></p></div><div class="focus"><p class="value" data-deck-id="s2-value" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" style="" data-pptx-text-mode="lines"><span data-pptx-line="">2.68배</span></p><p class="caption" data-deck-id="s2-caption" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" style="" data-pptx-text-mode="lines"><span data-pptx-line="">학습 스텝 처리 속도</span></p></div></main><footer><p class="source-note" data-deck-id="s2-source" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" style="" data-pptx-text-mode="lines"><span data-pptx-line="">Google Cloud · Snap · 2026년 12월 15일</span></p><p class="page-num" data-deck-id="s2-page" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" style="margin-left:auto" data-pptx-text-mode="lines"><span data-pptx-line="">02 / 06</span></p></footer></section>
+<details class="preview"><summary>3 / 6　<span class="full">원본 크기</span><span class="fit">화면 맞춤</span></summary></details><section class="slide body-auto" style="--n:3" data-size="3" data-palette="visualize" data-pptx-slide="" data-layout="ordered-flow" data-composition="process" aria-label="시청 이력에서 후보까지" data-auto-fit="true"><header><p class="label" data-deck-id="s3-label" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" style="" data-pptx-text-mode="lines"><span data-pptx-line="">동영상 추천</span></p><h1 class="" data-deck-id="s3-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" style="font-size: 52px;" data-pptx-text-mode="lines"><span data-pptx-line="">시청 이력에서 후보까지</span></h1></header><main><div class="axis" data-deck-id="s3-axis" data-deck-native="shape" data-deck-editability="required" data-pptx-shape="line" style=""></div><div class="item"><div class="dot" data-deck-id="s3-item-1-dot" data-deck-native="shape" data-deck-editability="required" data-pptx-shape="ellipse" style=""></div><p class="topic" data-deck-id="s3-item-1-topic" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" style="" data-pptx-text-mode="lines"><span data-pptx-line="">입력</span></p><p class="action" data-deck-id="s3-item-1-value" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" style="" data-pptx-text-mode="lines"><span data-pptx-line="">시청 이력</span></p><p class="detail" data-deck-id="s3-item-1-detail" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="3" style="font-size: 28px;" data-pptx-text-mode="lines"><span data-pptx-line="">약 800토큰</span></p></div><div class="item"><div class="dot" data-deck-id="s3-item-2-dot" data-deck-native="shape" data-deck-editability="required" data-pptx-shape="ellipse" style=""></div><p class="topic" data-deck-id="s3-item-2-topic" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" style="" data-pptx-text-mode="lines"><span data-pptx-line="">생성</span></p><p class="action" data-deck-id="s3-item-2-value" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" style="" data-pptx-text-mode="lines"><span data-pptx-line="">후보 32개</span></p><p class="detail" data-deck-id="s3-item-2-detail" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="3" style="font-size: 28px;" data-pptx-text-mode="lines"><span data-pptx-line="">후보마다 3토큰 코드</span></p></div><div class="item"><div class="dot" data-deck-id="s3-item-3-dot" data-deck-native="shape" data-deck-editability="required" data-pptx-shape="ellipse" style=""></div><p class="topic" data-deck-id="s3-item-3-topic" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" style="" data-pptx-text-mode="lines"><span data-pptx-line="">학습</span></p><p class="action" data-deck-id="s3-item-3-value" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" style="" data-pptx-text-mode="lines"><span data-pptx-line="">후보별 보상 비교</span></p><p class="detail" data-deck-id="s3-item-3-detail" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="3" style="font-size: 28px;" data-pptx-text-mode="lines"><span data-pptx-line="">다음 스텝에 쓸 모델 갱신</span></p></div></main><aside><div class="note-rule" data-deck-id="s3-note-rule" data-deck-native="shape" data-deck-editability="required" data-pptx-shape="rect" style=""></div><p class="note" data-deck-id="s3-note" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" style="font-size: 28px;" data-pptx-text-mode="lines"><span data-pptx-line="">긴 입력은 같고 후보마다 마지막 코드만 달라지는 구조</span></p></aside><footer><p class="source-note" data-deck-id="s3-source" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" style="" data-pptx-text-mode="lines"><span data-pptx-line="">Google Cloud · Snap · 2026년 12월 15일</span></p><p class="page-num" data-deck-id="s3-page" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" style="margin-left:auto" data-pptx-text-mode="lines"><span data-pptx-line="">03 / 06</span></p></footer></section>
+<details class="preview"><summary>4 / 6　<span class="full">원본 크기</span><span class="fit">화면 맞춤</span></summary></details><section class="slide actions evidence-pair" style="--n:2" data-size="2" data-palette="visualize" data-pptx-slide="" data-layout="evidence-pair" data-composition="evidence-pair" aria-label="중복 계산과 GPU 대기" data-auto-fit="true"><header><p class="label" data-deck-id="s4-label" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" style="" data-pptx-text-mode="lines"><span data-pptx-line="">병목 분석</span></p><h1 class="" data-deck-id="s4-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" style="font-size: 62px;" data-pptx-text-mode="lines"><span data-pptx-line="">중복 계산과 GPU 대기</span></h1></header><main><div class="division" data-deck-id="s4-division" data-deck-native="shape" data-deck-editability="required" data-pptx-shape="rect" style=""></div><div class="item"><p class="topic" data-deck-id="s4-item-1-topic" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" style="" data-pptx-text-mode="lines"><span data-pptx-line="">학습의 중복 계산</span></p><p class="detail" data-deck-id="s4-item-1-detail" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="5" style="" data-pptx-text-mode="lines"><span data-pptx-line="">공통 입력을 한 번만 계산해 후보</span><span data-pptx-line="">32개에 재사용</span></p></div><div class="item"><p class="topic" data-deck-id="s4-item-2-topic" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" style="" data-pptx-text-mode="lines"><span data-pptx-line="">생성의 CPU 병목</span></p><p class="detail" data-deck-id="s4-item-2-detail" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="5" style="" data-pptx-text-mode="lines"><span data-pptx-line="">Ray 헤드 파드에 몰린 작업을 GPU 워커</span><span data-pptx-line="">노드로 이동</span></p></div></main><aside><div class="note-rule" data-deck-id="s4-note-rule" data-deck-native="shape" data-deck-editability="required" data-pptx-shape="rect" style=""></div><p class="note" data-deck-id="s4-note" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" style="font-size: 28px;" data-pptx-text-mode="lines"><span data-pptx-line="">학습 시 마이크로배치 크기도 32에서 256으로 확대</span></p></aside><footer><p class="source-note" data-deck-id="s4-source" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" style="" data-pptx-text-mode="lines"><span data-pptx-line="">Google Cloud · Snap · 2026년 12월 15일</span></p><p class="page-num" data-deck-id="s4-page" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" style="margin-left:auto" data-pptx-text-mode="lines"><span data-pptx-line="">04 / 06</span></p></footer></section>
+<details class="preview"><summary>5 / 6　<span class="full">원본 크기</span><span class="fit">화면 맞춤</span></summary></details><section class="slide table number-table" style="--n:4" data-size="4" data-palette="visualize" data-pptx-slide="" data-layout="number-table" data-composition="number-table" aria-label="구간별 소요 시간" data-auto-fit="true"><header><p class="label" data-deck-id="s5-label" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" style="" data-pptx-text-mode="lines"><span data-pptx-line="">동일 배치 조건</span></p><h1 class="" data-deck-id="s5-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" style="font-size: 52px;" data-pptx-text-mode="lines"><span data-pptx-line="">구간별 소요 시간</span></h1></header><main><table data-deck-id="s5-table" data-deck-native="table" data-deck-editability="required" class="" data-pptx-table-mode="native" data-pptx-preview-native="true">
+    <colgroup><col style="width:37.760353935791926%"><col style="width:31.119823032104037%"><col style="width:31.119823032104037%"></colgroup>
+    <thead><tr><th class="" style="font-size: 25px;">측정 구간</th><th class="numeric" style="font-size: 25px;">기존</th><th class="numeric" style="font-size: 25px;">개선 후</th></tr></thead><tbody><tr><td class="" style="font-size: 27px;">후보 생성</td><td class="numeric">20.4초</td><td class="numeric">11.1초</td></tr><tr><td class="" style="font-size: 27px;">점수 계산과 모델 갱신</td><td class="numeric">29.5초</td><td class="numeric">5.8초</td></tr><tr><td class="" style="font-size: 27px;">전체 스텝</td><td class="numeric">53.4초</td><td class="numeric">19.9초</td></tr></tbody></table></main><aside><div class="note-rule" data-deck-id="s5-note-rule" data-deck-native="shape" data-deck-editability="required" data-pptx-shape="rect" style=""></div><p class="note" data-deck-id="s5-note" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" style="font-size: 28px;" data-pptx-text-mode="lines"><span data-pptx-line="">개선 후에도 전체 스텝 시간의 56%를 차지하는 후보 생성</span></p></aside><footer><p class="source-note" data-deck-id="s5-source" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" style="" data-pptx-text-mode="lines"><span data-pptx-line="">Google Cloud · Snap · 2026년 12월 15일</span></p><p class="page-num" data-deck-id="s5-page" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" style="margin-left:auto" data-pptx-text-mode="lines"><span data-pptx-line="">05 / 06</span></p></footer></section>
+<details class="preview"><summary>6 / 6　<span class="full">원본 크기</span><span class="fit">화면 맞춤</span></summary></details><section class="slide lead hero-stat" style="--n:1" data-size="1" data-pptx-slide="" data-layout="hero-stat" data-composition="detail-lead" aria-label="GPU 사용량 전망"><div class="field" data-deck-id="s6-field" data-deck-native="shape" data-deck-editability="required" data-pptx-shape="rect" style=""></div><header><p class="label" data-deck-id="s6-label" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" style="" data-pptx-text-mode="lines"><span data-pptx-line="">500스텝 기준 추정</span></p></header><main><div class="copy"><h1 class="" data-deck-id="s6-title" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="3" style="" data-pptx-text-mode="lines"><span data-pptx-line="">GPU 사용량 전망</span></h1><p class="body" data-deck-id="s6-body" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="4" style="" data-pptx-text-mode="lines"><span data-pptx-line="">같은 장비에서 스텝 속도가 유지될 경우</span><span data-pptx-line="">예상 실행 시간은 7.4시간에서 2.8시간으로 단축</span></p></div><div class="focus"><p class="value" data-deck-id="s6-value" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" style="" data-pptx-text-mode="lines"><span data-pptx-line="">약 63%</span></p><p class="caption" data-deck-id="s6-caption" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="2" style="" data-pptx-text-mode="lines"><span data-pptx-line="">예상 GPU 사용량 감소율</span></p></div></main><footer><p class="source-note" data-deck-id="s6-source" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" style="" data-pptx-text-mode="lines"><span data-pptx-line="">Google Cloud · Snap · 2026년 12월 15일</span></p><p class="page-num" data-deck-id="s6-page" data-deck-native="text" data-deck-editability="required" data-pptx-margin-pt="0" data-limit="1" style="margin-left:auto" data-pptx-text-mode="lines"><span data-pptx-line="">06 / 06</span></p></footer></section></body></html>

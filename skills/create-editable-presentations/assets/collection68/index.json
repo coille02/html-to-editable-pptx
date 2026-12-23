@@ -1,0 +1,795 @@
+{
+  "version": "6.8",
+  "pptxIncluded": false,
+  "pdf": "Collection-v6.8.pdf",
+  "decks": [
+    {
+      "key": "launch",
+      "genre": "신제품 출시",
+      "audience": "카페 점주",
+      "topics": [
+        "간편 결제",
+        "주문",
+        "영수증",
+        "포장"
+      ],
+      "title": "카페 결제와 픽업",
+      "pages": 4,
+      "options": {
+        "style": "illustrated",
+        "edition": "studio",
+        "theme": "stage",
+        "art": "illustrated"
+      },
+      "firstPage": 1,
+      "brief": "../collection67/launch/brief.json",
+      "source": "../collection67/launch/source.txt",
+      "notes": "../collection67/launch/notes.json",
+      "deck": "launch/deck.pptx",
+      "slides": [
+        {
+          "page": 1,
+          "title": "카페 결제와 픽업",
+          "role": "제품 소개",
+          "kind": "cover",
+          "layout": "art-cover",
+          "composition": "topic-cover",
+          "image": "fin-cafe-payment",
+          "treatment": "product"
+        },
+        {
+          "page": 2,
+          "title": "입구에서 픽업대까지",
+          "role": "고객 동선",
+          "kind": "steps",
+          "layout": "ordered-flow",
+          "composition": "process",
+          "treatment": "sequence"
+        },
+        {
+          "page": 3,
+          "title": "음료를 찾는 기준",
+          "role": "제품 동작",
+          "kind": "metrics",
+          "layout": "evidence-pair",
+          "composition": "evidence-pair",
+          "treatment": "counterparts"
+        },
+        {
+          "page": 4,
+          "title": "주문별 이용 방법",
+          "role": "출시 범위",
+          "kind": "table",
+          "layout": "comparison-table",
+          "composition": "comparison-table",
+          "treatment": "lookup"
+        }
+      ],
+      "baseline": "../collection67/launch/deck.pptx"
+    },
+    {
+      "key": "results",
+      "genre": "운영 실적",
+      "audience": "서비스 책임자",
+      "topics": [
+        "배송",
+        "문의",
+        "재접수",
+        "운영 지표"
+      ],
+      "title": "배송 문의 답변 실적",
+      "pages": 4,
+      "options": {
+        "style": "data-focus",
+        "edition": "studio",
+        "theme": "charcoal",
+        "art": "off"
+      },
+      "firstPage": 5,
+      "brief": "../collection67/results/brief.json",
+      "source": "../collection67/results/source.txt",
+      "notes": "../collection67/results/notes.json",
+      "deck": "results/deck.pptx",
+      "slides": [
+        {
+          "page": 1,
+          "title": "배송 문의 답변 실적",
+          "role": "결과",
+          "kind": "lead",
+          "layout": "type-cover",
+          "composition": "type-cover",
+          "treatment": "result"
+        },
+        {
+          "page": 2,
+          "title": "유형별 문의 건수",
+          "role": "구성비",
+          "kind": "table",
+          "layout": "bar-comparison",
+          "composition": "bar-comparison",
+          "treatment": "bars"
+        },
+        {
+          "page": 3,
+          "title": "배송 조회 안내 문구 제안",
+          "role": "개선안",
+          "kind": "actions",
+          "layout": "decision-split",
+          "composition": "decision-split",
+          "treatment": "timeline-pair"
+        },
+        {
+          "page": 4,
+          "title": "후속 관찰 지표",
+          "role": "검증",
+          "kind": "metrics",
+          "layout": "evidence-pair",
+          "composition": "evidence-pair",
+          "treatment": "scorecard"
+        }
+      ],
+      "baseline": "../collection67/results/deck.pptx"
+    },
+    {
+      "key": "culture",
+      "genre": "채용과 조직문화",
+      "audience": "디자인팀 지원자",
+      "topics": [
+        "채용",
+        "협업",
+        "디자인",
+        "온보딩"
+      ],
+      "title": "길을 함께 만드는 팀",
+      "pages": 4,
+      "options": {
+        "style": "minimal-white",
+        "edition": "studio",
+        "art": "local"
+      },
+      "firstPage": 9,
+      "brief": "../collection67/culture/brief.json",
+      "source": "../collection67/culture/source.txt",
+      "notes": "../collection67/culture/notes.json",
+      "deck": "culture/deck.pptx",
+      "slides": [
+        {
+          "page": 1,
+          "title": "길을 함께 만드는 팀",
+          "role": "초대",
+          "kind": "cover",
+          "layout": "art-cover",
+          "composition": "topic-cover",
+          "treatment": "portrait",
+          "image": "custom"
+        },
+        {
+          "page": 2,
+          "title": "초안에 남기는 두 질문",
+          "role": "문화",
+          "kind": "metrics",
+          "layout": "evidence-pair",
+          "composition": "evidence-pair",
+          "treatment": "conversation"
+        },
+        {
+          "page": 3,
+          "title": "도서관 반납함 찾기",
+          "role": "입사 과제",
+          "kind": "steps",
+          "layout": "ordered-flow",
+          "composition": "process",
+          "treatment": "fieldwork"
+        },
+        {
+          "page": 4,
+          "title": "면접 준비 자료",
+          "role": "준비",
+          "kind": "actions",
+          "layout": "readiness-checklist",
+          "composition": "readiness-checklist",
+          "treatment": "index"
+        }
+      ],
+      "baseline": "../collection67/culture/deck.pptx"
+    },
+    {
+      "key": "conference",
+      "genre": "기술 콘퍼런스",
+      "audience": "검색 시스템 개발자",
+      "topics": [
+        "검색",
+        "캐시",
+        "병목",
+        "요청 병합"
+      ],
+      "title": "같은 검색을 몇 번 할까?",
+      "pages": 4,
+      "options": {
+        "style": "conference",
+        "edition": "studio",
+        "theme": "stage",
+        "art": "off"
+      },
+      "firstPage": 13,
+      "brief": "../collection67/conference/brief.json",
+      "source": "../collection67/conference/source.txt",
+      "notes": "../collection67/conference/notes.json",
+      "deck": "conference/deck.pptx",
+      "slides": [
+        {
+          "page": 1,
+          "title": "같은 검색을 몇 번 할까?",
+          "role": "질문",
+          "kind": "cover",
+          "layout": "type-cover",
+          "composition": "type-cover",
+          "treatment": "keynote"
+        },
+        {
+          "page": 2,
+          "title": "검색어와 언어로 묶기",
+          "role": "실험 구조",
+          "kind": "architecture",
+          "layout": "branch-path",
+          "composition": "branch-path",
+          "treatment": "branch"
+        },
+        {
+          "page": 3,
+          "title": "원본 조회 횟수",
+          "role": "반전",
+          "kind": "lead",
+          "layout": "hero-stat",
+          "composition": "hero-stat",
+          "treatment": "consolidation"
+        },
+        {
+          "page": 4,
+          "title": "실패에 대비한 대기 제한",
+          "role": "한계",
+          "kind": "actions",
+          "layout": "grouped-register",
+          "composition": "grouped-register",
+          "treatment": "playbook"
+        }
+      ],
+      "baseline": "../collection67/conference/deck.pptx"
+    },
+    {
+      "key": "postmortem",
+      "genre": "장애 회고",
+      "audience": "서비스 운영팀과 개발팀",
+      "topics": [
+        "알림 지연",
+        "장애 복구",
+        "대기열",
+        "재발 방지"
+      ],
+      "title": "예약 알림 장애 회고",
+      "pages": 5,
+      "options": {
+        "style": "charcoal-bold",
+        "edition": "studio",
+        "theme": "alert",
+        "art": "off"
+      },
+      "firstPage": 17,
+      "brief": "../collection67/postmortem/brief.json",
+      "source": "../collection67/postmortem/source.txt",
+      "notes": "../collection67/postmortem/notes.json",
+      "deck": "postmortem/deck.pptx",
+      "slides": [
+        {
+          "page": 1,
+          "title": "예약 알림 장애 회고",
+          "role": "영향",
+          "kind": "lead",
+          "layout": "type-cover",
+          "composition": "type-cover",
+          "treatment": "duration"
+        },
+        {
+          "page": 2,
+          "title": "지연 경보부터 복구까지",
+          "role": "시간순 기록",
+          "kind": "steps",
+          "layout": "ordered-flow",
+          "composition": "process",
+          "treatment": "elapsed"
+        },
+        {
+          "page": 3,
+          "title": "서로 다른 두 신호",
+          "role": "원인",
+          "kind": "architecture",
+          "layout": "evidence-pair",
+          "composition": "evidence-pair",
+          "treatment": "signals"
+        },
+        {
+          "page": 4,
+          "title": "다음 배포의 중단 기준",
+          "role": "예방",
+          "kind": "actions",
+          "layout": "stop-go",
+          "composition": "stop-go",
+          "treatment": "stop-rule"
+        },
+        {
+          "page": 5,
+          "title": "당직 교대 인계",
+          "role": "인계",
+          "kind": "actions",
+          "layout": "handoff-log",
+          "composition": "handoff-log",
+          "treatment": "handover"
+        }
+      ],
+      "baseline": "../collection67/postmortem/deck.pptx"
+    },
+    {
+      "key": "strategy",
+      "genre": "연간 전략",
+      "audience": "지역 도서관 운영위원회",
+      "topics": [
+        "도서관",
+        "책 배달",
+        "연간 계획",
+        "예산 심의"
+      ],
+      "title": "마을 책 배달 시범안",
+      "pages": 5,
+      "options": {
+        "style": "yellow-editorial",
+        "edition": "studio",
+        "art": "off"
+      },
+      "firstPage": 22,
+      "brief": "../collection67/strategy/brief.json",
+      "source": "../collection67/strategy/source.txt",
+      "notes": "../collection67/strategy/notes.json",
+      "deck": "strategy/deck.pptx",
+      "slides": [
+        {
+          "page": 1,
+          "title": "마을 책 배달 시범안",
+          "role": "목표",
+          "kind": "cover",
+          "layout": "type-cover",
+          "composition": "concept-cover",
+          "treatment": "masthead"
+        },
+        {
+          "page": 2,
+          "title": "반납하러 또 와야 할까?",
+          "role": "수요",
+          "kind": "lead",
+          "layout": "hero-stat",
+          "composition": "concept-lead",
+          "treatment": "answer"
+        },
+        {
+          "page": 3,
+          "title": "책 꾸러미의 이동 경로",
+          "role": "운영 모델",
+          "kind": "steps",
+          "layout": "ordered-flow",
+          "composition": "process",
+          "treatment": "route"
+        },
+        {
+          "page": 4,
+          "title": "시범 운영 달력",
+          "role": "운영 일정",
+          "kind": "table",
+          "layout": "monthly-schedule",
+          "composition": "month-plan",
+          "treatment": "calendar"
+        },
+        {
+          "page": 5,
+          "title": "운행 전 준비 사항",
+          "role": "심의 과제",
+          "kind": "actions",
+          "layout": "readiness-checklist",
+          "composition": "readiness-checklist",
+          "treatment": "agenda"
+        }
+      ],
+      "baseline": "../collection67/strategy/deck.pptx"
+    },
+    {
+      "key": "ux",
+      "genre": "사용 경험 개선",
+      "audience": "디자인 리뷰 참석자",
+      "topics": [
+        "사용성",
+        "장바구니",
+        "사용자 인터뷰",
+        "문구 개선"
+      ],
+      "title": "장바구니에서 멈춘 이유",
+      "pages": 4,
+      "options": {
+        "style": "minimal-white",
+        "edition": "studio",
+        "theme": "neutral",
+        "art": "off"
+      },
+      "firstPage": 27,
+      "brief": "../collection67/ux/brief.json",
+      "source": "../collection67/ux/source.txt",
+      "notes": "../collection67/ux/notes.json",
+      "deck": "ux/deck.pptx",
+      "slides": [
+        {
+          "page": 1,
+          "title": "장바구니에서 멈춘 이유",
+          "role": "관찰",
+          "kind": "cover",
+          "layout": "type-cover",
+          "composition": "type-cover",
+          "treatment": "margin"
+        },
+        {
+          "page": 2,
+          "title": "‘확인’ 버튼 앞의 망설임",
+          "role": "간극",
+          "kind": "actions",
+          "layout": "worked-example",
+          "composition": "worked-example",
+          "treatment": "expectation"
+        },
+        {
+          "page": 3,
+          "title": "단계마다 다음 동작 안내",
+          "role": "수정안",
+          "kind": "table",
+          "layout": "comparison-table",
+          "composition": "comparison-table",
+          "treatment": "compare"
+        },
+        {
+          "page": 4,
+          "title": "주소를 바꿔야 한다면",
+          "role": "재검증",
+          "kind": "actions",
+          "layout": "checklist",
+          "composition": "checklist",
+          "treatment": "practice"
+        }
+      ],
+      "baseline": "../collection67/ux/deck.pptx"
+    },
+    {
+      "key": "research",
+      "genre": "연구 발표",
+      "audience": "소리 연구 모임",
+      "topics": [
+        "잔향",
+        "실험 설계",
+        "발표",
+        "한계"
+      ],
+      "title": "커튼을 닫으면 달라질까?",
+      "pages": 5,
+      "options": {
+        "style": "photo-driven",
+        "edition": "studio",
+        "theme": "paper",
+        "art": "local"
+      },
+      "firstPage": 31,
+      "brief": "../collection67/research/brief.json",
+      "source": "../collection67/research/source.txt",
+      "notes": "../collection67/research/notes.json",
+      "deck": "research/deck.pptx",
+      "slides": [
+        {
+          "page": 1,
+          "title": "커튼을 닫으면 달라질까?",
+          "role": "가설",
+          "kind": "cover",
+          "layout": "art-cover",
+          "composition": "topic-cover",
+          "treatment": "folio",
+          "image": "custom"
+        },
+        {
+          "page": 2,
+          "title": "조건을 맞춘 방법",
+          "role": "실험 설계",
+          "kind": "metrics",
+          "layout": "evidence-pair",
+          "composition": "evidence-pair",
+          "treatment": "conditions"
+        },
+        {
+          "page": 3,
+          "title": "위치별 잔향 시간",
+          "role": "관찰 결과",
+          "kind": "table",
+          "layout": "number-table",
+          "composition": "number-table",
+          "treatment": "measures"
+        },
+        {
+          "page": 4,
+          "title": "말도 더 잘 들릴까?",
+          "role": "해석 한계",
+          "kind": "lead",
+          "layout": "hero-stat",
+          "composition": "hero-stat",
+          "treatment": "observation"
+        },
+        {
+          "page": 5,
+          "title": "청중이 있는 강의실",
+          "role": "후속 실험",
+          "kind": "actions",
+          "layout": "decision-split",
+          "composition": "decision-split",
+          "treatment": "protocol"
+        }
+      ],
+      "baseline": "../collection67/research/deck.pptx"
+    },
+    {
+      "key": "demo",
+      "genre": "서비스 시연",
+      "audience": "동네 공방 회원",
+      "topics": [
+        "공구 대여",
+        "예약",
+        "시연",
+        "반납"
+      ],
+      "title": "드릴을 빌려 볼까요?",
+      "pages": 4,
+      "options": {
+        "style": "illustrated",
+        "edition": "studio",
+        "theme": "neutral",
+        "art": "local"
+      },
+      "firstPage": 36,
+      "brief": "../collection67/demo/brief.json",
+      "source": "../collection67/demo/source.txt",
+      "notes": "../collection67/demo/notes.json",
+      "deck": "demo/deck.pptx",
+      "slides": [
+        {
+          "page": 1,
+          "title": "드릴을 빌려 볼까요?",
+          "role": "시연 소개",
+          "kind": "cover",
+          "layout": "art-cover",
+          "composition": "topic-cover",
+          "treatment": "invitation",
+          "image": "custom"
+        },
+        {
+          "page": 2,
+          "title": "날짜를 고른 다음",
+          "role": "예약",
+          "kind": "architecture",
+          "layout": "decision-tree",
+          "composition": "decision-tree",
+          "treatment": "choice"
+        },
+        {
+          "page": 3,
+          "title": "공구를 받을 때",
+          "role": "수령",
+          "kind": "steps",
+          "layout": "ordered-flow",
+          "composition": "process",
+          "treatment": "roles"
+        },
+        {
+          "page": 4,
+          "title": "반납이 끝났을까요?",
+          "role": "완료 확인",
+          "kind": "actions",
+          "layout": "decision-split",
+          "composition": "decision-split",
+          "treatment": "outcomes"
+        }
+      ],
+      "baseline": "../collection67/demo/deck.pptx"
+    },
+    {
+      "key": "brand",
+      "genre": "브랜드 전시",
+      "audience": "기술 전시 관람객",
+      "topics": [
+        "AI 가속기",
+        "칩",
+        "전시",
+        "브랜드 이야기"
+      ],
+      "title": "AI 가속기 속 풍경",
+      "pages": 4,
+      "options": {
+        "style": "charcoal-bold",
+        "edition": "studio",
+        "theme": "stage",
+        "art": "illustrated"
+      },
+      "firstPage": 40,
+      "brief": "../collection67/brand/brief.json",
+      "source": "../collection67/brand/source.txt",
+      "notes": "../collection67/brand/notes.json",
+      "deck": "brand/deck.pptx",
+      "slides": [
+        {
+          "page": 1,
+          "title": "AI 가속기 속 풍경",
+          "role": "첫인상",
+          "kind": "cover",
+          "layout": "art-cover",
+          "composition": "topic-cover",
+          "image": "accelerator",
+          "treatment": "cinema"
+        },
+        {
+          "page": 2,
+          "title": "두 칩의 역할",
+          "role": "관찰",
+          "kind": "actions",
+          "layout": "evidence-pair",
+          "composition": "topic-concept",
+          "image": "processors",
+          "treatment": "specimen"
+        },
+        {
+          "page": 3,
+          "title": "내가 발견한 길",
+          "role": "참여",
+          "kind": "steps",
+          "layout": "ordered-flow",
+          "composition": "process",
+          "treatment": "workshop"
+        },
+        {
+          "page": 4,
+          "title": "함께 그린 기판",
+          "role": "인사",
+          "kind": "lead",
+          "layout": "hero-stat",
+          "composition": "hero-stat",
+          "treatment": "exhibit"
+        }
+      ],
+      "baseline": "../collection67/brand/deck.pptx"
+    },
+    {
+      "key": "training",
+      "genre": "현장 교육",
+      "audience": "실습 참가자",
+      "topics": [
+        "서버",
+        "자산 관리",
+        "인수인계",
+        "실습"
+      ],
+      "title": "서버 사전 점검",
+      "pages": 4,
+      "options": {
+        "style": "technical-diagram",
+        "edition": "studio",
+        "theme": "charcoal",
+        "art": "illustrated"
+      },
+      "firstPage": 44,
+      "brief": "../collection67/training/brief.json",
+      "source": "../collection67/training/source.txt",
+      "notes": "../collection67/training/notes.json",
+      "deck": "training/deck.pptx",
+      "slides": [
+        {
+          "page": 1,
+          "title": "서버 사전 점검",
+          "role": "과제",
+          "kind": "cover",
+          "layout": "art-cover",
+          "composition": "topic-cover",
+          "image": "maintenance",
+          "treatment": "field"
+        },
+        {
+          "page": 2,
+          "title": "가동의 바다 찾기",
+          "role": "찾기",
+          "kind": "table",
+          "layout": "field-register",
+          "composition": "field-register",
+          "treatment": "register"
+        },
+        {
+          "page": 3,
+          "title": "계속할 수 있는 조건",
+          "role": "판단",
+          "kind": "actions",
+          "layout": "stop-go",
+          "composition": "stop-go",
+          "treatment": "threshold"
+        },
+        {
+          "page": 4,
+          "title": "옆 사람과 교차 확인",
+          "role": "짝 실습",
+          "kind": "actions",
+          "layout": "handoff-log",
+          "composition": "handoff-log",
+          "treatment": "relay"
+        }
+      ],
+      "baseline": "../collection67/training/deck.pptx"
+    },
+    {
+      "key": "decision",
+      "genre": "편집회의 의사결정",
+      "audience": "독립 잡지 편집진",
+      "topics": [
+        "잡지",
+        "인쇄",
+        "주문 제작",
+        "선택지 비교"
+      ],
+      "title": "지난 호를 다시 찍을까?",
+      "pages": 4,
+      "options": {
+        "style": "yellow-editorial",
+        "edition": "studio",
+        "theme": "paper",
+        "art": "off"
+      },
+      "firstPage": 48,
+      "brief": "../collection67/decision/brief.json",
+      "source": "../collection67/decision/source.txt",
+      "notes": "../collection67/decision/notes.json",
+      "deck": "decision/deck.pptx",
+      "slides": [
+        {
+          "page": 1,
+          "title": "지난 호를 다시 찍을까?",
+          "role": "쟁점",
+          "kind": "cover",
+          "layout": "type-cover",
+          "composition": "type-cover",
+          "treatment": "journal"
+        },
+        {
+          "page": 2,
+          "title": "서점과 편집부의 선택",
+          "role": "대안",
+          "kind": "table",
+          "layout": "option-matrix",
+          "composition": "option-matrix",
+          "treatment": "options"
+        },
+        {
+          "page": 3,
+          "title": "얼마나 기다릴 수 있을까?",
+          "role": "확인 요청",
+          "kind": "metrics",
+          "layout": "evidence-pair",
+          "composition": "evidence-pair",
+          "treatment": "interview"
+        },
+        {
+          "page": 4,
+          "title": "납기에 따른 검토안",
+          "role": "선택 기준",
+          "kind": "actions",
+          "layout": "decision-split",
+          "composition": "decision-split",
+          "treatment": "alternatives"
+        }
+      ],
+      "baseline": "../collection67/decision/deck.pptx"
+    }
+  ]
+}

@@ -18,20 +18,26 @@
     {
       "intent": "routing",
       "question": "MON 과반과 OSD 장애 위치를 어떻게 확인할까?",
-      "evidence": ["branches"],
-      "reason": "누락된 데몬과 호스트를 식별한 뒤 MON과 OSD로 경로를 분리하고 down과 in이 공존하는 예외를 OSD 쪽에 명시"
+      "evidence": [
+        "branches"
+      ],
+      "reason": "데몬 종류에 따라 MON 쿼럼과 OSD 분포의 조회 경로를 나누고 down과 in이 공존하는 예를 제시"
     },
     {
       "intent": "diagnosis",
       "question": "PG 상태별로 요청 처리와 보호 수준은 어떻게 다른가?",
-      "evidence": ["exact-values"],
+      "evidence": [
+        "exact-values"
+      ],
       "comparisonGroup": "status-checks",
       "reason": "상태, 영향, 다음 점검을 한 행에서 비교하고 요청을 처리하지 못하는 PG를 찾는 명령을 표와 연결"
     },
     {
       "intent": "diagnosis",
       "question": "어떤 용량 경고에서 쓰기가 막힐 수 있나?",
-      "evidence": ["exact-values"],
+      "evidence": [
+        "exact-values"
+      ],
       "comparisonGroup": "status-checks",
       "reason": "직전 장과 같은 조회표로 경고별 영향과 점검 대상을 짝지으며 전체에서 개별 OSD로 좁혀 가는 명령을 표 위에 배치"
     },
@@ -43,14 +49,16 @@
     {
       "intent": "comparison",
       "question": "호스트 일시 정지와 퇴역 전후에 무엇을 확인할까?",
-      "evidence": ["exact-values"],
+      "evidence": [
+        "exact-values"
+      ],
       "reason": "작업별로 실행 전후의 상태를 표에 나란히 두고 퇴역 전후 공통으로 사용할 조회 명령을 한 번만 표기"
     },
     {
       "intent": "boundary",
       "question": "다음 호스트 작업을 계속해도 될까?",
       "layout": "decision-tree",
-      "reason": "중단 조건부터 먼저 읽도록 배치하고 대기와 진행 검토의 조건을 구별한 뒤 왼쪽의 전후 조회 명령으로 확인"
+      "reason": "작업 전후의 관찰 항목을 왼쪽에 모아 두고 중단, 대기, 진행 검토를 가르는 조건을 우선순위에 따라 대비"
     },
     {
       "intent": "case",

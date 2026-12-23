@@ -1,6 +1,6 @@
 {
   "name": "create-editable-presentations",
-  "version": "0.6.4",
+  "version": "0.6.9",
   "type": "module",
   "description": "Analyze sources or ideas, design storylines, author canonical HTML/CSS decks, and deliver editable PowerPoint or direct native Google Slides.",
   "license": "MIT",
@@ -42,6 +42,7 @@
     "export:native": "node scripts/export-html-editable-deck.mjs examples/korean-hybrid-demo.html dist --mode=native --theme=light",
     "test:studio": "npm --prefix skills/create-editable-presentations test && python3 skills/create-editable-presentations/scripts/test_qa_design.py",
     "pptx": "node skills/create-editable-presentations/scripts/create-presentation.mjs",
+    "pptx:compare": "node skills/create-editable-presentations/scripts/compare-audiences.mjs",
     "pptx:models": "node skills/create-editable-presentations/scripts/internal-llm.mjs",
     "pptx:offline": "node skills/create-editable-presentations/scripts/prepare-offline.mjs"
   },

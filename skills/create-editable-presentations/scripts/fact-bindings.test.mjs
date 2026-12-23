@@ -185,7 +185,8 @@ test('an excluded subject cannot supply a missing term in an affirmative label',
     const lead=caption=>auditSource([page({texts:[value,caption]})],
       {sourceText,brief:{slides:[{kind:'lead',caption,value}]}}).warnings;
     for(const check of [table,lead]){
-      assert.match(check(excluded)[0],/facts.unresolved/);
+      if (excluded==='실적 비용') assert.throws(()=>check(excluded),/facts.target/);
+      else assert.match(check(excluded)[0],/facts.unresolved/);
       assert.deepEqual(check(actual),[]);
     }
   }

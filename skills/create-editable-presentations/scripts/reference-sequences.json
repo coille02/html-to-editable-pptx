@@ -1,0 +1,22 @@
+{
+  "kakaopay": ["art-cover", "number-table", "branch-path", "decision-split"],
+  "kakaopay-yellow": ["type-cover", "bar-comparison", "hero-stat", "decision-split"],
+  "ceph-ops": ["type-cover", "ordered-flow", "branch-path", "decision-table", "decision-table", "stop-go", "comparison-table", "decision-tree", "evidence-pair", "checklist", "handoff-log"],
+  "idc": ["art-cover", "editorial-index", "field-register", "branch-path", "decision-table", "worked-example", "bar-comparison", "grouped-register", "evidence-pair", "readiness-checklist", "decision-split"],
+  "ceph-proposal": ["art-cover", "evidence-pair", "scope-map", "option-matrix", "comparison-table", "paired-stat", "topology-map", "cost-breakdown", "number-table", "cost-comparison", "monthly-schedule", "decision-split"],
+  "snap-gke": ["type-cover", "hero-stat", "ordered-flow", "evidence-pair", "number-table", "hero-stat"],
+  "aws-context": ["type-cover", "hero-stat", "ordered-flow", "comparison-table", "paired-stat", "checklist"],
+  "gpt-live": ["type-cover", "hero-stat", "ordered-flow", "comparison-table", "paired-stat", "decision-split"],
+  "launch": ["art-cover", "ordered-flow", "evidence-pair", "comparison-table"],
+  "results": ["type-cover", "bar-comparison", "decision-split", "evidence-pair"],
+  "culture": ["type-cover", "evidence-pair", "ordered-flow", "readiness-checklist"],
+  "conference": ["type-cover", "branch-path", "hero-stat", "grouped-register"],
+  "postmortem": ["type-cover", "ordered-flow", "evidence-pair", "stop-go", "handoff-log"],
+  "strategy": ["type-cover", "hero-stat", "ordered-flow", "monthly-schedule", "readiness-checklist"],
+  "ux": ["type-cover", "worked-example", "comparison-table", "checklist"],
+  "research": ["type-cover", "evidence-pair", "number-table", "hero-stat", "decision-split"],
+  "demo": ["type-cover", "decision-tree", "ordered-flow", "decision-split"],
+  "brand": ["art-cover", "evidence-pair", "ordered-flow", "hero-stat"],
+  "training": ["art-cover", "field-register", "stop-go", "handoff-log"],
+  "decision": ["type-cover", "option-matrix", "evidence-pair", "decision-split"]
+}

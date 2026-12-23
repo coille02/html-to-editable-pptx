@@ -23,11 +23,11 @@ function run(cwd, script, args, status) {
 
 test('release checks distinguish package, lock and catalog versions',()=>{
   const pkg = json('package.json'), lock = json('npm-shrinkwrap.json');
-  assert.deepEqual(release(pkg,lock,5),{version:'0.6.4',catalogVersion:5});
-  assert.throws(()=>release(pkg,lock,4));
-  assert.throws(()=>release({...pkg,version:'0.5.0'},lock,5));
-  lock.packages[''].version = '0.5.0';
+  assert.deepEqual(release(pkg,lock,6),{version:'0.6.9',catalogVersion:6});
   assert.throws(()=>release(pkg,lock,5));
+  assert.throws(()=>release({...pkg,version:'0.5.0'},lock,6));
+  lock.packages[''].version = '0.5.0';
+  assert.throws(()=>release(pkg,lock,6));
 });
 
 test('private kit preserves runtime code and excludes input files, credentials and npm endpoints', t=>{
@@ -43,7 +43,8 @@ test('private kit preserves runtime code and excludes input files, credentials a
     const text = readFileSync(join(file.parentPath,file.name),'utf8');
     assert.doesNotMatch(text,/deliberate-test-marker|registry\.npmjs\.org|KakaoPay-Log-Pilot|IDC-Operations|Ceph-Proposal/);
   }
-  for (const name of ['reference-layouts.mjs','internal-llm.mjs','native-evidence.py','source-facts.mjs']) {
+  for (const name of ['reference-layouts.mjs','internal-llm.mjs','native-evidence.py','source-facts.mjs',
+    'studio-direction.mjs','studio-direction.css','studio-flow.mjs','studio-flow.css','studio-evidence.mjs','studio-evidence.css']) {
     assert.ok(existsSync(join(kit,'scripts',name)));
   }
   assert.ok(!existsSync(join(kit,'node_modules')));
@@ -74,15 +75,15 @@ test('the optional offline reference set includes every editable original and re
   const result = run(root,'prepare-offline',[dest,'--with-references'],0);
   assert.equal(result.references,true);
   const {examples} = JSON.parse(readFileSync(join(dest,'assets/examples.json'),'utf8'));
-  assert.equal(Object.keys(examples).length,5);
-  assert.equal(Object.values(examples).reduce((n,item)=>n+item.pages,0),42);
+  assert.equal(Object.keys(examples).length,8);
+  assert.equal(Object.values(examples).reduce((n,item)=>n+item.pages,0),60);
   for (const item of Object.values(examples)) {
-    for (const part of [item.deck,item.source,item.story,item.preview,'notes.json']) {
+    for (const part of [item.deck,item.source,item.story,item.preview,'notes.json',...[item.brief,item.evidence].filter(Boolean)]) {
       const name=join('assets',item.directory,part);
       assert.equal(digest(readFileSync(join(dest,name))),digest(readFileSync(join(root,name))));
     }
   }
-  for(const name of ['scripts/plan-story.mjs','assets/rebuild-example.mjs','assets/Reference-Decks-v5.pdf','assets/server-patch/ledger.json'])
+  for(const name of ['scripts/plan-story.mjs','assets/rebuild-example.mjs','assets/Reference-Decks-v5.pdf','assets/Reference-Decks-v6.pdf','assets/server-patch/ledger.json'])
     assert.ok(existsSync(join(dest,name)));
   writeFileSync(join(dest,'assets/kakaopay/notes.json'),'[]');
   const check=run(dest,'preflight',['--install','--cache='+dest],1);
@@ -101,4 +102,15 @@ test('reference kits copy pinned topic pictures and reject a modified image befo
   const check=run(dest,'preflight',['--install','--cache='+dest],1);
   assert.equal(check.checks.checksums.error,'Changed reference file: ' + art[0]);
   assert.ok(!existsSync(join(dest,'node_modules')));
+});
+
+test('the offline kit checks the published claim examples before a private replay',t=>{
+  const dest = join(temp(t),'claims');
+  run(root,'prepare-offline',[dest],0);
+  const result=run(dest,'check-claims',[],0);
+  assert.equal(result.mode,'synthetic');
+  assert.equal(result.apiCalls,0);
+  assert.equal(result.total,18);
+  assert.equal(result.passed,result.total);
+  assert.deepEqual(result.failures,[]);
 });

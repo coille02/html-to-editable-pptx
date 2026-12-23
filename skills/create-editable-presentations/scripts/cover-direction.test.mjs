@@ -106,3 +106,46 @@ test('no sample size from conflicting counts, wrong years, duplicate columns or 
   const b=sample();b.slides[1].rows[2][2]='71건';
   assert.equal(rateBasis(b,src.replace('72건','71건')),'');
 });
+
+test('a first-page summary uses the available space without enlarging an unconfirmed value', async () => {
+  const first={...lead,title:'서버 패치 사전 점검',value:'미정',caption:'배포 일정'};
+  const browser=await launchChromium();
+  try {
+    const page=await browser.newPage({viewport:{width:1280,height:720}});
+    for (const slide of [first,{...first,layout:'type-cover'}]) {
+      const {html}=await renderReference(deck(slide),{art:'off'});
+      await page.setContent(html);
+      const result=await page.evaluate(()=>{
+        const title=document.querySelector('h1'), body=document.querySelector('.body');
+        return {
+          title:parseFloat(getComputedStyle(title).fontSize),
+          value:parseFloat(getComputedStyle(document.querySelector('.value')).fontSize),
+          lines:[...title.children].map(x=>x.textContent),
+          clear:title.scrollWidth<=title.clientWidth && title.getBoundingClientRect().bottom<=body.getBoundingClientRect().top
+        };
+      });
+      assert.equal(result.lines.join(' '),first.title);
+      assert.ok(result.clear);
+      if (slide.layout) assert.equal(result.title,60);
+      else assert.ok(result.title>=78 && result.value<result.title/2);
+    }
+  } finally {await browser.close()}
+});
+
+test('illustrated standalone headings use the title-and-picture reference, separate from KPI covers',async()=>{
+  const title='Ceph 스토리지 도입 검토';
+  const {html,plan}=await renderReference(deck({kind:'cover',title,label:'인프라 제안'}),{art:'illustrated'});
+  assert.equal(plan.slides[0].referencePage,9);
+  assert.ok(!plan.slides[0].image.skipped);
+  const browser=await launchChromium();
+  try {
+    const page=await browser.newPage({viewport:{width:1280,height:720}});
+    await page.setContent(html);
+    const heading=await page.locator('h1').evaluate(el=>({
+      text:el.innerText.replace(/\s+/g,' '), size:parseFloat(getComputedStyle(el).fontSize),
+      clear:el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().right<=document.querySelector('.illustration').getBoundingClientRect().left
+    }));
+    assert.equal(heading.text,title);
+    assert.ok(heading.size>=78 && heading.clear);
+  } finally {await browser.close()}
+});

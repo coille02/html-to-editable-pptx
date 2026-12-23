@@ -238,3 +238,21 @@ table.compact { font-size:21px }
 .auto-table[data-size="3"] table { height:252px }
 .auto-table[data-size="4"] table { height:295px }
 .auto-table[data-size="6"] table { height:368px }
+
+/* Question, explanation and evidence have distinct opening hierarchies. */
+.title-page[data-composition=question-cover] main { text-align:center }
+.title-page[data-composition=question-cover] .cover-accent { left:calc(50% - 45px) }
+.title-page[data-composition=concept-cover] main { align-items:flex-end }
+.title-page[data-composition=concept-cover] .cover-accent { width:100%; height:4px }
+.lead.hero-stat[data-composition=detail-lead] main { grid-template-columns:648px 1fr; gap:74px }
+.lead.hero-stat[data-composition=detail-lead] .field { inset:0 0 0 auto; width:486px; background:#e9eef7 }
+.lead.hero-stat[data-composition=detail-lead] .copy { grid-column:1 }
+.lead.hero-stat[data-composition=detail-lead] .focus { grid-column:2; text-align:center }
+.lead.hero-stat[data-composition=detail-lead] .value { color:#235bd8; font-size:100px }
+.lead.hero-stat[data-composition=concept-lead] main { display:flex; flex-direction:column; justify-content:center; align-items:stretch; gap:76px }
+.lead.hero-stat[data-composition=concept-lead] .field { inset:36px 64px auto auto; width:320px; height:5px; background:#235bd8 }
+.lead.hero-stat[data-composition=concept-lead] .focus { display:flex; align-items:baseline; gap:36px }
+.lead.hero-stat[data-composition=concept-lead] .value { font-size:62px; color:#235bd8 }
+.lead.hero-stat[data-composition=concept-lead] h1 { font-size:64px }
+.lead.hero-stat[data-composition=concept-lead] .body { font-size:31px; margin-top:24px }
+.lead.hero-stat:is([data-composition=detail-lead],[data-composition=concept-lead]) footer { left:64px }

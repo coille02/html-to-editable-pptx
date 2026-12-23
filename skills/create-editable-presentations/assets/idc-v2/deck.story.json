@@ -1,20 +1,89 @@
 {
-  "lang":"ko",
-  "audience":"가산·판교 IDC 운영 및 감사 담당자와 상주 외주 인력",
-  "purpose":"외부 방문 승인과 현장 체크인을 대조하는 설계 검토 및 적용 전 결정",
-  "direction":"engineering",
-  "brand":"카카오 옐로우와 차콜을 유지하고 기술 도식과 사례 중심으로 편집",
-  "slides":[
-    {"intent":"opening","evidence":["artwork"],"question":"두 센터에서 어떤 일을 자동화할까?","reason":"데이터센터 사진에 방문 승인과 체크인 대조라는 구체적 과제를 연결"},
-    {"intent":"context","question":"왜 외부 방문자부터 시작할까?","reason":"대상 센터와 방문자 조건을 먼저 짚고 현재의 두 제약과 이력 관리 방안을 대응"},
-    {"intent":"procedure","options":["field-register"],"question":"현장에서 어떤 정보를 언제 기록할까?","reason":"필수 일곱 항목은 행별로 식별하고 제출 시각과 저장 시각을 구별"},
-    {"intent":"routing","evidence":["branches"],"question":"n8n과 Jenkins는 어느 지점에서 어떻게 연동할까?","reason":"두 입력이 하나의 판정으로 합쳐진 뒤 일반 알림과 조건부 요청으로 나뉘는 구조를 표시"},
-    {"intent":"diagnosis","evidence":["exact-values"],"question":"각 예외를 언제 알리고 어떤 경우에 확인을 요청할까?","reason":"예외 하나에 알림과 요청 기준을 한 행에 담고 권장 점검 시각을 별도로 구분"},
-    {"intent":"case","question":"승인번호는 같지만 센터가 다르면 누가 종료할까?","reason":"가상의 원본 두 건에서 다른 값을 드러내고 담당자 회신과 종료까지 추적"},
-    {"intent":"benchmark","evidence":["common-scale"],"question":"구축 계획에서 어떤 도구에 작업이 집중될까?","reason":"계획 건수를 한 축으로 비교하고 주요 구현 기능과 집계 범위를 따로 표시"},
-    {"intent":"availability","layout":"grouped-register","question":"출입기록 대조에 이어 어느 업무를 우선 검토할까?","reason":"업무마다 승인 근거와 예외를 대응하고 우선순위가 높은 작업 관리를 첫 행에서 강조"},
-    {"intent":"comparison","options":["evidence-pair"],"question":"AI가 도와도 누가 최종 제출하거나 실행할까?","reason":"두 활용안의 책임 주체를 같은 눈높이에서 비교하고 L2와 L3 실행 조건을 명시"},
-    {"intent":"rollout","options":["readiness-checklist"],"question":"두 센터에 적용하려면 무엇을 준비하고 시험해야 할까?","reason":"사전 결정 세 가지와 아직 검증하지 않은 일곱 시나리오를 분리"},
-    {"intent":"decision","evidence":["two-states"],"question":"적용 전 확정해야 할 연동 방식과 담당자는?","reason":"공통 연동 방식 선택과 센터별 담당 지정 요청을 분리하고 적용 일정 검토로 마무리"}
+  "lang": "ko",
+  "audience": "가산·판교 IDC 운영 및 감사 담당자와 상주 외주 인력",
+  "purpose": "외부 방문 승인과 현장 체크인을 대조하는 설계 검토 및 적용 전 결정",
+  "direction": "engineering",
+  "brand": "노란색 표지와 결정 요청, 차콜색 흐름도와 실행 주체 비교, 따뜻한 흰색의 검토표와 사례",
+  "slides": [
+    {
+      "intent": "opening",
+      "evidence": [
+        "artwork"
+      ],
+      "question": "두 센터에서 어떤 일을 자동화할까?",
+      "reason": "데이터센터 사진에 방문 승인과 체크인 대조라는 구체적 과제를 연결"
+    },
+    {
+      "intent": "context",
+      "question": "왜 외부 방문자부터 시작할까?",
+      "reason": "대상 센터와 방문자 조건을 먼저 짚고 현재의 두 제약과 이력 관리 방안을 대응"
+    },
+    {
+      "intent": "procedure",
+      "options": [
+        "field-register"
+      ],
+      "question": "현장에서 어떤 정보를 언제 기록할까?",
+      "reason": "필수 일곱 항목은 행별로 식별하고 제출 시각과 저장 시각을 구별"
+    },
+    {
+      "intent": "routing",
+      "evidence": [
+        "branches"
+      ],
+      "question": "n8n과 Jenkins는 어느 지점에서 어떻게 연동할까?",
+      "reason": "두 입력이 하나의 판정으로 합쳐진 뒤 일반 알림과 조건부 요청으로 나뉘는 구조를 표시"
+    },
+    {
+      "intent": "diagnosis",
+      "evidence": [
+        "exact-values"
+      ],
+      "question": "각 예외를 언제 알리고 어떤 경우에 확인을 요청할까?",
+      "reason": "예외 하나에 알림과 요청 기준을 한 행에 담고 권장 점검 시각을 별도로 구분"
+    },
+    {
+      "intent": "case",
+      "question": "승인번호는 같지만 센터가 다르면 누가 종료할까?",
+      "reason": "가상의 원본 두 건에서 다른 값을 드러내고 담당자 회신과 종료까지 추적"
+    },
+    {
+      "intent": "benchmark",
+      "evidence": [
+        "common-scale"
+      ],
+      "question": "구축 계획에서 어떤 도구에 작업이 집중될까?",
+      "reason": "다섯 단계의 항목 수를 한 축으로 비교하고 두 도구에 해당하는 항목의 합계와 집계 범위를 표시"
+    },
+    {
+      "intent": "availability",
+      "layout": "grouped-register",
+      "question": "출입기록 대조에 이어 어느 업무를 우선 검토할까?",
+      "reason": "우선 검토할 작업 관리 행을 강조하고, 대조 기록별 이상 징후를 나열"
+    },
+    {
+      "intent": "comparison",
+      "options": [
+        "evidence-pair"
+      ],
+      "question": "AI가 도와도 누가 최종 제출하거나 실행할까?",
+      "reason": "두 활용안의 책임 주체를 같은 눈높이에서 비교하고 L2와 L3 실행 조건을 명시"
+    },
+    {
+      "intent": "rollout",
+      "options": [
+        "readiness-checklist"
+      ],
+      "question": "두 센터에 적용하려면 무엇을 준비하고 시험해야 할까?",
+      "reason": "사전 결정 세 가지와 아직 검증하지 않은 일곱 시나리오를 분리"
+    },
+    {
+      "intent": "decision",
+      "evidence": [
+        "two-states"
+      ],
+      "question": "적용 전 확정해야 할 연동 방식과 담당자는?",
+      "reason": "공통 연동 방식 선택과 센터별 담당 지정 요청을 분리하고 적용 일정 검토로 마무리"
+    }
   ]
 }

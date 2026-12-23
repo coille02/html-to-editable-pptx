@@ -8,9 +8,15 @@ The HTML/CSS deck and its Chromium render are the canonical visual design. Fidel
 
 This package is standalone. It does not require the Visualize skill.
 
-## v6.4 · Editable PowerPoint
+## v6.9 · Automatic slide design
 
-Start with the [Korean v6.4 test guide](docs/quality/PPTX-v6.4-Prompts.ko.md) to replay stored responses and check cover, evidence, artwork and delivery changes. The [full benchmark](skills/create-editable-presentations/references/benchmark.md) lists all six tasks. The default reference workflow selects a theme and individual page layouts. Standalone covers use #FFDD12. Choose `--cover=warm` for the earlier #FAFAF9 cover. Automatic body slides use #FAFAF9. Use short topic titles. Keep Korean body pages near 70–95 visible characters and move context into notes. Use `--art=auto` or `--art=illustrated` only when illustrations are requested. Charts and diagrams remain available. It checks numbers against their source labels, units, time periods and speaker notes. Review proposed edits in `presented.json` and verify the rendered deck before approval.
+With `--design=reference --edition=studio`, omit `--style` to let the manuscript guide the design. Studio distinguishes measurements, questions and concept explanations. It also sets longer procedures, comparison tables, three-part evidence and review slides in editable layouts. A short line ending in an isolated word can trigger a full-width explanation. An explicit style keeps the existing art direction.
+
+Read `storyboard.json` for the chosen treatment and reading order. For pages above their copy budget, `diversity.json` lists the excess character count and, where possible, the remaining space for an on-screen note. Keep numbers, conditions and scope visible. Preserve the original manuscript for paired comparisons. Review any separately shortened copy with its speaker notes.
+
+The public checkout contains eight reference decks and the sources and PDFs for twelve additional fictional examples. Generate their editable files locally with the gallery rebuild commands. The yellow log-pilot PowerPoint file is the archived v6.4 baseline. Rebuild its current version from HTML using the [example instructions](skills/create-editable-presentations/assets/kakaopay/README.md).
+
+For a single deck, choose `--audience=executive`, `--audience=engineer` or `--audience=conference`. The [gallery sources](skills/create-editable-presentations/assets/collection68/README.md) include examples of each direction. Use `--edition=classic` for the earlier composition.
 
 On automatic warm pages, [diagram colors](skills/create-editable-presentations/references/reference-layouts.md#역할색) identify repeated destinations, returning owners, management and storage checks, and routing conditions. The layout, labels, and native shapes stay editable. The Visualize light palette also applies to automatically laid-out body slides in the reference design. Comparison bars use lavender and blue. Pale surfaces keep the text in focus. The palette changes only colors. Explicit layouts, custom HTML, artwork and covers keep their authored colors.
 
@@ -22,12 +28,13 @@ case_dir=skills/create-editable-presentations/assets/server-patch
 npm run pptx -- "$case_dir/brief.json" dist-patch --source="$case_dir/source.txt" --notes="$case_dir/notes.json" --facts="$case_dir/ledger.json" --design=reference --expected-slides=4
 ```
 
-Open `dist-patch/preview.html` for all pages and `dist-patch/build-info.json` for version and image origins. Open `dist-patch/deck.hybrid.pptx` and review `facts-report.json`, `storyboard.json` and the rendered pages in `visual-review/`. This example uses a fictional pilot. The [five complete reference decks](skills/create-editable-presentations/assets/README.md) include [42 slides in one PDF](skills/create-editable-presentations/assets/Reference-Decks-v5.pdf), editable PPTX, source HTML, storyboards, notes and previews. Select examples with the [page index](skills/create-editable-presentations/assets/pages.md) and [27 layout choices](skills/create-editable-presentations/references/reference-layouts.md). The separate server-patch exercise is for evaluation. Only use trusted self-contained HTML with the HTML export commands.
+Open `dist-patch/preview.html` for all pages and `dist-patch/build-info.json` for version and image origins. Open `dist-patch/deck.hybrid.pptx` and review `facts-report.json`, `storyboard.json` and the rendered pages in `visual-review/`. This example uses a fictional pilot. The [eight complete reference decks](skills/create-editable-presentations/assets/README.md) include [60 slides in one PDF](skills/create-editable-presentations/assets/Reference-Decks-v6.pdf), editable PPTX, source HTML, storyboards, notes and previews. Select examples with the [page index](skills/create-editable-presentations/assets/pages.md) and [27 layout choices](skills/create-editable-presentations/references/reference-layouts.md). The separate server-patch exercise is for evaluation. Only use trusted self-contained HTML with the HTML export commands.
 
 - [Model benchmark](skills/create-editable-presentations/references/benchmark.md) · [Saved-response replay](skills/create-editable-presentations/references/replay.md)
+- For technical briefings, see [Snap performance measurements](skills/create-editable-presentations/assets/snap-gke/README.md), [AWS metric definitions](skills/create-editable-presentations/assets/aws-context/README.md) and the [GPT-Live demonstration](skills/create-editable-presentations/assets/gpt-live/README.md).
 - [Examples and local rebuilding](skills/create-editable-presentations/assets/README.md)
 
-For the offline bundle with all five decks, run `npm run pptx:offline -- private-kit --with-references --cache="$(npm config get cache)"` with a populated npm cache. On an approved machine, enter the new kit and run `node scripts/preflight.mjs --install --smoke` before adding any other files. The smaller bundle without that flag contains the renderer but no examples.
+For the offline bundle with all eight decks, run `npm run pptx:offline -- private-kit --with-references --cache="$(npm config get cache)"` with a populated npm cache. On an approved machine, enter the new kit and run `node scripts/preflight.mjs --install --smoke` before adding any other files. The smaller bundle without that flag contains the renderer but no examples.
 
 - [Offline preparation](skills/create-editable-presentations/references/offline.md) · [Model runner](skills/create-editable-presentations/references/internal-llm.md)
 - [Final evidence checks](skills/create-editable-presentations/references/fact-review.md) · [Visual review](skills/create-editable-presentations/references/design-review.md)

@@ -21,7 +21,7 @@ Use these as starting points. A supplied brand sets color and typography across 
 
 Blend directions by chapter if the audience's task changes. A different, explicitly named direction is valid. Select purpose and audience first, then decide the slide intent and primary evidence. A conference deck can include a decision and a native table. Keep the brand and labels consistent.
 
-The [v5 example index](../assets/README.md) pairs each example with its story, notes, preview and editable source. Use the two log pilot stories to compare an analytical and executive reading of the same facts.
+The [v6 example index](../assets/README.md) pairs each example with its story, notes, preview and editable source. Use the two log pilot stories to compare an analytical and executive reading of the same facts.
 
 ## Plan mixed presentations
 

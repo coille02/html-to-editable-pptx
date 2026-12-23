@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "examples": {
     "kakaopay": {
       "directory": "kakaopay",
@@ -9,7 +9,9 @@
       "story": "KakaoPay-Log-Pilot.story.json",
       "deck": "KakaoPay-Log-Pilot.pptx",
       "preview": "KakaoPay-Log-Pilot.png",
-      "output": "Log-Pilot-Charcoal-v5.pptx"
+      "output": "Log-Pilot-Charcoal-v6.6.pptx",
+      "firstPage": 1,
+      "evidence": "meeting.txt"
     },
     "kakaopay-yellow": {
       "directory": "kakaopay",
@@ -19,7 +21,9 @@
       "story": "KakaoPay-Log-Pilot-Yellow.story.json",
       "deck": "KakaoPay-Log-Pilot-Yellow.pptx",
       "preview": "KakaoPay-Log-Pilot-Yellow.png",
-      "output": "Log-Pilot-Yellow-v5.pptx"
+      "output": "Log-Pilot-Yellow-v6.6.pptx",
+      "firstPage": 5,
+      "evidence": "meeting.txt"
     },
     "ceph-ops": {
       "directory": "ceph-ops",
@@ -29,7 +33,9 @@
       "story": "deck.story.json",
       "deck": "Ceph-Ops-GPT-6.2-Astra.pptx",
       "preview": "preview.png",
-      "output": "Ceph-Ops-v5.pptx"
+      "output": "Ceph-Ops-v6.6.pptx",
+      "firstPage": 21,
+      "evidence": "source.txt"
     },
     "idc": {
       "directory": "idc-v2",
@@ -39,7 +45,8 @@
       "story": "deck.story.json",
       "deck": "IDC-Operations-v2.pptx",
       "preview": "preview.png",
-      "output": "IDC-Operations-v5.pptx"
+      "output": "IDC-Operations-v6.6.pptx",
+      "firstPage": 32
     },
     "ceph-proposal": {
       "directory": "ceph-proposal",
@@ -49,7 +56,48 @@
       "story": "Ceph-Proposal-Yellow.story.json",
       "deck": "Ceph-Proposal-Yellow-v2.pptx",
       "preview": "preview.png",
-      "output": "Ceph-Proposal-Yellow-v5.pptx"
+      "output": "Ceph-Proposal-v6.6.pptx",
+      "firstPage": 9
+    },
+    "snap-gke": {
+      "directory": "snap-gke",
+      "direction": "analytical",
+      "pages": 6,
+      "source": "deck.html",
+      "story": "deck.story.json",
+      "deck": "Snap-GKE-v6.6.pptx",
+      "preview": "preview.png",
+      "output": "Snap-GKE-v6.6.pptx",
+      "firstPage": 43,
+      "brief": "brief.json",
+      "evidence": "source.txt"
+    },
+    "aws-context": {
+      "directory": "aws-context",
+      "direction": "briefing",
+      "pages": 6,
+      "source": "deck.html",
+      "story": "deck.story.json",
+      "deck": "AWS-Context-v6.6.pptx",
+      "preview": "preview.png",
+      "output": "AWS-Context-v6.6.pptx",
+      "firstPage": 49,
+      "brief": "brief.json",
+      "evidence": "source.txt"
+    },
+    "gpt-live": {
+      "directory": "gpt-live",
+      "direction": "product",
+      "pages": 6,
+      "source": "deck.html",
+      "story": "deck.story.json",
+      "deck": "GPT-Live-1.2-v6.6.pptx",
+      "preview": "preview.png",
+      "output": "GPT-Live-1.2-v6.6.pptx",
+      "firstPage": 55,
+      "brief": "brief.json",
+      "evidence": "source.txt"
     }
-  }
+  },
+  "pdf": "Reference-Decks-v6.pdf"
 }

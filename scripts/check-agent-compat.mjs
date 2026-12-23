@@ -98,6 +98,13 @@ if (!errors.length) {
     addError(`package-lock.json root package names must be ${skillName}`);
   }
   if (pluginJson?.name !== skillName) addError(`.codex-plugin/plugin.json name must be ${skillName}`);
+  const skillPackage = readJson(`skills/${skillName}/package.json`);
+  const shrinkwrap = readJson(`skills/${skillName}/npm-shrinkwrap.json`);
+  const versions = [pluginJson?.version, packageLock?.version, packageLock?.packages?.['']?.version,
+    skillPackage?.version, shrinkwrap?.version, shrinkwrap?.packages?.['']?.version];
+  if (!packageJson?.version || versions.some(value => value !== packageJson.version)) {
+    addError('Root, plugin, skill and locked package versions must agree.');
+  }
   for (const shippedPath of ['.agents/', '.claude/', '.github/', '.codex-plugin/', 'skills/']) {
     if (!packageJson?.files?.includes(shippedPath)) addError(`package.json files must include ${shippedPath}`);
   }

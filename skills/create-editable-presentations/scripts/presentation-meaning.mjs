@@ -203,7 +203,10 @@ export function refineMeaningNotes(notes, originalBrief, refinedBrief) {
     } else if (a.kind==='table' && /월별|월간/.test(a.title) && !/월별|월간/.test(b.title)) {
       // Only a repeated heading is safe to correct. A speaker may be
       // warning explicitly against interpreting this as a monthly figure.
-      if (!/아니|아닌|아닙|않|구분|비교|달리|대신|말고|제외/.test(talk)) talk=talk.replaceAll(a.title,b.title);
+      if (!/아니|아닌|아닙|않|구분|비교|달리|대신|말고|제외/.test(talk)) {
+        if (b.title.endsWith('결과')) talk=talk.replaceAll(a.title+'을', b.title+'를');
+        talk=talk.replaceAll(a.title,b.title);
+      }
     }
     return talk===note.talk?note:{...note,talk};
   });

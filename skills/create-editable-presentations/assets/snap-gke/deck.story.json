@@ -1,0 +1,134 @@
+{
+  "lang": "ko",
+  "audience": "GPU 인프라와 추천 모델 학습을 담당하는 엔지니어",
+  "purpose": "같은 장비에서 구간별 소요 시간을 비교하고 실제 측정과 추정의 경계를 설명한다.",
+  "direction": "analytical",
+  "design": {
+    "theme": "paper",
+    "mode": "auto",
+    "signals": [
+      "source"
+    ],
+    "palette": "navy",
+    "cover": "yellow",
+    "bodyPalette": "visualize"
+  },
+  "slides": [
+    {
+      "page": 1,
+      "kind": "cover",
+      "layout": "type-cover",
+      "candidates": [
+        "type-cover"
+      ],
+      "explicit": false,
+      "composition": "type-cover",
+      "referencePage": 43,
+      "intent": "opening",
+      "question": "추천 모델의 어떤 학습 과정을 개선했나?",
+      "reason": "기술 사례의 주제와 발표 기관을 짧은 제목과 함께 제시한다."
+    },
+    {
+      "page": 2,
+      "kind": "lead",
+      "layout": "hero-stat",
+      "candidates": [
+        "hero-stat",
+        "type-cover",
+        "art-cover"
+      ],
+      "explicit": false,
+      "composition": "hero-stat",
+      "referencePage": 44,
+      "intent": "benchmark",
+      "question": "같은 GPU에서 스텝 처리 속도는 얼마나 달라졌나?",
+      "reason": "대표 배수를 왼쪽에 두고 장비와 전후 시간을 오른쪽에 붙여 비교 조건을 밝힌다."
+    },
+    {
+      "page": 3,
+      "kind": "steps",
+      "layout": "ordered-flow",
+      "candidates": [
+        "ordered-flow"
+      ],
+      "explicit": false,
+      "composition": "process",
+      "bodySignals": [
+        "three-stages"
+      ],
+      "bodyFallback": false,
+      "bodyCandidates": [
+        "process",
+        "ordered-flow"
+      ],
+      "referencePage": 45,
+      "intent": "sequence",
+      "question": "시청 이력에서 후보를 만들고 학습하기까지 어떤 단계가 있나?",
+      "reason": "가로로 놓은 세 단계에 입력 단위와 출력 개수를 대응시킨다."
+    },
+    {
+      "page": 4,
+      "kind": "actions",
+      "layout": "evidence-pair",
+      "candidates": [
+        "evidence-pair",
+        "checklist",
+        "field-register"
+      ],
+      "explicit": false,
+      "composition": "evidence-pair",
+      "bodySignals": [
+        "actions"
+      ],
+      "bodyFallback": false,
+      "bodyCandidates": [
+        "evidence-pair",
+        "checklist",
+        "field-register"
+      ],
+      "referencePage": 46,
+      "intent": "diagnosis",
+      "question": "중복 계산과 GPU 대기는 각각 왜 생겼나?",
+      "reason": "두 병목과 각 해소 방법을 나란히 놓고 함께 적용한 변경은 아래에 남긴다."
+    },
+    {
+      "page": 5,
+      "kind": "table",
+      "layout": "number-table",
+      "candidates": [
+        "number-table",
+        "comparison-table"
+      ],
+      "explicit": false,
+      "composition": "number-table",
+      "bodySignals": [
+        "table"
+      ],
+      "bodyFallback": false,
+      "bodyCandidates": [
+        "number-table",
+        "comparison-table"
+      ],
+      "referencePage": 47,
+      "intent": "comparison",
+      "question": "구간별 소요 시간은 얼마나 줄었고 어느 구간이 가장 긴가?",
+      "reason": "세 구간의 전후 시간을 같은 행에서 비교하고 구성비는 표 아래에 적는다."
+    },
+    {
+      "page": 6,
+      "kind": "lead",
+      "layout": "hero-stat",
+      "candidates": [
+        "hero-stat",
+        "type-cover",
+        "art-cover"
+      ],
+      "explicit": false,
+      "composition": "detail-lead",
+      "referencePage": 48,
+      "intent": "impact",
+      "question": "같은 처리 속도가 이어지면 GPU 사용량은 얼마나 줄어들까?",
+      "reason": "추정 조건과 환산 시간을 먼저 보여 주고 예상 감소율을 별도로 강조한다."
+    }
+  ]
+}

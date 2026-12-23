@@ -1,0 +1,840 @@
+{
+  "renderer": "LibreOfficeDev 26.8.0.0.alpha0 2c87e51eeaa2b413ff4ae097b2705eea1995d8e5",
+  "powerpoint": "pending",
+  "humanReview": "pending",
+  "decks": {
+    "launch": {
+      "inputs": {
+        "brief": "69c522b1245d97021b224282d2c0f9eb63fe3d6b1005bc24e5f8d2f7475a398e",
+        "source": "46ff7c28f66e8dcec709b05a266d8d4c9e20897c03e0fccfcafc0379c9f3d619",
+        "notes": "0a2ea4966ee10061995f9cbdbd110413c88f677b02a5c58317f036548cf5e436"
+      },
+      "pptxSha256": "f83ac456a466c6781120fa693aef37bb6cffc2438894123a00d2aaeec5db9e85",
+      "previousPptxSha256": "036f5e04a35947ab2d74755138cf82cca5b6e8a0bf496661637d7421e1160c5a",
+      "sourceSha256": "46ff7c28f66e8dcec709b05a266d8d4c9e20897c03e0fccfcafc0379c9f3d619",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [
+        "No recognized quantitative claims. Review qualitative statements and unparsed units manually."
+      ],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 4,
+        "notes": 4,
+        "texts": 35,
+        "tables": 1,
+        "cells": 8,
+        "charts": 0
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [
+        {
+          "page": 4,
+          "code": "smaller-focal-type",
+          "detail": "Largest rendered type lost over 20% of relative height"
+        }
+      ],
+      "diversityWarnings": [],
+      "comparison": "passed",
+      "reviewer": "Codex · paired slide review of LibreOffice renders (AI)",
+      "review": [
+        {
+          "page": 1,
+          "verdict": "equal",
+          "reason": "결제 단말기와 카드가 커졌다. 제목을 한눈에 읽기에는 여백이 넓었던 이전 표지도 좋다."
+        },
+        {
+          "page": 2,
+          "verdict": "better",
+          "reason": "앱 결제 손님이 계산대를 거치지 않는다는 설명을 위로 올리고, 마지막 단계인 픽업대를 노란색으로 강조했다."
+        },
+        {
+          "page": 3,
+          "verdict": "better",
+          "reason": "손님과 직원이 각각 어디에서 번호를 확인하는지 굵은 문장으로 읽을 수 있다."
+        },
+        {
+          "page": 4,
+          "verdict": "equal",
+          "reason": "표의 세 행이 커지고 참여 매장 안내가 왼쪽으로 옮겨졌다. 제목은 두 줄이 되어 이전보다 작다."
+        }
+      ]
+    },
+    "results": {
+      "inputs": {
+        "brief": "cb0ae5ac4ca907c4cc8ab22488d940e25d71f160197d1f31d67c8833d9235a95",
+        "source": "4567e517a0e37ff832a6834234b6a335c8e5c7227e159bfac9c1c5a15fbafd92",
+        "notes": "c7a58e516c191d3718a15a14be053d93b8d200c5f81d5a9088a6e673f1b5f559"
+      },
+      "pptxSha256": "0eed8ee55c19865dad795100283387d7b013e2b8236dc75bf58b9b93d1ee1a0a",
+      "previousPptxSha256": "302f61d0e3458fb591cdf9a087ef69be6b2f438b1385844aaa5c69de1e472616",
+      "sourceSha256": "4567e517a0e37ff832a6834234b6a335c8e5c7227e159bfac9c1c5a15fbafd92",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 4,
+        "notes": 4,
+        "texts": 34,
+        "tables": 0,
+        "cells": 0,
+        "charts": 1
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [
+        {
+          "page": 1,
+          "code": "light-to-dark",
+          "detail": "Check the change in background and reading contrast"
+        },
+        {
+          "page": 2,
+          "code": "yellow-emphasis-lost",
+          "detail": "A large yellow focal area lost more than half its coverage"
+        },
+        {
+          "page": 4,
+          "code": "light-to-dark",
+          "detail": "Check the change in background and reading contrast"
+        },
+        {
+          "page": 2,
+          "code": "reference-focus",
+          "detail": "Largest non-footer text is 7.78% of page height. Expected at least 9.8475% based on reference page 38."
+        }
+      ],
+      "diversityWarnings": [],
+      "comparison": "passed",
+      "reviewer": "Codex · paired slide review of LibreOffice renders (AI)",
+      "review": [
+        {
+          "page": 1,
+          "verdict": "better",
+          "reason": "당일 답변율 90%가 가장 먼저 보인다. 옆에서 접수 400건과 당일 답변 360건도 확인할 수 있다."
+        },
+        {
+          "page": 2,
+          "verdict": "better",
+          "reason": "노란 막대 하나가 배송 위치 문의 210건을 가리킨다. 집계 기준을 적은 하단의 노란 띠와 시선을 나누지 않는다."
+        },
+        {
+          "page": 3,
+          "verdict": "better",
+          "reason": "택배사가 물건을 받은 시각과 다음 조회 시각을 한 줄씩 비교할 수 있다."
+        },
+        {
+          "page": 4,
+          "verdict": "equal",
+          "reason": "건수와 시간을 노란색으로 구분했고 정의도 커졌다. 제외 조건은 흰 배경의 이전 버전보다 덜 두드러진다."
+        }
+      ]
+    },
+    "culture": {
+      "inputs": {
+        "brief": "2f0d490ee2b846ab029232fd14ab56d26638937c59c531e5a04b000dbca6e36d",
+        "source": "a545a779746f895c42ecd7b321e42df08856148a33622e08aa49efdc7c08255d",
+        "notes": "1f2342e31ccbadffb9d7b3bd54146bc6bd01d3234f32dbf9148d1e2e174f9798"
+      },
+      "pptxSha256": "b7eb318605cbc04d748207f6e8459aaf82b25fb5304254978f9e8fa6e2833ea7",
+      "previousPptxSha256": "7cb4167701922e35f4e0c397f14f80550f146dc2f26c02e83b2c97a111fe1a6c",
+      "sourceSha256": "a545a779746f895c42ecd7b321e42df08856148a33622e08aa49efdc7c08255d",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [
+        "No recognized quantitative claims. Review qualitative statements and unparsed units manually."
+      ],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 4,
+        "notes": 4,
+        "texts": 43,
+        "tables": 0,
+        "cells": 0,
+        "charts": 0
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [
+        {
+          "page": 2,
+          "code": "smaller-focal-type",
+          "detail": "Largest rendered type lost over 20% of relative height"
+        },
+        {
+          "page": 2,
+          "code": "reference-focus",
+          "detail": "Largest non-footer text is 7.78% of page height. Expected at least 8.931% based on reference page 10."
+        }
+      ],
+      "diversityWarnings": [],
+      "comparison": "passed",
+      "reviewer": "Codex · paired slide review of LibreOffice renders (AI)",
+      "review": [
+        {
+          "page": 1,
+          "verdict": "better",
+          "reason": "도서관과 반납함을 잇는 노란 동선이 팀의 업무를 표지에서 보여 준다."
+        },
+        {
+          "page": 2,
+          "verdict": "better",
+          "reason": "‘선택’과 ‘혼선’은 오른쪽으로 옮기고 작성자와 동료가 묻는 두 문장을 크게 배치했다."
+        },
+        {
+          "page": 3,
+          "verdict": "equal",
+          "reason": "장소별 행동과 관찰 항목은 찾기 쉽다. 입구부터 반납함까지 이동 순서는 가로 연결선이 있던 이전 안이 더 직접적이다."
+        },
+        {
+          "page": 4,
+          "verdict": "better",
+          "reason": "세 준비물을 한 줄씩 정리해 지원자가 가져올 결과물과 설명할 내용을 차례로 확인할 수 있다."
+        }
+      ]
+    },
+    "conference": {
+      "inputs": {
+        "brief": "f07f9ab162daf5fd21a559a64f43a1cc4cd72fb3af98afb8053eca6ed5c4ce1c",
+        "source": "e7e7c3447cf49a4e19b367ff08d75fdcf9cd812d6a465f1ccc6a1f5ca4401b9c",
+        "notes": "4e7645e70d7bd931729e03da8e7b0134de8e73ec6693079be4975d7755ae70ff"
+      },
+      "pptxSha256": "928b5972669367833c9bf5ba02ff51ca77a461aa88935be32f81435ba7e0d6bb",
+      "previousPptxSha256": "dc3500525f941276f98fc0ca7d7872405d6f42ad4a2194a48bdbde3c5cadebc2",
+      "sourceSha256": "e7e7c3447cf49a4e19b367ff08d75fdcf9cd812d6a465f1ccc6a1f5ca4401b9c",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 4,
+        "notes": 4,
+        "texts": 37,
+        "tables": 0,
+        "cells": 0,
+        "charts": 0
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [],
+      "diversityWarnings": [],
+      "comparison": "passed",
+      "reviewer": "Codex · paired slide review of LibreOffice renders (AI)",
+      "review": [
+        {
+          "page": 1,
+          "verdict": "better",
+          "reason": "질문을 두 줄로 나눴다. 차콜 바탕과 큰 노란 글자가 뒤의 기술 도식과 이어진다."
+        },
+        {
+          "page": 2,
+          "verdict": "better",
+          "reason": "같은 검색어에서 언어별로 갈라지는 연결선을 밝게 표시하고 병합 조건을 같은 색으로 묶었다."
+        },
+        {
+          "page": 3,
+          "verdict": "better",
+          "reason": "요청별 조회 80회와 병합 후 1회를 양쪽에 놓았다. 흰 점 80개와 노란 점 하나가 두 수치의 차이를 보여 준다."
+        },
+        {
+          "page": 4,
+          "verdict": "better",
+          "reason": "흩어져 있던 세 항목을 순서대로 세우고 시간 상한과 병합 키 삭제 등 실제 대응을 크게 썼다."
+        }
+      ]
+    },
+    "postmortem": {
+      "inputs": {
+        "brief": "77046659475158bef4900c5980f2c34d3479b123ccf2444e26a683292cfa1a3e",
+        "source": "745bb166aaafedabe6d49682b9433373c7355c0612f6a684bc23c666731c3124",
+        "notes": "462e06e9040643a43607b63e47fb36926f9f67faaaa0a3093ae452d5e272eaa8"
+      },
+      "pptxSha256": "7480f2df284f010aa10f9ecfb39336f31b0c08945eb9e4da955fd46dc2524ada",
+      "previousPptxSha256": "f4cb4cc7594f279dd94c410d48d330e6d8fe23fc26336276488241d2493da7dd",
+      "sourceSha256": "745bb166aaafedabe6d49682b9433373c7355c0612f6a684bc23c666731c3124",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 5,
+        "notes": 5,
+        "texts": 54,
+        "tables": 0,
+        "cells": 0,
+        "charts": 0
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [
+        {
+          "page": 3,
+          "code": "reference-focus",
+          "detail": "Largest non-footer text is 7.78% of page height. Expected at least 8.931% based on reference page 10."
+        }
+      ],
+      "diversityWarnings": [],
+      "comparison": "passed",
+      "reviewer": "Codex · paired slide review of LibreOffice renders (AI)",
+      "review": [
+        {
+          "page": 1,
+          "verdict": "better",
+          "reason": "지연 시간 18분을 크게 표시했다. 예매 정상 처리와 결제 내역 보존 문구는 분리해 남겼다."
+        },
+        {
+          "page": 2,
+          "verdict": "better",
+          "reason": "6분과 12분의 차이를 눈금 간격에 반영해 배포 복원 뒤에도 정상화까지 시간이 걸렸음을 보여 준다."
+        },
+        {
+          "page": 3,
+          "verdict": "equal",
+          "reason": "작업자에서 갈라지는 두 관찰 항목의 글씨가 커졌다. 기존 화면에서도 분기 관계는 명확했다."
+        },
+        {
+          "page": 4,
+          "verdict": "better",
+          "reason": "배포 중단을 제안하는 조건과 대응만 노란 글자로 묶었다. 세 행에서 확인할 행동을 같은 위치에 놓았다."
+        },
+        {
+          "page": 5,
+          "verdict": "equal",
+          "reason": "담당자별로 전달할 정보가 커졌다. 이전의 노란 면이 주던 인계 장면의 강조는 줄었다."
+        }
+      ]
+    },
+    "strategy": {
+      "inputs": {
+        "brief": "b6dc9c0927d29ede57448e54939fbacd075eebafb3330c2133bb24a77f450414",
+        "source": "838baa0f2ba20856259f591c874c8a074262027524bb4b911ba2e2ed465246c0",
+        "notes": "44426e51be5ffcd768ad930fdb57e277f24e5077a2104c58ff8067ac8a1782cc"
+      },
+      "pptxSha256": "65a033e7bd6a597a51953e512ce4f1430a815543f4be60d0fb3d38ed1eab0092",
+      "previousPptxSha256": "0a214ffb669031280d6120023c89679d526ef854eb9f2924b896b6bd480fc096",
+      "sourceSha256": "838baa0f2ba20856259f591c874c8a074262027524bb4b911ba2e2ed465246c0",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [
+        "No recognized quantitative claims. Review qualitative statements and unparsed units manually."
+      ],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 5,
+        "notes": 5,
+        "texts": 44,
+        "tables": 1,
+        "cells": 70,
+        "charts": 0
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [],
+      "diversityWarnings": [],
+      "comparison": "passed",
+      "reviewer": "Codex · paired slide review of LibreOffice renders (AI)",
+      "review": [
+        {
+          "page": 1,
+          "verdict": "equal",
+          "reason": "새 표지는 마을 책과 배달 시범안을 두 줄로 강조한다. 짧은 제안명은 이전 한 줄 표지에서도 잘 읽힌다."
+        },
+        {
+          "page": 2,
+          "verdict": "equal",
+          "reason": "마을회관이 질문에 대한 답으로 먼저 보인다. 노란 화면이 두 장 연속이라 전환 효과는 약하다."
+        },
+        {
+          "page": 3,
+          "verdict": "better",
+          "reason": "도서관과 마을버스, 마을회관의 이름을 키우고 마지막 수령 지점에만 노란 표시를 뒀다."
+        },
+        {
+          "page": 4,
+          "verdict": "better",
+          "reason": "두 업무가 겹치는 3월과 각 업무의 운영 기간이 구분된다. 겹치지 않는 달은 차콜로 통일했다."
+        },
+        {
+          "page": 5,
+          "verdict": "better",
+          "reason": "준비 사항 세 가지를 같은 열에 맞추고, 시범 기록 검토 뒤 운영 여부를 판단한다는 조건을 위에 뒀다."
+        }
+      ]
+    },
+    "ux": {
+      "inputs": {
+        "brief": "d4bb464b382b1348ef10080041e1a6446ccec6243d1a49739fb6c3716a649e1e",
+        "source": "086cf83cb5efb411dc33c1f794430807e829e939f2a6b8790d0058dc28175ebc",
+        "notes": "5eed9e6a0629628ec1870614f56654004f2582c3f5010c76611416dad908b5c6"
+      },
+      "pptxSha256": "ab3c387854efc6728ff31705c1f7dac75ab54ebf71bb463204c6e1ed47eb9e06",
+      "previousPptxSha256": "74cc4097333e70610e5918d6ef7f03ebe3f45275c71b303b3a9fc92341638acb",
+      "sourceSha256": "086cf83cb5efb411dc33c1f794430807e829e939f2a6b8790d0058dc28175ebc",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [
+        "No recognized quantitative claims. Review qualitative statements and unparsed units manually."
+      ],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 4,
+        "notes": 4,
+        "texts": 32,
+        "tables": 1,
+        "cells": 9,
+        "charts": 0
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [
+        {
+          "page": 1,
+          "code": "decision-basis",
+          "detail": "결정 요청의 근거를 어느 장에서 확인할 수 있는지 검토하세요."
+        }
+      ],
+      "diversityWarnings": [],
+      "comparison": "passed",
+      "reviewer": "Codex · paired slide review of LibreOffice renders (AI)",
+      "review": [
+        {
+          "page": 1,
+          "verdict": "equal",
+          "reason": "두 줄 제목으로 문제 상황에 무게를 줬다. 이전 표지의 한 줄 구성도 충분히 읽힌다."
+        },
+        {
+          "page": 2,
+          "verdict": "better",
+          "reason": "손님이 예상한 결제와 실제로 열리는 배송지 확인 화면을 나란히 비교할 수 있다."
+        },
+        {
+          "page": 3,
+          "verdict": "better",
+          "reason": "버튼 문구 열을 강조해 ‘배송지 확인’과 ‘결제하기’가 어떤 화면으로 이어지는지 빠르게 대조할 수 있다."
+        },
+        {
+          "page": 4,
+          "verdict": "better",
+          "reason": "누르기 전, 선택 순간, 주소 변경 단계에서 관찰할 행동이 커졌다. 조사 범위는 제목 아래에서 확인할 수 있다."
+        }
+      ]
+    },
+    "research": {
+      "inputs": {
+        "brief": "8c7fc14e24126b662ae063ebd020505c81cb0d0fb4111809005aa0b99bb3d334",
+        "source": "6b52a178623e237ea4edb2a7d91ae5861db7ff1f79ca17412b1c46f595afc7cb",
+        "notes": "30efb1a1d56c0d2cee5f70649e05f20fd8b4bc09e30dd9eeffe1888a425484dd"
+      },
+      "pptxSha256": "a713877116fb163a2123399a6b801dd92984f5ba21293475741f31395b0a0f0b",
+      "previousPptxSha256": "20b221e38b09366c7cee60a9ebb7a2e94f659842c9735cfcbeb3d8f8c010b696",
+      "sourceSha256": "6b52a178623e237ea4edb2a7d91ae5861db7ff1f79ca17412b1c46f595afc7cb",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 5,
+        "notes": 5,
+        "texts": 37,
+        "tables": 1,
+        "cells": 9,
+        "charts": 0
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [
+        {
+          "page": 2,
+          "code": "smaller-focal-type",
+          "detail": "Largest rendered type lost over 20% of relative height"
+        },
+        {
+          "page": 2,
+          "code": "reference-focus",
+          "detail": "Largest non-footer text is 7.5% of page height. Expected at least 8.931% based on reference page 10."
+        }
+      ],
+      "diversityWarnings": [],
+      "comparison": "passed",
+      "reviewer": "Codex · paired slide review of LibreOffice renders (AI)",
+      "review": [
+        {
+          "page": 1,
+          "verdict": "better",
+          "reason": "노란 커튼과 마이크가 있는 빈 강의실로 무엇을 실험하는지 보여 준다."
+        },
+        {
+          "page": 2,
+          "verdict": "better",
+          "reason": "커튼을 바꾸고 음원을 유지하는 방법을 각각 큰 문장으로 제시했다. 위치 고정 조건은 왼쪽에 남겼다."
+        },
+        {
+          "page": 3,
+          "verdict": "better",
+          "reason": "커튼을 닫았을 때의 1.2초와 1.5초가 같은 열에서 강조된다. 두 위치의 열림 수치와 바로 대조된다."
+        },
+        {
+          "page": 4,
+          "verdict": "equal",
+          "reason": "측정한 잔향과 조사하지 않은 이해도를 분리했다. 두 범위를 가르는 면은 이전 안에서 더 선명했다."
+        },
+        {
+          "page": 5,
+          "verdict": "better",
+          "reason": "청중이 있는 강의실에서 할 두 실험을 실제 행동 중심의 문장으로 읽을 수 있다."
+        }
+      ]
+    },
+    "demo": {
+      "inputs": {
+        "brief": "00fa2540dc8034b2375cf82b6e7aa009cd45996ae17e210954e2c8f986581b25",
+        "source": "f92390d18090ae3ceb9136a3ab1659b995494b1f422ca572eebc97ed49de3c03",
+        "notes": "a3033cc17309e7d29584ea16b413f07cc41258466d07f18897560066203a0069"
+      },
+      "pptxSha256": "574a866beae3fc81adba63e9233176145a193bb2a12864eeb988a8ed956541e6",
+      "previousPptxSha256": "b60364768a753ecf96be5c69b5837f02b354106575bc4607a37db50e0fc7e1a9",
+      "sourceSha256": "f92390d18090ae3ceb9136a3ab1659b995494b1f422ca572eebc97ed49de3c03",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [
+        "No recognized quantitative claims. Review qualitative statements and unparsed units manually."
+      ],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 4,
+        "notes": 4,
+        "texts": 40,
+        "tables": 0,
+        "cells": 0,
+        "charts": 0
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [],
+      "diversityWarnings": [],
+      "comparison": "passed",
+      "reviewer": "Codex · paired slide review of LibreOffice renders (AI)",
+      "review": [
+        {
+          "page": 1,
+          "verdict": "better",
+          "reason": "드릴과 배터리 이미지로 대여할 물건을 바로 알 수 있다. 콘퍼런스 및 연구 발표와 구분되는 표지다."
+        },
+        {
+          "page": 2,
+          "verdict": "better",
+          "reason": "선택한 날짜에서 예약 가능한 경우와 모두 대여 중인 경우로 갈라지는 조건을 크게 표시했다."
+        },
+        {
+          "page": 3,
+          "verdict": "better",
+          "reason": "공구를 받을 때 회원과 직원이 확인할 항목을 나누고 인계 후 앱의 ‘대여 중’ 상태를 강조했다."
+        },
+        {
+          "page": 4,
+          "verdict": "equal",
+          "reason": "상태별로 어떻게 행동해야 하는지 커졌다. 두 상태를 색으로 구분했던 이전 안도 비교에 유리하다."
+        }
+      ]
+    },
+    "brand": {
+      "inputs": {
+        "brief": "755a15b220bf78728c8be168348f278a8f65b023271f87194cd040eecd35ea91",
+        "source": "4562a7ee1a9ca4b55fabefa2f44869b2c57a943157b64f8a0df59c1cc6ca7141",
+        "notes": "5ea85a05b05dd3525903c86d51cabfe657cb5dac9a9baf10ac49c67839a1cffc"
+      },
+      "pptxSha256": "f07aca3d8dea9d2f1ea591a6ef563ccbf7b3e7ff160c8d7ca11a5fe65f34d4e0",
+      "previousPptxSha256": "e445287291eee6e4003dc9d30643508cb170b8024fec28c376b0f785107a5eef",
+      "sourceSha256": "4562a7ee1a9ca4b55fabefa2f44869b2c57a943157b64f8a0df59c1cc6ca7141",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [
+        "No recognized quantitative claims. Review qualitative statements and unparsed units manually."
+      ],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 4,
+        "notes": 4,
+        "texts": 34,
+        "tables": 0,
+        "cells": 0,
+        "charts": 0
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [
+        {
+          "page": 2,
+          "code": "reference-focus",
+          "detail": "Largest non-footer text is 7.78% of page height. Expected at least 8.931% based on reference page 10."
+        }
+      ],
+      "diversityWarnings": [],
+      "comparison": "passed",
+      "reviewer": "Codex · paired slide review of LibreOffice renders (AI)",
+      "review": [
+        {
+          "page": 1,
+          "verdict": "better",
+          "reason": "차콜 바탕이 칩 사진의 어두운 배경과 이어져 금빛 기판과 제목에 시선이 모인다."
+        },
+        {
+          "page": 2,
+          "verdict": "equal",
+          "reason": "두 칩의 이름이 커지고 그림과 글의 위치가 바뀌었다. 기판 삽화는 기존에도 역할을 잘했다."
+        },
+        {
+          "page": 3,
+          "verdict": "better",
+          "reason": "관찰과 그리기, 이름 붙이기 세 활동을 굵은 글씨로 분리했다. 밝은 제목과 차콜 배경이 전시 표지와 이어진다."
+        },
+        {
+          "page": 4,
+          "verdict": "better",
+          "reason": "여럿이 그린 그림이 공동 작품이 된다는 결론을 가장 크게 강조해 전시 흐름을 마무리했다."
+        }
+      ]
+    },
+    "training": {
+      "inputs": {
+        "brief": "baf6572ce25a7c2afe52737d627898a26fb49b2035501725dff8bcc4b8b57142",
+        "source": "8f816c4af638b282930a0ca8642d35d05a9bacdff1444cee88ecf70ec1d164a6",
+        "notes": "a66f04126e8bc07609a0438a6c3d2dc87dd9ffbac1e1c8d6ac1d1253042fe60c"
+      },
+      "pptxSha256": "09892a2a8022b4267861f3ebc9b8f67f480bbc7f19df7ae76426dcfabbfe97fc",
+      "previousPptxSha256": "3282e21395fbe719ccb09d4efe2b99fcce673017c37eed423ae9fcd3feeccda8",
+      "sourceSha256": "8f816c4af638b282930a0ca8642d35d05a9bacdff1444cee88ecf70ec1d164a6",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [
+        "No recognized quantitative claims. Review qualitative statements and unparsed units manually."
+      ],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 4,
+        "notes": 4,
+        "texts": 30,
+        "tables": 1,
+        "cells": 12,
+        "charts": 0
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [
+        {
+          "page": 2,
+          "code": "light-to-dark",
+          "detail": "Check the change in background and reading contrast"
+        },
+        {
+          "page": 3,
+          "code": "yellow-emphasis-lost",
+          "detail": "A large yellow focal area lost more than half its coverage"
+        },
+        {
+          "page": 4,
+          "code": "yellow-emphasis-lost",
+          "detail": "A large yellow focal area lost more than half its coverage"
+        }
+      ],
+      "diversityWarnings": [],
+      "comparison": "passed",
+      "reviewer": "Codex · paired slide review of LibreOffice renders (AI)",
+      "review": [
+        {
+          "page": 1,
+          "verdict": "better",
+          "reason": "‘사전 점검’을 한 줄에 묶고 서버 사진을 끝까지 넓혀 점검 대상과 제목을 함께 읽을 수 있다."
+        },
+        {
+          "page": 2,
+          "verdict": "better",
+          "reason": "동과 장비명을 대조한 결과가 노란 글자로 모인다. 표의 각 행을 따라 일치 여부를 확인하기 쉽다."
+        },
+        {
+          "page": 3,
+          "verdict": "equal",
+          "reason": "중단 행동은 커졌고 불일치 조건은 상대적으로 작다. 멀리서 보는 교육에서는 이전의 노란 경고 면도 장점이 있다."
+        },
+        {
+          "page": 4,
+          "verdict": "better",
+          "reason": "기록지 전달, 표찰 대조, 결과 설명이 인계 순서대로 정렬돼 단계별 책임을 읽기 쉽다."
+        }
+      ]
+    },
+    "decision": {
+      "inputs": {
+        "brief": "85ba41518d0471699dd8d96185d269f02af4afbfb49c05f670361bac048c0257",
+        "source": "59d670bede8c3c8260267fb91878cd30b01a09b70bb2f85144cb9d94adfc68b9",
+        "notes": "d76226349b95311b748c4c83fb996c99100c7e73f79a91d6cb59a3e5b864ea9f"
+      },
+      "pptxSha256": "4445bd1c2b85e9561fb42cb9d38535550df9c8b84b1da78de4e7ba616877ded7",
+      "previousPptxSha256": "d08e3035746a7b96a9ccac801d2572bbee4fc26639ff1e5758077793d3db6d9e",
+      "sourceSha256": "59d670bede8c3c8260267fb91878cd30b01a09b70bb2f85144cb9d94adfc68b9",
+      "scope": "source",
+      "notesCompared": true,
+      "approval": {
+        "status": "pending",
+        "blockers": []
+      },
+      "factsWarnings": [
+        "No recognized quantitative claims. Review qualitative statements and unparsed units manually."
+      ],
+      "office": "passed",
+      "render": "passed",
+      "native": {
+        "slides": 4,
+        "notes": 4,
+        "texts": 27,
+        "tables": 1,
+        "cells": 12,
+        "charts": 0
+      },
+      "coverage": {
+        "required": 1,
+        "preferred": 1,
+        "weighted": 1,
+        "nativeTextCharacters": 1
+      },
+      "visualWarnings": [
+        {
+          "page": 3,
+          "code": "smaller-focal-type",
+          "detail": "Largest rendered type lost over 20% of relative height"
+        },
+        {
+          "page": 3,
+          "code": "reference-focus",
+          "detail": "Largest non-footer text is 7.78% of page height. Expected at least 8.931% based on reference page 10."
+        }
+      ],
+      "diversityWarnings": [],
+      "comparison": "passed",
+      "reviewer": "Codex · paired slide review of LibreOffice renders (AI)",
+      "review": [
+        {
+          "page": 1,
+          "verdict": "better",
+          "reason": "명조체와 여백을 사용해 편집회의에서 논의할 질문 하나에 시선이 머문다."
+        },
+        {
+          "page": 2,
+          "verdict": "better",
+          "reason": "아직 정해지지 않은 두 인쇄 방식의 제목을 동등하게 강조했다. 기존의 한쪽 열 전체에만 있던 배경색을 없앴다."
+        },
+        {
+          "page": 3,
+          "verdict": "better",
+          "reason": "‘납기’와 ‘기한’보다 인쇄소와 서점에 각각 확인할 내용을 크게 썼다. 읽는 순서가 질문 대상에서 내용으로 이어진다."
+        },
+        {
+          "page": 4,
+          "verdict": "equal",
+          "reason": "납기에 따라 검토할 행동이 커졌다. 두 조건의 구분은 색면이 나뉜 이전 화면도 분명했다."
+        }
+      ]
+    }
+  }
+}

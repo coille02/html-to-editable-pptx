@@ -1,0 +1,139 @@
+{
+  "lang": "ko",
+  "audience": "실시간 영상 대화의 활용 범위를 살펴보는 제품 및 운영 담당자",
+  "purpose": "화면 변화에 반응하는 대화를 시연하고 평가 결과, 제공 범위와 사용자의 확인 사항을 구분한다.",
+  "direction": "product",
+  "design": {
+    "theme": "blueprint",
+    "mode": "auto",
+    "signals": [
+      "flow"
+    ],
+    "palette": "navy",
+    "cover": "yellow",
+    "bodyPalette": "visualize"
+  },
+  "slides": [
+    {
+      "page": 1,
+      "kind": "cover",
+      "layout": "type-cover",
+      "candidates": [
+        "type-cover"
+      ],
+      "explicit": false,
+      "composition": "concept-cover",
+      "referencePage": 55,
+      "intent": "opening",
+      "question": "사용자와 AI가 화면을 보며 어떻게 대화할까?",
+      "reason": "표지 아래쪽에 주제와 모델명을 묶고 여백을 넓게 둔다."
+    },
+    {
+      "page": 2,
+      "kind": "lead",
+      "layout": "hero-stat",
+      "candidates": [
+        "hero-stat",
+        "type-cover",
+        "art-cover"
+      ],
+      "explicit": false,
+      "composition": "concept-lead",
+      "referencePage": 56,
+      "intent": "feature",
+      "question": "말하는 도중 화면이 바뀌면 무엇을 인식하나?",
+      "reason": "상황 설명 뒤에 듣기와 말하기, 보기의 동시 처리를 강조한다."
+    },
+    {
+      "page": 3,
+      "kind": "steps",
+      "layout": "ordered-flow",
+      "candidates": [
+        "ordered-flow"
+      ],
+      "explicit": false,
+      "composition": "ordered-flow",
+      "bodySignals": [
+        "three-stages"
+      ],
+      "bodyFallback": false,
+      "bodyCandidates": [
+        "ordered-flow",
+        "process"
+      ],
+      "referencePage": 57,
+      "intent": "walkthrough",
+      "question": "오류율 그래프로 대화 중 화면 전환을 어떻게 시연할까?",
+      "reason": "시점과 사용자 동작, 확인할 반응을 각 행의 같은 위치에 놓는다."
+    },
+    {
+      "page": 4,
+      "kind": "table",
+      "layout": "comparison-table",
+      "candidates": [
+        "comparison-table"
+      ],
+      "explicit": false,
+      "composition": "comparison-table",
+      "bodySignals": [
+        "table"
+      ],
+      "bodyFallback": false,
+      "bodyCandidates": [
+        "comparison-table"
+      ],
+      "referencePage": 58,
+      "intent": "comparison",
+      "question": "세 평가에서 성공으로 센 것은 각각 무엇인가?",
+      "reason": "평가 주체, 전체와 성공 건수, 판정 기준을 분리하고 위임의 한계를 남긴다."
+    },
+    {
+      "page": 5,
+      "kind": "metrics",
+      "layout": "paired-stat",
+      "candidates": [
+        "paired-stat"
+      ],
+      "explicit": false,
+      "composition": "paired-stat",
+      "bodySignals": [
+        "three-metrics"
+      ],
+      "bodyFallback": false,
+      "bodyCandidates": [
+        "paired-stat",
+        "metric-columns"
+      ],
+      "referencePage": 59,
+      "intent": "availability",
+      "question": "모바일 요금제와 API에서 영상 입력 지원은 어떻게 다른가?",
+      "reason": "긴 요금제 이름을 행으로 정리하고 지원 범위와 시작 위치를 구분한다."
+    },
+    {
+      "page": 6,
+      "kind": "actions",
+      "layout": "decision-split",
+      "candidates": [
+        "decision-split",
+        "checklist",
+        "field-register"
+      ],
+      "explicit": false,
+      "composition": "review-columns",
+      "bodySignals": [
+        "actions"
+      ],
+      "bodyFallback": false,
+      "bodyCandidates": [
+        "review-columns",
+        "decision-split",
+        "checklist",
+        "field-register"
+      ],
+      "referencePage": 60,
+      "intent": "demo",
+      "question": "빠른 전환이나 작은 글자, 저장 여부를 어떻게 확인할까?",
+      "reason": "세 상황과 확인 동작을 열로 나열하고 사용자의 최종 확인을 강조한다."
+    }
+  ]
+}

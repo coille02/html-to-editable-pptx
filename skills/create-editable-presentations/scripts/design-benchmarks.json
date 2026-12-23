@@ -1,341 +1,485 @@
 {
-  "pdfSha256": "9d89005773a4c773d86da44c0101959c3b778ad62e48ca61b0af06e8a7033e6f",
+  "pdfSha256": "9174623024a01fba31d63942c7d13899f922dc0957009a3cac8285351d1f2870",
   "pages": {
     "1": {
       "layout": "art-cover",
       "peakTypePct": 18.34,
-      "textAreaPct": 24.88,
-      "darkPct": 85.71,
-      "yellowPct": 2.87,
-      "minContrast": 11.33
+      "textAreaPct": 18.68,
+      "darkPct": 86.79,
+      "yellowPct": 2.81,
+      "minContrast": 14.43
     },
     "2": {
       "layout": "number-table",
-      "peakTypePct": 6.67,
-      "textAreaPct": 22.38,
-      "darkPct": 9.13,
+      "peakTypePct": 7.91,
+      "textAreaPct": 17.58,
+      "darkPct": 8.67,
       "yellowPct": 3.61,
-      "minContrast": 7.82
+      "minContrast": 7.48
     },
     "3": {
       "layout": "branch-path",
-      "peakTypePct": 7.22,
-      "textAreaPct": 23.01,
-      "darkPct": 94.88,
-      "yellowPct": 0.63,
+      "peakTypePct": 7.91,
+      "textAreaPct": 18.35,
+      "darkPct": 95.96,
+      "yellowPct": 0.62,
       "minContrast": 10.3
     },
     "4": {
       "layout": "decision-split",
       "peakTypePct": 14.29,
-      "textAreaPct": 26.45,
-      "darkPct": 3.41,
-      "yellowPct": 31.26,
-      "minContrast": 7.82
+      "textAreaPct": 23.58,
+      "darkPct": 3.15,
+      "yellowPct": 31.36,
+      "minContrast": 7.48
     },
     "5": {
       "layout": "type-cover",
-      "peakTypePct": 16.26,
-      "textAreaPct": 29.22,
-      "darkPct": 5.93,
-      "yellowPct": 92.66,
-      "minContrast": 13.08
+      "peakTypePct": 17.78,
+      "textAreaPct": 22.48,
+      "darkPct": 5.24,
+      "yellowPct": 94.08,
+      "minContrast": 13.09
     },
     "6": {
       "layout": "bar-comparison",
-      "peakTypePct": 6.39,
-      "textAreaPct": 18.41,
-      "darkPct": 2.36,
-      "yellowPct": 9.58,
-      "minContrast": 7.82
+      "peakTypePct": 7.22,
+      "textAreaPct": 14.72,
+      "darkPct": 1.8,
+      "yellowPct": 9.63,
+      "minContrast": 7.48
     },
     "7": {
       "layout": "hero-stat",
       "peakTypePct": 12.09,
-      "textAreaPct": 21.51,
-      "darkPct": 2.84,
-      "yellowPct": 36.05,
-      "minContrast": 7.82
+      "textAreaPct": 20.93,
+      "darkPct": 2.76,
+      "yellowPct": 36.31,
+      "minContrast": 7.48
     },
     "8": {
       "layout": "decision-split",
-      "peakTypePct": 6.67,
-      "textAreaPct": 23.4,
-      "darkPct": 24.35,
-      "yellowPct": 21.99,
-      "minContrast": 7.82
+      "peakTypePct": 7.63,
+      "textAreaPct": 19.77,
+      "darkPct": 23.97,
+      "yellowPct": 22.04,
+      "minContrast": 7.48
     },
     "9": {
       "layout": "art-cover",
-      "peakTypePct": 10.13,
-      "textAreaPct": 13.76,
-      "darkPct": 17.1,
-      "yellowPct": 70.82,
-      "minContrast": 7.03
+      "peakTypePct": 10.69,
+      "textAreaPct": 11.76,
+      "darkPct": 16.67,
+      "yellowPct": 71.46,
+      "minContrast": 12.68
     },
     "10": {
       "layout": "evidence-pair",
-      "peakTypePct": 12.78,
-      "textAreaPct": 34.01,
-      "darkPct": 3.96,
-      "yellowPct": 36.39,
-      "minContrast": 7.82
+      "peakTypePct": 13.74,
+      "textAreaPct": 21.94,
+      "darkPct": 3.41,
+      "yellowPct": 37.68,
+      "minContrast": 7.48
     },
     "11": {
       "layout": "scope-map",
-      "peakTypePct": 6.67,
-      "textAreaPct": 23.47,
-      "darkPct": 2.38,
-      "yellowPct": 4.83,
-      "minContrast": 7.82
+      "peakTypePct": 7.08,
+      "textAreaPct": 16.4,
+      "darkPct": 8.15,
+      "yellowPct": 5.86,
+      "minContrast": 7.48
     },
     "12": {
       "layout": "option-matrix",
-      "peakTypePct": 9.04,
-      "textAreaPct": 28.49,
-      "darkPct": 93.31,
-      "yellowPct": 0.6,
-      "minContrast": 10.3
+      "peakTypePct": 8.48,
+      "textAreaPct": 18.83,
+      "darkPct": 95.19,
+      "yellowPct": 0.53,
+      "minContrast": 10.58
     },
     "13": {
       "layout": "comparison-table",
-      "peakTypePct": 6.26,
-      "textAreaPct": 24.06,
-      "darkPct": 7.28,
-      "yellowPct": 3.39,
-      "minContrast": 7.82
+      "peakTypePct": 7.08,
+      "textAreaPct": 17.87,
+      "darkPct": 7.55,
+      "yellowPct": 3.55,
+      "minContrast": 7.48
     },
     "14": {
       "layout": "paired-stat",
-      "peakTypePct": 10.0,
-      "textAreaPct": 30.77,
-      "darkPct": 24.27,
-      "yellowPct": 0.17,
-      "minContrast": 7.82
+      "peakTypePct": 13.2,
+      "textAreaPct": 20.95,
+      "darkPct": 3.44,
+      "yellowPct": 22.78,
+      "minContrast": 7.48
     },
     "15": {
       "layout": "topology-map",
-      "peakTypePct": 6.11,
-      "textAreaPct": 27.94,
-      "darkPct": 8.91,
-      "yellowPct": 3.55,
-      "minContrast": 7.09
+      "peakTypePct": 7.08,
+      "textAreaPct": 16.38,
+      "darkPct": 23.84,
+      "yellowPct": 2.7,
+      "minContrast": 7.48
     },
     "16": {
       "layout": "cost-breakdown",
-      "peakTypePct": 6.39,
-      "textAreaPct": 26.69,
-      "darkPct": 2.84,
+      "peakTypePct": 10.83,
+      "textAreaPct": 16.56,
+      "darkPct": 2.16,
       "yellowPct": 0.44,
-      "minContrast": 7.82
+      "minContrast": 7.48
     },
     "17": {
       "layout": "number-table",
-      "peakTypePct": 6.11,
-      "textAreaPct": 28.93,
-      "darkPct": 8.9,
-      "yellowPct": 1.12,
-      "minContrast": 7.82
+      "peakTypePct": 7.08,
+      "textAreaPct": 16.33,
+      "darkPct": 8.51,
+      "yellowPct": 6.84,
+      "minContrast": 7.48
     },
     "18": {
       "layout": "cost-comparison",
-      "peakTypePct": 5.98,
-      "textAreaPct": 21.75,
-      "darkPct": 4.33,
+      "peakTypePct": 7.08,
+      "textAreaPct": 15.6,
+      "darkPct": 3.53,
       "yellowPct": 2.81,
-      "minContrast": 7.82
+      "minContrast": 7.48
     },
     "19": {
       "layout": "monthly-schedule",
-      "peakTypePct": 6.26,
-      "textAreaPct": 22.03,
-      "darkPct": 8.29,
-      "yellowPct": 1.01,
-      "minContrast": 7.82
+      "peakTypePct": 7.08,
+      "textAreaPct": 13.71,
+      "darkPct": 8.76,
+      "yellowPct": 1.23,
+      "minContrast": 7.48
     },
     "20": {
       "layout": "decision-split",
-      "peakTypePct": 13.2,
-      "textAreaPct": 27.21,
-      "darkPct": 4.46,
-      "yellowPct": 93.89,
-      "minContrast": 6.47
+      "peakTypePct": 15.15,
+      "textAreaPct": 22.08,
+      "darkPct": 3.68,
+      "yellowPct": 95.26,
+      "minContrast": 12.69
     },
     "21": {
       "layout": "type-cover",
       "peakTypePct": 13.33,
-      "textAreaPct": 29.31,
-      "darkPct": 93.17,
-      "yellowPct": 1.54,
-      "minContrast": 10.5
+      "textAreaPct": 22.71,
+      "darkPct": 94.6,
+      "yellowPct": 1.46,
+      "minContrast": 9.86
     },
     "22": {
       "layout": "ordered-flow",
-      "peakTypePct": 6.67,
-      "textAreaPct": 22.97,
-      "darkPct": 0.0,
+      "peakTypePct": 7.5,
+      "textAreaPct": 16.53,
+      "darkPct": 1.19,
       "yellowPct": 0.0,
-      "minContrast": 7.06
+      "minContrast": 6.62
     },
     "23": {
       "layout": "branch-path",
-      "peakTypePct": 6.67,
-      "textAreaPct": 28.06,
-      "darkPct": 0.0,
+      "peakTypePct": 7.5,
+      "textAreaPct": 17.1,
+      "darkPct": 1.1,
       "yellowPct": 0.0,
-      "minContrast": 7.06
+      "minContrast": 6.62
     },
     "24": {
       "layout": "decision-table",
-      "peakTypePct": 6.67,
-      "textAreaPct": 25.6,
-      "darkPct": 7.9,
+      "peakTypePct": 7.5,
+      "textAreaPct": 21.07,
+      "darkPct": 9.48,
       "yellowPct": 0.0,
       "minContrast": 5.96
     },
     "25": {
       "layout": "decision-table",
-      "peakTypePct": 6.67,
-      "textAreaPct": 23.02,
-      "darkPct": 7.98,
+      "peakTypePct": 7.5,
+      "textAreaPct": 16.52,
+      "darkPct": 9.51,
       "yellowPct": 0.0,
       "minContrast": 5.96
     },
     "26": {
       "layout": "stop-go",
-      "peakTypePct": 6.94,
-      "textAreaPct": 25.64,
-      "darkPct": 94.15,
+      "peakTypePct": 7.5,
+      "textAreaPct": 21.0,
+      "darkPct": 95.43,
       "yellowPct": 0.51,
-      "minContrast": 10.5
+      "minContrast": 9.86
     },
     "27": {
       "layout": "comparison-table",
-      "peakTypePct": 6.67,
-      "textAreaPct": 25.68,
-      "darkPct": 3.16,
+      "peakTypePct": 7.5,
+      "textAreaPct": 22.31,
+      "darkPct": 5.09,
       "yellowPct": 0.0,
-      "minContrast": 6.76
+      "minContrast": 6.62
     },
     "28": {
       "layout": "decision-tree",
-      "peakTypePct": 6.67,
-      "textAreaPct": 24.15,
-      "darkPct": 0.0,
+      "peakTypePct": 7.5,
+      "textAreaPct": 18.96,
+      "darkPct": 1.44,
       "yellowPct": 0.0,
-      "minContrast": 6.37
+      "minContrast": 6.05
     },
     "29": {
       "layout": "evidence-pair",
-      "peakTypePct": 6.67,
-      "textAreaPct": 23.26,
-      "darkPct": 28.44,
+      "peakTypePct": 7.22,
+      "textAreaPct": 18.03,
+      "darkPct": 30.13,
       "yellowPct": 0.08,
-      "minContrast": 7.06
+      "minContrast": 6.62
     },
     "30": {
       "layout": "checklist",
-      "peakTypePct": 6.67,
-      "textAreaPct": 34.33,
-      "darkPct": 22.68,
-      "yellowPct": 0.46,
-      "minContrast": 7.06
+      "peakTypePct": 7.5,
+      "textAreaPct": 22.44,
+      "darkPct": 24.84,
+      "yellowPct": 0.5,
+      "minContrast": 6.62
     },
     "31": {
       "layout": "handoff-log",
-      "peakTypePct": 6.67,
-      "textAreaPct": 23.03,
-      "darkPct": 0.14,
-      "yellowPct": 33.35,
-      "minContrast": 6.99
+      "peakTypePct": 8.89,
+      "textAreaPct": 18.6,
+      "darkPct": 1.85,
+      "yellowPct": 33.32,
+      "minContrast": 6.62
     },
     "32": {
       "layout": "art-cover",
       "peakTypePct": 14.29,
-      "textAreaPct": 16.53,
-      "darkPct": 35.06,
-      "yellowPct": 46.53,
+      "textAreaPct": 15.22,
+      "darkPct": 34.88,
+      "yellowPct": 46.85,
       "minContrast": 5.96
     },
     "33": {
       "layout": "editorial-index",
-      "peakTypePct": 8.34,
-      "textAreaPct": 30.03,
-      "darkPct": 3.1,
-      "yellowPct": 9.26,
-      "minContrast": 6.91
+      "peakTypePct": 9.17,
+      "textAreaPct": 19.94,
+      "darkPct": 2.73,
+      "yellowPct": 9.49,
+      "minContrast": 7.18
     },
     "34": {
       "layout": "field-register",
-      "peakTypePct": 6.67,
-      "textAreaPct": 28.25,
-      "darkPct": 5.51,
+      "peakTypePct": 7.22,
+      "textAreaPct": 19.9,
+      "darkPct": 5.29,
       "yellowPct": 0.0,
-      "minContrast": 6.25
+      "minContrast": 6.79
     },
     "35": {
       "layout": "branch-path",
-      "peakTypePct": 6.39,
-      "textAreaPct": 27.07,
-      "darkPct": 90.33,
-      "yellowPct": 4.43,
+      "peakTypePct": 7.22,
+      "textAreaPct": 15.4,
+      "darkPct": 92.79,
+      "yellowPct": 4.51,
       "minContrast": 7.73
     },
     "36": {
       "layout": "decision-table",
-      "peakTypePct": 6.39,
-      "textAreaPct": 28.15,
-      "darkPct": 6.92,
+      "peakTypePct": 7.22,
+      "textAreaPct": 19.92,
+      "darkPct": 6.25,
       "yellowPct": 0.0,
-      "minContrast": 5.96
+      "minContrast": 6.71
     },
     "37": {
       "layout": "worked-example",
-      "peakTypePct": 6.8,
-      "textAreaPct": 28.5,
-      "darkPct": 40.42,
-      "yellowPct": 0.32,
-      "minContrast": 6.91
+      "peakTypePct": 7.08,
+      "textAreaPct": 17.03,
+      "darkPct": 40.86,
+      "yellowPct": 0.14,
+      "minContrast": 7.28
     },
     "38": {
       "layout": "bar-comparison",
-      "peakTypePct": 6.39,
-      "textAreaPct": 25.3,
-      "darkPct": 2.26,
+      "peakTypePct": 15.15,
+      "textAreaPct": 16.08,
+      "darkPct": 2.11,
       "yellowPct": 2.32,
       "minContrast": 6.9
     },
     "39": {
       "layout": "grouped-register",
-      "peakTypePct": 6.11,
-      "textAreaPct": 27.94,
-      "darkPct": 9.54,
-      "yellowPct": 1.27,
-      "minContrast": 6.91
+      "peakTypePct": 7.22,
+      "textAreaPct": 18.42,
+      "darkPct": 8.99,
+      "yellowPct": 1.18,
+      "minContrast": 7.28
     },
     "40": {
       "layout": "evidence-pair",
-      "peakTypePct": 6.11,
-      "textAreaPct": 34.99,
-      "darkPct": 91.83,
-      "yellowPct": 0.77,
+      "peakTypePct": 7.35,
+      "textAreaPct": 16.86,
+      "darkPct": 96.06,
+      "yellowPct": 0.29,
       "minContrast": 10.05
     },
     "41": {
       "layout": "readiness-checklist",
-      "peakTypePct": 7.78,
-      "textAreaPct": 27.96,
-      "darkPct": 2.16,
+      "peakTypePct": 7.22,
+      "textAreaPct": 15.72,
+      "darkPct": 1.7,
       "yellowPct": 0.0,
-      "minContrast": 6.18
+      "minContrast": 6.71
     },
     "42": {
       "layout": "decision-split",
-      "peakTypePct": 8.76,
-      "textAreaPct": 23.76,
-      "darkPct": 4.0,
-      "yellowPct": 94.44,
-      "minContrast": 12.69
+      "peakTypePct": 9.59,
+      "textAreaPct": 21.53,
+      "darkPct": 3.8,
+      "yellowPct": 94.99,
+      "minContrast": 12.7
+    },
+    "43": {
+      "layout": "type-cover",
+      "peakTypePct": 13.89,
+      "textAreaPct": 18.81,
+      "darkPct": 0.09,
+      "yellowPct": 95.36,
+      "minContrast": 9.05
+    },
+    "44": {
+      "layout": "hero-stat",
+      "peakTypePct": 13.06,
+      "textAreaPct": 16.65,
+      "darkPct": 0.0,
+      "yellowPct": 37.04,
+      "minContrast": 5.93
+    },
+    "45": {
+      "layout": "ordered-flow",
+      "peakTypePct": 7.22,
+      "textAreaPct": 17.12,
+      "darkPct": 1.27,
+      "yellowPct": 0.0,
+      "minContrast": 4.95
+    },
+    "46": {
+      "layout": "evidence-pair",
+      "peakTypePct": 8.61,
+      "textAreaPct": 21.02,
+      "darkPct": 1.82,
+      "yellowPct": 0.0,
+      "minContrast": 4.95
+    },
+    "47": {
+      "layout": "number-table",
+      "peakTypePct": 7.22,
+      "textAreaPct": 15.03,
+      "darkPct": 1.06,
+      "yellowPct": 0.0,
+      "minContrast": 4.95
+    },
+    "48": {
+      "layout": "hero-stat",
+      "peakTypePct": 13.89,
+      "textAreaPct": 17.86,
+      "darkPct": 0.0,
+      "yellowPct": 0.0,
+      "minContrast": 5.07
+    },
+    "49": {
+      "layout": "type-cover",
+      "peakTypePct": 13.89,
+      "textAreaPct": 14.81,
+      "darkPct": 0.09,
+      "yellowPct": 96.62,
+      "minContrast": 9.05
+    },
+    "50": {
+      "layout": "hero-stat",
+      "peakTypePct": 8.89,
+      "textAreaPct": 12.23,
+      "darkPct": 0.0,
+      "yellowPct": 0.0,
+      "minContrast": 5.07
+    },
+    "51": {
+      "layout": "ordered-flow",
+      "peakTypePct": 7.22,
+      "textAreaPct": 16.92,
+      "darkPct": 1.56,
+      "yellowPct": 0.14,
+      "minContrast": 4.95
+    },
+    "52": {
+      "layout": "comparison-table",
+      "peakTypePct": 7.22,
+      "textAreaPct": 19.64,
+      "darkPct": 1.31,
+      "yellowPct": 0.0,
+      "minContrast": 4.95
+    },
+    "53": {
+      "layout": "paired-stat",
+      "peakTypePct": 7.63,
+      "textAreaPct": 20.85,
+      "darkPct": 1.11,
+      "yellowPct": 0.0,
+      "minContrast": 4.95
+    },
+    "54": {
+      "layout": "checklist",
+      "peakTypePct": 7.22,
+      "textAreaPct": 17.08,
+      "darkPct": 1.3,
+      "yellowPct": 0.0,
+      "minContrast": 4.95
+    },
+    "55": {
+      "layout": "type-cover",
+      "peakTypePct": 13.89,
+      "textAreaPct": 18.03,
+      "darkPct": 0.37,
+      "yellowPct": 95.11,
+      "minContrast": 9.05
+    },
+    "56": {
+      "layout": "hero-stat",
+      "peakTypePct": 8.89,
+      "textAreaPct": 19.74,
+      "darkPct": 0.0,
+      "yellowPct": 0.0,
+      "minContrast": 5.65
+    },
+    "57": {
+      "layout": "ordered-flow",
+      "peakTypePct": 7.22,
+      "textAreaPct": 17.31,
+      "darkPct": 1.25,
+      "yellowPct": 0.18,
+      "minContrast": 4.95
+    },
+    "58": {
+      "layout": "comparison-table",
+      "peakTypePct": 7.22,
+      "textAreaPct": 20.49,
+      "darkPct": 1.42,
+      "yellowPct": 0.0,
+      "minContrast": 4.95
+    },
+    "59": {
+      "layout": "paired-stat",
+      "peakTypePct": 8.06,
+      "textAreaPct": 23.61,
+      "darkPct": 1.5,
+      "yellowPct": 0.0,
+      "minContrast": 4.95
+    },
+    "60": {
+      "layout": "decision-split",
+      "peakTypePct": 7.22,
+      "textAreaPct": 19.39,
+      "darkPct": 1.18,
+      "yellowPct": 0.0,
+      "minContrast": 4.95
     }
   }
 }

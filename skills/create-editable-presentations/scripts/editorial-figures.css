@@ -1,0 +1,142 @@
+.slide.edition-figure[data-edition][data-composition][data-visual] {
+  --paper:#faf9f6; --ink:#191b1e; --muted:#505154; --sun:#ffdd12;
+  --ground:var(--paper); --fg:var(--ink); --sub:var(--muted); --edge:#bcbcb9;
+  background:var(--ground); color:var(--fg);
+}
+.slide.edition-figure[data-edition][data-composition]:is([data-visual=workshop],[data-visual=branch],[data-visual=register]) {
+  --ground:#1b1c1e; --fg:#fffefa; --sub:#d4d5d6; --edge:#5b5c5e; --footer-ink:#c9cacb;
+}
+.slide.edition-figure[data-edition] header {top:41px; height:126px}
+.slide.edition-figure .fig-label {font-size:23px; line-height:1.32; font-weight:700; color:var(--sub)}
+.slide.edition-figure[data-edition] .fig-title {font-size:56px; line-height:1.23; margin-top:13px; color:var(--fg)}
+.slide.edition-figure[data-edition] main {top:185px; height:362px; gap:0; display:block}
+.slide.edition-figure[data-edition] aside {top:565px; height:76px; padding:0; display:flex; align-items:center}
+.slide.edition-figure .fig-note {font-size:29px; line-height:1.35; font-weight:700; color:var(--fg)}
+.slide.edition-figure .fig-who {font-size:32px; line-height:1.3; font-weight:700}
+.slide.edition-figure .fig-action {font-size:41px; line-height:1.28; font-weight:700}
+.slide.edition-figure .fig-detail {font-size:26px; color:var(--sub); line-height:1.42}
+.slide.edition-figure[data-edition][data-composition] footer {color:var(--footer-ink,var(--sub))}
+.slide.edition-figure:is([data-visual=workshop],[data-visual=branch],[data-visual=register]) .fig-label {color:var(--sun)}
+
+/* Horizontal positions encode elapsed time, not ordinal stage numbers. */
+.edition-figure[data-visual=elapsed] .fig-event {position:absolute;width:260px;top:27px;text-align:center}
+.edition-figure[data-visual=elapsed] .fig-axis {top:134px;height:5px;left:130px;width:892px}
+.edition-figure[data-visual=elapsed] .fig-point {left:114px;top:93px;background:var(--sun);border:4px solid var(--ink);border-radius:50%;width:33px;height:33px}
+.edition-figure[data-visual=elapsed] .fig-who {font-size:49px}
+.edition-figure[data-visual=elapsed] .fig-action {margin:97px 0 16px}
+.edition-figure[data-visual=elapsed] aside {justify-content:center}
+.edition-figure[data-visual=elapsed] .fig-note {color:var(--muted);font-weight:400}
+
+/* A route highlights the destination and keeps the stop names together. */
+.edition-figure[data-edition]:is([data-visual=route],[data-visual=sequence],[data-visual=workshop]) main {
+  display:grid;grid-template-columns:repeat(3,1fr);gap:34px
+}
+.edition-figure:is([data-visual=route],[data-visual=sequence],[data-visual=workshop]) .fig-event {
+  position:relative;display:flex;flex-direction:column;justify-content:center;gap:17px;
+}
+.edition-figure[data-visual=route] .fig-axis {top:71px;left:13px;height:6px;width:790px}
+.edition-figure[data-visual=route] .fig-stop {top:58px;left:0;width:32px;height:32px;border-radius:50%;background:var(--ink)}
+.edition-figure[data-visual=route] .fig-event:last-of-type .fig-stop {top:50px;width:48px;height:48px;border:6px solid var(--ink);background:var(--sun)}
+.edition-figure[data-visual=route] .fig-event {justify-content:flex-start;padding-top:119px;gap:10px}
+.edition-figure[data-visual=route] .fig-who {font-size:48px}
+.edition-figure[data-visual=route] .fig-action {font-size:30px;margin-top:17px}
+.edition-figure[data-visual=route] .fig-note {font-weight:400}
+.edition-figure[data-visual=sequence] .fig-event {padding:0 22px 0 26px}
+.edition-figure[data-visual=sequence] .fig-step {top:19px;left:0;right:0;height:4px;background:var(--ink)}
+.edition-figure[data-visual=sequence] .fig-event:last-child .fig-step {height:auto;bottom:19px;background:var(--sun)}
+.edition-figure[data-visual=sequence] .fig-who {font-size:25px;color:#4c4840}
+.edition-figure[data-visual=sequence] .fig-action {font-size:47px}
+.edition-figure[data-visual=sequence] .fig-detail {font-size:25px}
+.edition-figure[data-visual=workshop] .fig-step {top:0;left:-18px;bottom:0;width:2px;background:var(--edge)}
+.edition-figure[data-visual=workshop] .fig-event {padding:0 25px;gap:23px}
+.edition-figure[data-visual=workshop] .fig-event:first-child {padding-left:0}
+.edition-figure[data-visual=workshop] .fig-who {color:var(--sun);font-size:38px}
+.edition-figure[data-visual=workshop] .fig-action {font-size:39px}
+.edition-figure[data-visual=workshop] .fig-note {font-size:30px}
+
+/* Observation notes and hand-offs are easier to scan in rows. */
+.edition-figure:is([data-visual=fieldwork],[data-visual=roles]) .fig-event {
+  position:relative; height:33.333%; display:grid; grid-template-columns:25% 34% 41%; align-items:center;
+}
+.edition-figure:is([data-visual=fieldwork],[data-visual=roles]) .fig-rule {left:0;right:0;top:0;height:2px;background:var(--edge)}
+.edition-figure:is([data-visual=fieldwork],[data-visual=roles]) .fig-event:first-child .fig-rule {height:4px;background:var(--ink)}
+.edition-figure[data-visual=fieldwork] .fig-who {font-size:31px;color:var(--muted)}
+.edition-figure[data-visual=fieldwork] .fig-action {font-size:38px}
+.edition-figure[data-visual=fieldwork] .fig-note {font-size:27px;font-weight:400}
+.edition-figure[data-edition][data-visual=roles] header {right:866px;top:76px;height:301px}
+.edition-figure[data-edition][data-visual=roles] .fig-title {margin-top:34px;font-size:60px}
+.edition-figure[data-edition][data-visual=roles] aside {right:870px;top:359px;height:216px;align-items:flex-start}
+.edition-figure[data-edition][data-visual=roles] .fig-note {font-weight:400;font-size:28px;color:var(--muted)}
+.edition-figure[data-edition][data-visual=roles] main {left:463px;top:76px;height:525px}
+.edition-figure[data-visual=roles] .fig-event {grid-template-columns:36% 64%;grid-template-rows:53% 47%;padding-left:22px}
+.edition-figure[data-visual=roles] .fig-event:last-child .fig-rule {height:100%;background:var(--sun)}
+.edition-figure[data-visual=roles] .fig-who {grid-row:span 2;font-size:28px}
+.edition-figure[data-visual=roles] .fig-action {align-self:end;font-size:37px}
+.edition-figure[data-visual=roles] .fig-detail {align-self:start;margin-top:9px}
+
+/* The root connects to two alternatives. All connectors have native endpoints. */
+.edition-figure .fig-node {position:absolute;display:flex;flex-flow:column;justify-content:center;gap:10px}
+.edition-figure .fig-node .fig-who {font-size:40px}
+.edition-figure .fig-node .fig-detail {font-size:28px}
+.edition-figure .fig-node-0 {top:0;left:0;width:425px;height:100%;text-align:center}
+.edition-figure .fig-node-0 .fig-who {font-size:49px}
+.edition-figure .fig-node-0 .fig-field {inset:0}
+.edition-figure .fig-node-1,.edition-figure .fig-node-2 {left:636px;width:516px;height:162px}
+.edition-figure .fig-node-1 {top:0}
+.edition-figure .fig-node-2 {bottom:0}
+.edition-figure .fig-stem {top:179px;left:425px;width:89px;height:4px}
+.edition-figure .fig-fork {top:79px;left:510px;width:4px;height:204px}
+.edition-figure :is(.fig-arm-a,.fig-arm-b) {left:512px;width:90px;height:4px}
+.edition-figure .fig-arm-a {top:79px}
+.edition-figure .fig-arm-b {top:279px}
+.edition-figure[data-visual=branch] :is(.fig-node-0 .fig-who,.fig-note) {color:var(--sun)}
+.edition-figure[data-visual=branch] .fig-edge {background:var(--sun)}
+.edition-figure[data-visual=branch] .fig-node-0 {text-align:left;width:369px}
+.edition-figure[data-visual=branch] .fig-stem {left:384px;width:130px}
+.edition-figure[data-visual=branch] .fig-node-0 .fig-who {font-size:56px}
+.edition-figure[data-visual=choice] .fig-field {background:var(--sun)}
+.edition-figure[data-visual=signals] .fig-node {text-align:center;align-items:center}
+.edition-figure[data-visual=signals] .fig-node-0 {left:160px;width:832px;height:125px;flex-flow:row;gap:48px}
+.edition-figure[data-visual=signals] .fig-node-0 .fig-who {font-size:39px;color:var(--sun)}
+.edition-figure[data-visual=signals] .fig-node-0 .fig-detail {font-size:30px;color:var(--paper)}
+.edition-figure[data-visual=signals] .fig-node-1 {top:218px;left:0;width:552px;height:138px}
+.edition-figure[data-visual=signals] .fig-node-2 {top:218px;left:600px;width:552px;height:138px}
+.edition-figure[data-visual=signals] .fig-stem {top:125px;left:574px;height:38px;width:4px}
+.edition-figure[data-visual=signals] .fig-fork {top:161px;left:274px;height:4px;width:604px}
+.edition-figure[data-visual=signals] :is(.fig-arm-a,.fig-arm-b) {top:163px;width:4px;height:42px}
+.edition-figure[data-visual=signals] .fig-arm-a {left:274px}
+.edition-figure[data-visual=signals] .fig-arm-b {left:874px}
+.edition-figure[data-visual=signals] aside {justify-content:center}
+
+/* Keep table values, cells, column widths and chart series editable. */
+.slide.edition-figure[data-edition] table {height:100%}
+.slide.edition-figure[data-edition] :is(td,th) {border:1px solid var(--edge)}
+.slide.edition-figure[data-visual=calendar] th {background:#edece6}
+.slide.edition-figure[data-visual=calendar] .occupied {background:var(--ink)}
+.slide.edition-figure[data-visual=calendar] :is(th,.occupied).parallel {background:var(--sun)}
+.slide.edition-figure[data-visual=calendar] .fig-note {font-size:27px}
+.edition-figure:not([data-visual=calendar]) th {height:74px;font-size:26px;padding:12px 23px}
+.edition-figure:not([data-visual=calendar]) td {background:var(--ground);color:var(--fg);font-size:30px;padding:10px 23px}
+.slide.edition-figure[data-visual=lookup] header {top:97px;height:234px;right:860px}
+.slide.edition-figure[data-visual=lookup] .fig-title {font-size:62px;margin-top:28px}
+.slide.edition-figure[data-visual=lookup] aside {top:365px;right:860px;height:167px;align-items:flex-start}
+.slide.edition-figure[data-visual=lookup] .fig-note {font-weight:400;color:var(--sub)}
+.slide.edition-figure[data-visual=lookup] main {top:103px;left:472px;height:451px}
+.slide.edition-figure[data-visual=lookup] th {background:var(--sun);color:var(--ink);height:88px}
+.slide.edition-figure[data-visual=lookup] td {font-size:28px}
+.slide.edition-figure[data-visual=compare] th {background:#e8e7e0;color:var(--ink)}
+.slide.edition-figure[data-visual=compare] th:nth-child(2) {background:var(--sun)}
+.slide.edition-figure[data-visual=compare] td:nth-child(2) {background:#fff5b3;font-weight:700;font-size:37px}
+.slide.edition-figure[data-visual=compare] td:first-child {font-weight:400}
+.slide.edition-figure[data-visual=measures] :is(th,td) {text-align:center}
+.slide.edition-figure[data-visual=measures] :is(td,th):last-child {background:var(--sun);color:var(--ink)}
+.slide.edition-figure[data-visual=measures] td.numeric {font-weight:700;font-size:52px}
+.slide.edition-figure[data-visual=measures] aside {justify-content:center}
+.slide.edition-figure[data-visual=register] th {color:var(--ink);background:var(--sun)}
+.slide.edition-figure[data-visual=register] :is(th,td) {text-align:center}
+.slide.edition-figure[data-visual=register] td {font-weight:400}
+.slide.edition-figure[data-visual=register] td:last-child {color:var(--sun);font-weight:700}
+.slide.edition-figure[data-visual=options] th {background:var(--ink);color:var(--sun)}
+.slide.edition-figure[data-visual=options] th:first-child {color:var(--paper)}
+.slide.edition-figure[data-visual=options] td:first-child {background:#edebe5}
+.slide.edition-figure[data-visual=options] .fig-note {font-weight:400}

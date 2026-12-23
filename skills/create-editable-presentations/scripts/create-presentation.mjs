@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import {audiencePlan} from './audience-plan.mjs';
+import {auditDiversity,readAuditDeck} from './diversity-audit.mjs';
+import {simulationPages} from './qa-facts.mjs';
 import {themeNames, validCover, validTheme} from './design-selector.mjs';
 import { execFileSync } from 'node:child_process';
 import { lstat, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
@@ -15,6 +18,10 @@ import { validateBrief } from './brief-validation.mjs';
 const help = [
   'Usage: node scripts/create-presentation.mjs brief.json output-dir --source=source.txt',
   '       [--design=reference|adaptive|kakaopay|kakaopay-yellow|training|classic] [--expected-slides=N] [--notes=notes.json] [--baseline=prior.pptx]',
+  '       [--audience=auto|executive|engineer|conference] [--story=auto|executive|technology|incident|investment|product|training|research|strategy|case|conference]',
+  '       [--edition=studio|classic] Studio is the default with --audience, --story or --style.',
+  '       [--style=charcoal-bold|yellow-editorial|minimal-white|technical-diagram|photo-driven|illustrated|data-focus|conference] [--keep-order] [--peer=BUILD_DIR ...]',
+  '       [--office-compat=libreoffice] Use native tables for comparison charts in reference decks.',
   '       [--theme=auto|' + themeNames.join('|') + '] [--cover=yellow|warm] (reference design only)',
   '       [--art=auto|illustrated|off|DIRECTORY | --image-command=/absolute/program | --svg-model=ID | --svg-dir=DIR] (reference briefs only)',
   '       --svg-model sends illustration prompts to INTERNAL_BASE_URL. --svg-dir reads saved slide-NN SVG responses locally.',
@@ -92,9 +99,10 @@ async function finalize(pptx, notes, count, ko, authored, info) {
 
 async function main() {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
+    audience:{type:'string'}, story:{type:'string'}, style:{type:'string'}, edition:{type:'string'}, 'keep-order':{type:'boolean'}, peer:{type:'string',multiple:true},
     'svg-model':{type:'string'},'svg-dir':{type:'string'},'text-model':{type:'string'},'model-source':{type:'string'},
     art:{type:'string'}, 'image-command':{type:'string'}, 'art-plan':{type:'boolean'},
-    facts: { type:'string' }, 'conversion-only':{type:'boolean'}, baseline: { type: 'string' }, source: { type: 'string' }, notes: { type: 'string' }, design: { type: 'string' }, theme: { type: 'string' }, cover: { type: 'string' }, plan: { type: 'string' },
+    'office-compat':{type:'string'}, facts: { type:'string' }, 'conversion-only':{type:'boolean'}, baseline: { type: 'string' }, source: { type: 'string' }, notes: { type: 'string' }, design: { type: 'string' }, theme: { type: 'string' }, cover: { type: 'string' }, plan: { type: 'string' },
     'expected-slides': { type: 'string' }, 'charcoal-review': { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
   } });
   if (values.help) return console.log(help);
@@ -110,10 +118,14 @@ async function main() {
   const conversionOnly = values['conversion-only'] === true;
   const design = authored ? values.design : values.design ?? 'reference';
   const reference = design === 'reference';
+  const arrange=values.audience!==undefined || values.story!==undefined;
+  if ((!reference && (arrange || values.style!==undefined || values.edition!==undefined)) || (!arrange && values['keep-order']) ||
+      (values.peer && (!authored && !reference || values.peer.some(d=>!d.trim())))) throw Error(help);
   const validInputs = authored
     ? values.plan?.trim() && values.notes?.trim() && values.design == null && (conversionOnly ? values.source == null && values.facts == null : values.source?.trim())
     : /\.json$/i.test(input) && values.source?.trim() && values.plan == null && !conversionOnly;
   const imageOptions=[planning,command,art,svgModel,svgDir].filter(v=>v!==undefined).length;
+  if (values['office-compat']!==undefined && (!reference || values['office-compat']!=='libreoffice')) throw Error(help);
   if (imageOptions>1 || imageOptions && !reference || art?.trim()==='' || command!=null && !path.isAbsolute(command) ||
       (planning ? positionals.length!==1 : positionals.length !== 2 || !directory?.trim()) || !validInputs || !validCover(design, values.cover) || !validTheme(design, values.theme) ||
       values.facts === '' || values.notes === '' || values.baseline === '') throw Error(help);
@@ -131,7 +143,8 @@ async function main() {
   const ko = brief?.lang === 'ko';
   const sourceText = conversionOnly ? undefined : await readFile(values.source, 'utf8');
   const facts = values.facts ? await json(values.facts) : undefined;
-  let markup, plan, edits;
+  let markup, plan, edits, narrative;
+  const peers=await Promise.all((values.peer??[]).map(dir=>readAuditDeck(dir)));
   if (authored) {
     plan = brief;
     markup = await authoredDeck(await readFile(input, 'utf8'), brief, expectedSlides);
@@ -148,10 +161,31 @@ async function main() {
         if (edited.notes) validateNotes(edited.notes,count);
         ({brief,notes}=edits=edited);
       }
+      if (arrange) {
+        const fixed=planning || !!facts || [...simulationPages(sourceText)].some(p=>p>1) || !!svgDir || !!art && !['auto','off','illustrated'].includes(art);
+        const selected=audiencePlan(brief,notes,{audience:values.audience,story:values.story,
+          style:values.style,sourceText,keepOrder:fixed || values['keep-order']===true});
+        check(selected.brief);
+        ({brief,notes,record:narrative}=selected);
+        edits={brief,notes};
+      }
+      const style=narrative?.style??values.style;
+      const rhythm=narrative?.sections.map(s=>s.beat);
       const {renderReference}=await import('./reference-layouts.mjs');
-      const rendered=await renderReference(brief, {originalBrief, sourceText, theme:values.theme, cover:values.cover, art, command, planning,svgModel,svgDir});
+      const edition=values.edition??(arrange||style?'studio':'classic');
+      const preferredLayouts=narrative?.sections.map(s=>s.preferredLayout);
+      const rendered=await renderReference(brief, {edition,style,rhythm,preferredLayouts,officeCompat:values['office-compat'],originalBrief, sourceText, theme:values.theme, cover:values.cover, art:art??(arrange&&!values.style&&!command&&!svgDir&&!svgModel?'off':undefined), command, planning,svgModel,svgDir});
       if (planning) return console.log(JSON.stringify(rendered,null,2));
       ({html:markup,plan}=rendered);
+      if(narrative){
+        plan.audience=narrative.audience;
+        plan.genre=narrative.story;
+        for (const [i,p] of plan.slides.entries()) {
+          const section=narrative.sections[i];
+          Object.assign(p,{originalPage:section.originalPage,role:section.role});
+          Object.assign(section,{layout:p.layout,composition:p.composition,variant:p.variant});
+        }
+      }
     } else {
       markup = await buildBrief(brief, { sourceText, expectedSlides, design });
     }
@@ -162,6 +196,8 @@ async function main() {
   const info=provenance(authored?undefined:plan,author,origin);
   const html = path.join(out, 'deck.html');
   const pptx = path.join(out, 'deck.hybrid.pptx');
+  if (narrative) await writeFile(path.join(out,'audience.json'),JSON.stringify(narrative,null,2)+'\n',{flag:'wx'});
+  if (reference&&!edits) await writeFile(path.join(out,'brief.json'), JSON.stringify(brief,null,2)+'\n',{flag:'wx'});
   if (edits) await writeFile(path.join(out,'presented.json'), JSON.stringify(edits,null,2)+'\n',{flag:'wx'});
   if (plan) await writeFile(path.join(out, 'storyboard.json'), JSON.stringify(plan, null, 2), { flag: 'wx' });
   await writeFile(html, markup, { flag: 'wx' });
@@ -180,6 +216,13 @@ async function main() {
     for (const warning of report.warnings) console.warn('[review] '+warning);
     console.log('Evidence audit · '+report.scope+' · '+report.pages+' slides · human review pending');
     const visual=prepareDesignReview(pptx, {baseline: values.baseline, charcoal: design === 'kakaopay' || (reference && plan.design?.theme === 'charcoal') || values['charcoal-review']});
+    if (plan) {
+      const audit=auditDiversity({plan,brief:authored?undefined:brief,peers,
+        manifest:await json(path.join(out,'deck.hybrid.manifest.json')),
+        visual:visual?await json(path.join(out,visual)):undefined});
+      await writeFile(path.join(out,'diversity.json'),JSON.stringify(audit,null,2)+'\n',{flag:'wx'});
+      for(const w of audit.warnings)console.warn('[diversity] '+w.page+' '+w.code+' '+w.detail);
+    }
     await delivery(out,info,report,visual);
     console.log('Full preview: '+path.join(out,'preview.html'));
   } catch(err) {

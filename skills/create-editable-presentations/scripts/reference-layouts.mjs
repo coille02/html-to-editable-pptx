@@ -1,6 +1,12 @@
+import {studioEvidence} from './studio-evidence.mjs';
+import {studioFlow} from './studio-flow.mjs';
+import {editorialCover} from './editorial-covers.mjs';
+import {editorialFigure} from './editorial-figures.mjs';
+import {editorialBody} from './editorial.mjs';
+import {stageOptions, stageFor, recordStages, stageChart} from './stage-styles.mjs';
 import {visualChart, visualRoles, improvement} from './visualize-palette.mjs';
 import {coverDirection, rateBasis} from './cover-direction.mjs';
-import {bodyChoice, composeBody, decision, diagramRoles, timedSeries, varyAdjacentBodies} from './body-layouts.mjs';
+import {bodyChoice,evidenceChoice, composeBody, decision, diagramRoles, example, timedSeries, varyAdjacentBodies} from './body-layouts.mjs';
 import {artPlan, artworkRequested, loadArtwork} from './topic-art.mjs';
 import {paletteFor,selectDesign,validCover} from './design-selector.mjs';
 import {artCompositions, coverArt, chartAccent} from './theme-art.mjs';
@@ -72,7 +78,30 @@ function examplePage(layout, slide) {
   if (layout === 'branch-path' && /자동화|연동|automation|integration/i.test(subject)) return 35;
   if (layout === 'decision-table' && /예외|알림|exception|notification/i.test(subject)) return 36;
   if (layout === 'evidence-pair' && /원인|가설|장애|hypothes|incident/i.test(subject)) return 29;
+  if (layout === 'art-cover' && slide.kind === 'cover') return 9;
   return defaultPage[layout];
+}
+
+// Match a reference only after automatic layout selection and overflow
+// recovery. These numbers refer to the catalog, never to the input order.
+const briefingPages = {
+  benchmark: {'type-cover:type-cover':43, 'hero-stat:hero-stat':44, 'ordered-flow:process':45,
+    'evidence-pair:evidence-pair':46, 'number-table:number-table':47, 'hero-stat:detail-lead':48},
+  definition: {'type-cover:question-cover':49, 'hero-stat:detail-lead':50, 'ordered-flow:process-track':51,
+    'comparison-table:comparison-table':52, 'paired-stat:metric-columns':53, 'checklist:checklist':54},
+  demo: {'type-cover:concept-cover':55, 'hero-stat:concept-lead':56, 'ordered-flow:ordered-flow':57,
+    'comparison-table:comparison-table':58, 'paired-stat:paired-stat':59, 'decision-split:review-columns':60}
+};
+
+function briefingExamples(slides, pages) {
+  if (slides[0].kind!=='cover' || slides[1]?.kind!=='lead') return;
+  const heading=slides.map(s=>s.label+' '+s.title).join(' ');
+  if (pages[0].composition==='question-cover' && /기준|정의|집계|definition|criteria/i.test(heading))
+    return briefingPages.definition;
+  if (pages[0].composition==='concept-cover' && /실습|시연|demo|walkthrough/i.test(heading))
+    return briefingPages.demo;
+  if (pages[0].composition==='type-cover' && /벤치마크|성능|처리량|benchmark|throughput|performance/i.test(heading))
+    return briefingPages.benchmark;
 }
 
 // Keep a price attached to its terms. A mixed table with one upfront
@@ -116,6 +145,43 @@ function evidenceRow(s) {
     if (match.length === 1) hits.add(match[0]);
   }
   return hits.size === 1 ? [...hits][0] : null;
+}
+
+// A standalone cover and its summary establish the reading direction. Keep
+// the original candidates available if a new treatment cannot fit the copy.
+function readingPlan(slides, pages, pictures) {
+  const [cover, summary] = slides;
+  if (cover.kind !== 'cover' || summary?.kind !== 'lead') return;
+  const question = /[?？]$/.test(cover.title.trim());
+  const concept = !/\d/.test(summary.value);
+  if (!cover.layout && !pictures.has(1)) {
+    if (question) pages[0].composition = 'question-cover';
+    else if (concept) pages[0].composition = 'concept-cover';
+  }
+  for (const [i, s] of slides.entries()) {
+    const p = pages[i];
+    if (p.explicit || pictures.has(i+1)) continue;
+    if (s.kind === 'lead') {
+      if (!/\d/.test(s.value)) p.composition = 'concept-lead';
+      else if ((i===1 && question) || /전망|추정|예상|\b(?:forecast|estimate)\b/i.test(s.label+' '+s.title))
+        p.composition = 'detail-lead';
+    }
+    const heading = s.label+' '+s.title;
+    const demo = /시연|실습|\b(?:demo|exercise|walkthrough)\b/i.test(heading);
+    if (p.composition === 'process') {
+      if (example.test(heading)) {
+        p.composition = 'process-track';
+      } else if (demo) {
+        p.composition = p.layout;
+      }
+    }
+    if (p.composition === 'metric-columns' && s.items.every(([,value])=>value.length<=5 && !/\d/.test(value)))
+      p.composition = p.layout;
+    if (demo && ['decision-split','checklist'].includes(p.composition) && s.items.length===3 &&
+        !s.items.some(row=>row.some(v=>decision.test(v)))) {
+      p.composition = 'review-columns';
+    }
+  }
 }
 
 function alternatives(s, page, lang) {
@@ -327,7 +393,7 @@ function budgetBody(s, layout, api) {
     (request ? '<aside>' + shape('note-rule','note-rule') + text('note','note',s.note,2) + '</aside>' : '');
 }
 
-function renderSlide(s, page, brief, plan, theme, picture, sourceText, canvas) {
+function renderSlide(s, page, brief, plan, theme, picture, sourceText, canvas, stage, edition) {
   const illustrated=picture && !picture.meta.skipped;
   const icons=illustrated && picture.icons;
   const titleOnly=s.kind==='cover';
@@ -340,14 +406,48 @@ function renderSlide(s, page, brief, plan, theme, picture, sourceText, canvas) {
   const visual = !plan.explicit && !illustrated && canvas==='warm' && !titleOnly && s.kind!=='lead';
   const roles = visual ? diagramRoles(s,composition) : undefined;
   const colors = visual ? visualRoles(s,composition) : undefined;
-  const chart = visual ? visualChart : undefined;
+  const chart = visual ? stageChart(stage?.style,visualChart) : undefined;
   const api = {...elements(page, s, roles, colors), sourceText, chart,
     accent: chart?.accent ?? chartAccent[theme], trend: plan.bodySignals?.includes('monthly-trend')};
   const { text, shape } = api;
   const split = !concept && ['worked-example','handoff-log','editorial-index'].includes(layout);
   const count = s.items?.length || s.rows?.length || 1;
+  let selected;
   let body;
-  if (titleOnly) {
+  if(edition){
+    // Preserve the established default for layouts that do not opt into
+    // automatic direction, including interviews, timelines and agendas.
+    const ctx={auto:edition.auto,previousLead:edition.previousLead,direction:edition.direction==='auto'?'yellow-editorial':edition.direction,
+      lang:brief.lang,composition,layout,first:page===1,last:page===brief.slides.length,
+      art:illustrated?picture:null};
+    const ink={...api,accent:'FFDD12',chart:{...visualChart,accent:'FFDD12',comparison:'42464B',neutral:'42464B',caption:'191B1E',value:'191B1E',axis:'B7B7B5',rule:'B7B7B5'}};
+    let role;
+    if (ctx.first && !icons && !edition.cover && (titleOnly || s.kind==='lead')){
+      role='cover';
+      if(ctx.auto && !ctx.art && composition==='concept-cover')ctx.direction='conference';
+      selected=editorialCover(s,ink,ctx);
+    } else if (!illustrated && ['architecture','table','steps'].includes(s.kind)){
+      role='figure';
+      if (s.kind==='table') ctx.table=layout==='bar-comparison'?renderBars(s,brief.lang,ink):
+        layout==='month-plan'?renderMonthPlan(s,brief.lang,ink):
+        ['cost-bars','cost-summary'].includes(layout)?renderCosts(s,brief.lang,ink):nativeTable(s,layout,brief.lang,ink);
+      selected=studioFlow(s,ink,ctx);
+      if(selected)role='flow';
+      else selected=editorialFigure(s,ink,ctx);
+    } else if(!icons && !titleOnly && !ctx.first){
+      role='body';
+      selected=studioEvidence(s,ink,ctx);
+      if(selected)role='evidence';
+      else selected=editorialBody(s,ink,ctx);
+    }
+    if(selected){
+      selected.role=role;
+      plan.treatment=selected.variant;
+      if(selected.cover) plan.surface=selected.cover;
+    }
+  }
+  if (selected) body=selected.html;
+  else if (titleOnly) {
     body='<main><div>'+shape('accent','cover-accent')+text('label','label',s.label,1)+text('title','',s.title,4)+'</div></main>';
   } else if (s.kind === 'lead') {
     const basis=composition==='orbit' ? rateBasis(brief,sourceText) : '';
@@ -384,24 +484,29 @@ function renderSlide(s, page, brief, plan, theme, picture, sourceText, canvas) {
     layout === 'number-table' && count <= 5 && s.rows[0].length <= 3 &&
     s.rows.every(row => row.every(cell => cell.length <= 9)));
   const duration = layout==='bar-comparison' && plan.bodySignals?.includes('aligned-durations');
+  if (selected) {
+    const framing=['cover','flow','evidence'].includes(selected.role)||['roles','lookup','conditions','practice','index','handover',
+      'relay','interview','conversation','specimen','consolidation'].includes(selected.variant)?'fixed':stage?.variant??'headline';
+    return `<section class="slide edition-${selected.role}" data-edition="studio" data-direction="${edition.direction}" data-visual="${selected.variant}" data-reading="${framing}" data-variant="${selected.variant}" data-size="${count}" style="--n:${count}" data-pptx-slide data-layout="${illustrated?layout:plan.layout}" data-composition="${composition}" aria-label="${escape(s.title)}">${body}${footer}</section>`;
+  }
   if (illustrated && !icons) {
     const alt=brief.lang==='ko'?'개념 이미지':'Concept illustration';
     body+='<img class="illustration" '+api.attrs('art','image')+' src="'+picture.src+'" alt="'+alt+'">';
   }
   const autoTable = !plan.explicit && !custom && !concept && layout === 'comparison-table';
   const classes = titleOnly ? 'title-page'+(illustrated?' with-art':'') : icons ? 'icon-columns' : illustrated ? (concept?'concept':'lead photo') : custom ? 'body-auto' : [s.kind,layout,autoTable && 'auto-table', duration && 'duration',split && 'split',wide && 'wide'].filter(Boolean).join(' ');
-  return `<section class="slide ${classes}${page===1 && s.kind==='lead'?' '+coverDirection(s,theme,brief.lang):''}" style="--n:${count}"${concise ? ' data-brief' : ''} data-size="${count}"${visual ? ' data-palette="visualize"' : ''} data-pptx-slide data-layout="${illustrated ? layout : plan.layout}" data-composition="${composition}" aria-label="${escape(s.title)}">${body}${footer}</section>`;
+  return `<section class="slide ${classes}${page===1 && s.kind==='lead'?' '+coverDirection(s,theme,brief.lang):''}"${stage ? ` data-stage="${stage.style}" data-variant="${stage.variant}" data-beat="${stage.beat}"` : ''} style="--n:${count}"${concise ? ' data-brief' : ''} data-size="${count}"${visual ? ' data-palette="visualize"' : ''} data-pptx-slide data-layout="${illustrated ? layout : plan.layout}" data-composition="${composition}" aria-label="${escape(s.title)}">${body}${footer}</section>`;
 }
 
 // Measure actual fonts in Chromium and lock the resulting lines for export.
 // A candidate with excess copy is never truncated, scaled to fit or substituted
 // for an explicitly chosen layout.
-function measure(enlarge) {
+function measure({enlarge,autoOpening}) {
   const errors = [];
   for (const [index, slide] of document.querySelectorAll('.slide').entries()) {
     const report = (el, detail) => errors.push({ index, message: `${el.dataset.deckId}: ${detail}` });
     const box = el => el.getBoundingClientRect();
-    const main = box(slide.querySelector('main'));
+    let main = box(slide.querySelector('main'));
     if (enlarge[index]) slide.dataset.autoFit='true';
     for (const el of slide.querySelectorAll('[data-limit]')) {
       // Narrow columns may wrap at a middle dot or hyphen even with
@@ -422,6 +527,24 @@ function measure(enlarge) {
               box(el).height <= 2.1*parseFloat(getComputedStyle(el).lineHeight)) break;
         }
       }
+      if (index === 0 && autoOpening && !slide.classList.contains('product-title') &&
+          el.matches('.title-page.with-art h1, .lead[data-composition=type-cover] h1, .lead.photo h1, .lead.wide h1')) {
+        const initial = parseFloat(getComputedStyle(el).fontSize);
+        const siblings = [...slide.querySelectorAll('main [data-limit]')];
+        const maxLines = slide.classList.contains('with-art') ? 3 : 2;
+        for (const size of [94,88,82,78,74,68]) {
+          if (size <= initial) break;
+          el.style.fontSize = size+'px';
+          const fits = el.scrollWidth <= el.clientWidth &&
+            box(el).height <= (maxLines + .1) * parseFloat(getComputedStyle(el).lineHeight) &&
+            siblings.every(item => {
+              const rect = box(item);
+              return rect.top >= main.top && rect.bottom <= main.bottom;
+            });
+          if (fits) break;
+          el.style.fontSize = '';
+        }
+      }
       if (el.matches('.budget-brief .budget-label')) {
         const group = el.parentElement;
         for (const size of [80,76,68,60,49]) {
@@ -429,6 +552,24 @@ function measure(enlarge) {
           if (el.scrollWidth <= el.clientWidth &&
               box(el).height <= 3.1*parseFloat(getComputedStyle(el).lineHeight) &&
               box(el).top >= main.top && box(group.lastElementChild).bottom <= main.bottom) break;
+        }
+      }
+      // An authored break is intentional. If Chromium adds a line with only
+      // one word in a split summary, give the copy a full row before locking it.
+      if(el.matches('.ed-copy') && slide.dataset.direction==='auto' &&
+          ['answer','measurement'].includes(slide.dataset.visual)){
+        const words=[...el.children];
+        const threshold=parseFloat(getComputedStyle(el).fontSize)/2;
+        for(let w=1;w<words.length;w++){
+          const word=words[w],next=words[w+1];
+          const before=word.previousSibling;
+          if(before?.nodeType===3 && /[\r\n]/.test(before.textContent))continue;
+          const row=box(word).top;
+          if(row-box(words[w-1]).top>threshold && (!next || box(next).top-row>threshold)){
+            slide.dataset.reading='wide-copy';
+            main=box(slide.querySelector('main'));
+            break;
+          }
         }
       }
       const lines = [];
@@ -500,7 +641,7 @@ function measure(enlarge) {
         report(el, 'content exceeds its region. Use shorter wording or reorganize the slide.');
       }
     }
-    for (const image of slide.querySelectorAll('.illustration')) {
+    for (const image of slide.querySelectorAll('img[data-deck-native=image]')) {
       const canvas=document.createElement('canvas');
       canvas.width=canvas.height=32;
       const context=canvas.getContext('2d');
@@ -541,11 +682,20 @@ export async function renderReference(brief, options = {}) {
   // Validate even when used outside the CLI. The CLI separately checks source
   // grounding and the requested slide count before this rendering pass.
   validateBrief({ ...brief, slides: brief.slides.map(({ layout, ...s }) => s) });
+  if (options.officeCompat!==undefined && options.officeCompat!=='libreoffice') throw Error('Choose --office-compat=libreoffice.');
+  if(options.edition!==undefined&&!['studio','classic'].includes(options.edition)) throw Error('Choose --edition=studio|classic.');
+  const studio=options.edition==='studio';
+  const disabledEdits=new Set();
+  options = stageOptions(options,brief.slides.length);
+  const disabledStages = new Set();
   const design = selectDesign(options.originalBrief ?? brief, options);
   design.palette=paletteFor(design.theme);
   if (!validCover('reference',options.cover)) throw Error('Choose --cover=yellow or --cover=warm.');
   const first = brief.slides[0];
-  if (first.kind==='cover') design.cover = options.cover ?? 'yellow';
+  if (first.kind==='cover') {
+    const dark=['conference','charcoal-bold','photo-driven'].includes(options.style);
+    design.cover = options.cover ?? (!options.style || options.style==='yellow-editorial'?'yellow':dark?'charcoal':'warm');
+  }
   const simulation = simulationPages(options.sourceText).has(1) && !isSimulation([first.title,first.label,first.body].join(' '));
   if(simulation) {
     const prefix = brief.lang==='ko' ? '가상 사례' : 'Simulation';
@@ -560,9 +710,31 @@ export async function renderReference(brief, options = {}) {
     const page = i + 1;
     const explicit = Object.hasOwn(s, 'layout');
     const candidates = explicit ? [s.layout] : alternatives(s, page, brief.lang);
+    // A suggestion must never suppress semantic checks, a manual choice or width fallbacks.
+    const preferred=options.preferredLayouts?.[i];
+    if (!explicit && preferred && !family[candidates[0]] && !(s.kind==='architecture'&&evidenceChoice(s)) &&
+        !(s.kind==='actions'&&!['evidence-pair','decision-split','checklist'].includes(candidates[0]))) {
+      checkOverride({...s,layout:preferred},page,brief.lang);
+      if (candidates.includes(preferred)) candidates.splice(candidates.indexOf(preferred),1);
+      candidates.unshift(preferred);
+    } else if (!explicit && preferred==='number-table' && costLayout(s)) {
+      candidates.splice(0,candidates.length,'number-table','comparison-table');
+    }
     const trend = !explicit && monthlyTrend(s, brief.lang);
     const timed = !explicit && !trend && timedSeries(s, brief.lang);
     if ((timed || trend) && !candidates.includes('bar-comparison')) candidates.unshift('bar-comparison');
+    // LibreOffice discards embedded Excel links on save. Select the lossless
+    // native table before scoring and overflow fallback, keeping both axes.
+    const chartLayouts=['bar-comparison','cost-bars','cost-summary'];
+    const replaceChart = options.officeCompat==='libreoffice' && s.kind==='table' && chartLayouts.includes(candidates[0]);
+    if (replaceChart) {
+      return {page,kind:s.kind,layout:'number-table',composition:'number-table',explicit,
+        candidates:['number-table','comparison-table'],bodyCandidates:['number-table','comparison-table'],
+        bodyFallback:false,bodySignals:['office-compat'],replacedChart:candidates[0]};
+    }
+    if (options.officeCompat==='libreoffice') {
+      for (let j=candidates.length-1;j>=1;j--) if (chartLayouts.includes(candidates[j])) candidates.splice(j,1);
+    }
     const illustrated = !i && artCompositions.includes(art.name);
     const variant = family[candidates[0]] ? candidates.shift() : null;
     const layout = illustrated ? 'art-cover' : family[variant] ?? candidates[0];
@@ -576,11 +748,16 @@ export async function renderReference(brief, options = {}) {
     return {...entry, bodySignals: explicit ? ['user-layout'] : trend ? ['monthly-trend'] : timed ? ['aligned-durations'] : [s.kind],
       bodyFallback:false, ...fit, bodyCandidates:fit ? [fit.composition,...candidates] : candidates};
   }) };
+  if (options.officeCompat) plan.officeCompat=options.officeCompat;
   if(simulation) plan.scope='simulation';
   varyAdjacentBodies(brief.slides,plan.slides);
+  const originalCompositions = plan.slides.map(p=>p.composition);
+  if (design.mode==='auto') readingPlan(brief.slides, plan.slides, pictures);
+  const alternativesByPage = plan.slides.map((p,i)=>p.composition!==originalCompositions[i] && originalCompositions[i]);
+  const firstChoices=plan.slides.map(p=>p.composition);
   const canvas = design.mode === 'auto' || design.theme === 'stage' ? 'warm' : 'theme';
   if (canvas==='warm') design.bodyPalette = 'visualize';
-  const baseCss = (await Promise.all(['reference-layouts.css', 'theme.css', 'body-layouts.css', 'month-plan.css', 'visualize.css'].map(file =>
+  const baseCss = (await Promise.all(['reference-layouts.css', 'theme.css', 'body-layouts.css', 'month-plan.css', 'visualize.css', ...(options.style?['stage-styles.css']:[]),...(studio?['editorial.css','editorial-covers.css','editorial-figures.css','studio-direction.css','studio-evidence.css','studio-flow.css']:[])].map(file =>
     readFile(new URL(file, import.meta.url), 'utf8')))).join('\n');
   const background = (art.src ? '[data-composition="' + art.name + '"]{--art:url(' + art.src + ')}' : '');
   const browser = await launchChromium();
@@ -597,7 +774,17 @@ export async function renderReference(brief, options = {}) {
       }
       const cover=pictures.get(1);
       const css=cover && !cover.meta.skipped ? baseCss : baseCss+background;
-      const slides = plan.slides.map((p, i) => renderSlide(brief.slides[i], p.page, brief, p, design.theme, pictures.get(p.page),options.sourceText,canvas));
+      const stages = plan.slides.map((p,i) => disabledStages.has(i) ? undefined : stageFor(options,p,pictures.get(p.page),plan.slides.length));
+      let previousLead;
+      const slides = plan.slides.map((p,i)=>{
+        delete p.treatment;delete p.surface;
+        const automatic=!options.style && !p.explicit;
+        const edition=studio&&!disabledEdits.has(i)?{direction:options.style??(automatic?'auto':'yellow-editorial'),cover:options.cover,
+          auto:automatic,previousLead}:null;
+        const result=renderSlide(brief.slides[i], p.page, brief, p, design.theme, pictures.get(p.page),options.sourceText,canvas,stages[i],edition);
+        if(p.kind==='lead' && p.treatment) previousLead=p.treatment;
+        return result;
+      });
       await page.setContent(`<!doctype html><html lang="${brief.lang}" data-design="reference" data-theme="${design.theme}" data-canvas="${canvas}" data-cover="${design.cover ?? 'none'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escape(brief.slides[0].title)}</title><style>${css}
 .preview {display:none}
@@ -614,8 +801,10 @@ export async function renderReference(brief, options = {}) {
         await document.fonts.ready;
         await Promise.all([...document.images].map(image=>image.decode()));
       });
-      const errors = await page.evaluate(measure, plan.slides.map(p=>canvas==='warm' && !p.explicit &&
-        !['lead','cover'].includes(p.kind)));
+      const errors = await page.evaluate(measure, {
+        autoOpening: !plan.slides[0].explicit,
+        enlarge: plan.slides.map(p=>!p.treatment && canvas==='warm' && !p.explicit && !['lead','cover'].includes(p.kind))
+      });
       if (!errors.length) {
         for (const [number,{meta}] of pictures) {
           if (meta.skipped && (meta.origin?.startsWith('svg-') || brief.slides[number-1].layout==='art-cover'))
@@ -633,22 +822,57 @@ export async function renderReference(brief, options = {}) {
             }
           }
         }
+        // Publish the actual trial order only after layout selection finishes.
+        for (const [i,p] of plan.slides.entries()) {
+          if (p.bodyCandidates && firstChoices[i]!==originalCompositions[i]) {
+            p.bodyCandidates=[...new Set([firstChoices[i],...p.bodyCandidates])];
+            p.bodyFallback=p.composition!==firstChoices[i];
+          }
+        }
         // The offline orbit layout can use a CSS ring without a reference photo.
         const first=plan.slides[0];
         if (first.composition===art.name && art.src?.startsWith('data:image/jpeg;base64,')) first.bundledBackground=true;
-        for (const item of plan.slides) item.referencePage = ({storage:9, facility:32})[item.composition] ?? examplePage(item.layout, brief.slides[item.page - 1]);
+        const examples = design.mode==='auto' && briefingExamples(brief.slides,plan.slides);
+        for (const item of plan.slides) {
+          const matched = item.explicit ? undefined : examples?.[item.layout+':'+item.composition];
+          item.referencePage = matched ?? ({storage:9, facility:32})[item.composition] ??
+            examplePage(item.layout,brief.slides[item.page-1]);
+        }
         const renderedCopy = await page.locator('.slide').evaluateAll(slides => slides.map(s => {
           const text = [...s.querySelectorAll(':scope > :is(header, main, aside)')].map(el=>el.innerText).join('');
           return [...text.normalize('NFC').replace(/\s/gu,'')].length;
         }));
+        recordStages(options,plan,stages,disabledStages);
+        if(studio) {
+          design.edition='studio';
+          const readings=await page.locator('.slide').evaluateAll(slides=>slides.map(s=>s.dataset.reading));
+          for(const [i,reading] of readings.entries())if(reading)plan.slides[i].reading=reading;
+          if(plan.slides.every(p=>p.treatment)) design.palette='charcoal-yellow';
+          if(plan.slides[0].surface)design.cover=plan.slides[0].surface;
+          for(const [i,p] of plan.slides.entries()) {
+            if(p.treatment) {p.variant=p.treatment;delete p.styleFallback;}
+            else p.editionFallback=disabledEdits.has(i)?'copy-fit':'preserved-layout';
+          }
+        }
         plan.story = reviewStory(brief.slides,plan.slides,brief.lang,renderedCopy);
         return { html: (await page.content()) + '\n', plan };
       }
       for (const i of new Set(errors.map(e => e.index))) {
+        if (plan.slides[i].treatment) {
+          if(process.env.PPTX_LAYOUT_DIAGNOSTICS)console.warn('Studio fit',i+1,errors.filter(e=>e.index===i));
+          disabledEdits.add(i);
+          continue;
+        }
+        if (stages[i]) {disabledStages.add(i);continue;}
         const p = plan.slides[i];
         const picture=pictures.get(p.page);
         if (picture && !picture.meta.skipped) {
           picture.meta.skipped=errors.find(e=>e.index===i && e.reason)?.reason ?? 'copy-fit';
+          continue;
+        }
+        if (alternativesByPage[i]) {
+          p.composition = alternativesByPage[i];
+          alternativesByPage[i] = null;
           continue;
         }
         if (p.kind!=='lead' && p.kind!=='cover' && !p.explicit) {

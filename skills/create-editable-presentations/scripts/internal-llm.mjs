@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {audienceNames,authorDirection,storyTypes} from './audience-plan.mjs';
 import {themeNames, validArt, validCover, validTheme} from './design-selector.mjs';
 // Opt-in client for a single operator-selected Chat Completions endpoint.
 // Run from a trusted working copy. All model-controlled data stays in JSON.
@@ -13,6 +14,7 @@ import { validateLedger } from './source-facts.mjs';
 
 const help = `node scripts/internal-llm.mjs --base-url=URL --list-models
 node scripts/internal-llm.mjs source.txt new-output --base-url=URL (--model=ID [--model=ID2] | --models-file=FILE) --expected-slides=N
+  [--audience=auto|executive|engineer|conference] [--story=NAME]
   [--lang=ko|en] [--design=reference|adaptive|kakaopay|kakaopay-yellow|classic|training] [--facts=FILE]
   [--art=auto|illustrated|off | --svg-model=ID | --svg-dir=DIR] [--cover=yellow|warm] [--theme=auto|${themeNames.join('|')}] (reference design only)
   [--format=compact|legacy] [--network-retries=0] [--trials=1] [--repairs=1] [--max-tokens=4096] [--timeout-ms=90000] [--keep-raw] [--allow-http]
@@ -47,7 +49,7 @@ async function config() {
   try {
     parsed = parseArgs({allowPositionals:true, options:{
       'svg-model':str,'svg-dir':str,'base-url':str, 'list-models':bool, 'allow-http':bool, 'keep-raw':bool,
-      'models-file':str, model:{...str, multiple:true}, 'expected-slides':str, design:str, theme:str,cover:str,art:str, lang:str,
+      'models-file':str, audience:str, story:str, model:{...str, multiple:true}, 'expected-slides':str, design:str, theme:str,cover:str,art:str, lang:str,
       facts:str, format:str, 'network-retries':str, trials:str, repairs:str, 'max-tokens':str, 'timeout-ms':str, help:{...bool, short:'h'},
     }});
   } catch { fail('인수를 확인하세요. --help'); }
@@ -88,12 +90,14 @@ async function config() {
     } catch { fail('모델 목록에는 {id, input:"text"} 객체 배열만 지정하세요.'); }
   }
   if (p.length !== 2 || !p.every(s => s.trim()) || v.facts === '' || !models.length ||
+      (v.audience!==undefined && (!audienceNames.includes(v.audience) || design!=='reference')) ||
+      (v.story!==undefined && (design!=='reference' || v.story!=='auto' && !Object.hasOwn(storyTypes,v.story))) ||
       models.length > 8 || !models.every(idOK) || new Set(models).size !== models.length ||
       !['reference','adaptive','classic','training','kakaopay','kakaopay-yellow'].includes(design) ||
       !validArt(design, v.art) || !validCover(design, v.cover) || !validTheme(design, v.theme) || !['ko','en'].includes(lang) || !['compact','legacy'].includes(v.format ?? 'compact')) fail(help);
   const art=design==='reference' && !svgModel && !svgDir ? v.art??'off' : undefined;
   return {...api, discover,svgModel,svgDir,source:resolve(p[0]), out:resolve(p[1]), facts:v.facts && resolve(v.facts),
-    options:{models, design, theme:v.theme, cover:v.cover, art, lang, runId:randomUUID(), format:v.format ?? 'compact', inputModality:'text',
+    options:{models, design, audience:v.audience, story:v.story, theme:v.theme, cover:v.cover, art, lang, runId:randomUUID(), format:v.format ?? 'compact', inputModality:'text',
       networkRetries:integer('network-retries',0,3,0), expectedSlides:integer('expected-slides',1,40), facts:!!v.facts,
       trials:integer('trials',1,10,1), repairs:integer('repairs',0,2,1), keepRaw:!!v['keep-raw'],
       maxTokens:integer('max-tokens',128,16384,4096), timeoutMs:api.timeoutMs}};
@@ -163,7 +167,8 @@ function echoesKey(text, key) {
 async function trial(api, sourceText, model, number, index) {
   const opts = api.options;
   const input = {lang:opts.lang, expectedSlides:opts.expectedSlides, design:opts.design, source:sourceText};
-  const prompt = opts.format === 'compact' ? compactPrompt : legacyPrompt + evidencePrompt;
+  const direction=opts.audience||opts.story?'\n'+authorDirection(sourceText,opts.audience,opts.story):'';
+  const prompt = (opts.format === 'compact' ? compactPrompt : legacyPrompt + evidencePrompt)+direction;
   const messages = [{role:'system', content:prompt}, {role:'user', content:JSON.stringify(input)}];
   const attempts = [];
   for (let i=0; i<=opts.repairs; i++) {

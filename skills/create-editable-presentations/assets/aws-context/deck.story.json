@@ -1,0 +1,137 @@
+{
+  "lang": "ko",
+  "audience": "공통 지표와 에이전트의 데이터 접근 범위를 정하는 업무 담당자",
+  "purpose": "은행 사례로 지표 정의와 접근 권한의 관계를 설명하고 발표 시점의 지원 범위를 구분한다.",
+  "direction": "briefing",
+  "design": {
+    "theme": "stage",
+    "mode": "auto",
+    "signals": [
+      "source"
+    ],
+    "palette": "navy",
+    "cover": "yellow",
+    "bodyPalette": "visualize"
+  },
+  "slides": [
+    {
+      "page": 1,
+      "kind": "cover",
+      "layout": "type-cover",
+      "candidates": [
+        "type-cover"
+      ],
+      "explicit": false,
+      "composition": "question-cover",
+      "referencePage": 49,
+      "intent": "opening",
+      "question": "은행은 어떤 고객을 활성 고객으로 볼까?",
+      "reason": "질문형 표지로 집계 기준을 먼저 생각하게 한다."
+    },
+    {
+      "page": 2,
+      "kind": "lead",
+      "layout": "hero-stat",
+      "candidates": [
+        "hero-stat",
+        "type-cover",
+        "art-cover"
+      ],
+      "explicit": false,
+      "composition": "detail-lead",
+      "referencePage": 50,
+      "intent": "context",
+      "question": "어떤 거래를 얼마나 오래 조회해야 하나?",
+      "reason": "입금 조건과 로그인만으로 판단할 수 없는 이유를 조회 기간 옆에 둔다."
+    },
+    {
+      "page": 3,
+      "kind": "steps",
+      "layout": "ordered-flow",
+      "candidates": [
+        "ordered-flow"
+      ],
+      "explicit": false,
+      "composition": "process-track",
+      "bodySignals": [
+        "three-stages"
+      ],
+      "bodyFallback": false,
+      "bodyCandidates": [
+        "process-track",
+        "process",
+        "ordered-flow"
+      ],
+      "referencePage": 51,
+      "intent": "sequence",
+      "question": "에이전트는 어떤 규칙으로 질의하고 근거를 제시하나?",
+      "reason": "왼쪽에 질문을 두고 오른쪽에서 정의 검색, 집계, 답변을 아래로 따라가게 한다."
+    },
+    {
+      "page": 4,
+      "kind": "table",
+      "layout": "comparison-table",
+      "candidates": [
+        "comparison-table"
+      ],
+      "explicit": false,
+      "composition": "comparison-table",
+      "bodySignals": [
+        "table"
+      ],
+      "bodyFallback": false,
+      "bodyCandidates": [
+        "comparison-table"
+      ],
+      "referencePage": 52,
+      "intent": "scope",
+      "question": "팀은 지표와 권한을 어디에서 관리하나?",
+      "reason": "관리 항목과 정할 기준, 실제 적용 방법을 한 행에 맞춘다."
+    },
+    {
+      "page": 5,
+      "kind": "metrics",
+      "layout": "paired-stat",
+      "candidates": [
+        "paired-stat"
+      ],
+      "explicit": false,
+      "composition": "metric-columns",
+      "bodySignals": [
+        "three-metrics"
+      ],
+      "bodyFallback": false,
+      "bodyCandidates": [
+        "metric-columns",
+        "paired-stat"
+      ],
+      "referencePage": 53,
+      "intent": "benchmark",
+      "question": "업무 규칙과 오류 교정에 따라 정확도가 어떻게 달라졌나?",
+      "reason": "세 단계의 값을 같은 크기로 비교하고 최댓값과 표본 수 공개 여부를 유지한다."
+    },
+    {
+      "page": 6,
+      "kind": "actions",
+      "layout": "checklist",
+      "candidates": [
+        "checklist",
+        "field-register"
+      ],
+      "explicit": false,
+      "composition": "checklist",
+      "bodySignals": [
+        "actions"
+      ],
+      "bodyFallback": false,
+      "bodyCandidates": [
+        "checklist",
+        "field-register"
+      ],
+      "referencePage": 54,
+      "intent": "availability",
+      "question": "정식 지원 범위와 미리보기 기능은 어떻게 다른가?",
+      "reason": "정식 리전과 미리보기 기능, 연동 항목을 다른 줄에 배치한다."
+    }
+  ]
+}

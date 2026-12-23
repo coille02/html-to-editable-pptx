@@ -1,6 +1,9 @@
-import {writeFile} from 'node:fs/promises';
+import {readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {digest,version} from './preflight-kit.mjs';
+
+export const comparisonVersions=Object.freeze(['0.6.8','0.6.9']);
+export const comparisonFiles=['deck.hybrid.manifest.json','deck.html','storyboard.json'];
 
 export function provenance(plan,model,origin) {
   const images=[];
@@ -23,6 +26,11 @@ export async function delivery(out,info,report,visual) {
     '<p>배경 전용 PNG에는 편집 가능한 글자와 표가 빠져 있습니다.</p>'+pages.join('')+'</html>';
   const data={...info,pptxSha256:report.pptxSha256,sourceSha256:report.sourceSha256,approval:report.approval.status,
     preview:{index:'preview.html',fullSlides:preview,backgroundOnly:'deck-hybrid-slides-png/',officeRender:visual??null}};
+  // A standalone preview may lack a storyboard. The comparison gate requires all three files.
+  if(comparisonVersions.includes(info.version))for(const name of comparisonFiles){
+    const bytes=await readFile(join(out,name)).catch(error=>{if(error.code!=='ENOENT')throw error;});
+    if(bytes)(data.comparisonSha256??={})[name]=digest(bytes);
+  }
   await writeFile(join(out,'build-info.json'),JSON.stringify(data,null,2)+'\n',{flag:'wx'});
   await writeFile(join(out,'preview.html'),index,{flag:'wx'});
 }

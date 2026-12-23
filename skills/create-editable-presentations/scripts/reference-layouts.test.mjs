@@ -95,3 +95,29 @@ test('An approval request after a four-item register gets a distinct layout whil
   assert.deepEqual(plan.slides.map(p => p.layout), ['grouped-register', 'editorial-index']);
   assert.ok(html.indexOf('도서 반입') < html.indexOf('교재 반입'));
 });
+
+test('automatic opening layouts follow the question and the kind of evidence, preserving native text', async () => {
+  const cover={kind:'cover',label:'도서관 운영',title:'대출 절차'};
+  const lead={kind:'lead',label:'운영 규칙',title:'반납 기한',body:'대출일부터 계산',value:'14일',caption:'기본 대출 기간'};
+  const steps={kind:'steps',label:'처리 과정',title:'도서 대출',items:[
+    ['방문','자료 확인','서가 검색'],['대출','대출증 제시','기한 안내'],['반납','반납대 이용','처리 확인']
+  ],note:'도서관 이용 시간에 신청'};
+  for (const [title,value,label,expected] of [
+    ['대출 절차','14일','처리 과정',['type-cover','hero-stat','process']],
+    ['언제 반납할까?','14일','처리 예시',['question-cover','detail-lead','process-track']],
+    ['대출 절차','대출일 기준','실습',['concept-cover','concept-lead','ordered-flow']]
+  ]) {
+    const input=deck({...cover,title},{...lead,value},{...steps,label});
+    const {plan,html}=await renderReference(input);
+    assert.deepEqual(plan.slides.map(p=>p.composition),expected);
+    assert.equal(plan.slides[2].bodyCandidates[0],expected[2]);
+    assert.equal(plan.slides[2].bodyFallback,false);
+    assert.match(html,/data-cover="yellow"/);
+    for (const text of [title,value,label,...steps.items.flat()])
+      assert.ok(html.includes('>'+text+'<'),text);
+  }
+  const fixed=deck({...cover,title:'대출 기한은?',layout:'type-cover'},{...lead,layout:'hero-stat'},
+    {...steps,label:'실습 예시',layout:'ordered-flow'});
+  const {plan}=await renderReference(fixed);
+  assert.deepEqual(plan.slides.map(p=>p.composition),fixed.slides.map(s=>s.layout));
+});

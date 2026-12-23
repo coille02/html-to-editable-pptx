@@ -1,0 +1,40 @@
+[
+  {
+    "talk": "어제 앱에 로그인한 고객을 활성 고객으로 세어야 할까요? AWS가 소개한 은행 예시를 따라, 에이전트가 조직의 집계 기준을 찾는 과정을 살펴보겠습니다.",
+    "sources": [
+      "https://aws.amazon.com/blogs/aws/aws-helps-agents-do-more-with-your-data/"
+    ]
+  },
+  {
+    "talk": "이 은행에서는 최근 90일 안에 입금한 고객을 활성 고객으로 봅니다. 다른 은행도 같은 정의를 쓴다고 가정하면 집계가 달라질 수 있습니다.",
+    "sources": [
+      "https://aws.amazon.com/blogs/aws/aws-helps-agents-do-more-with-your-data/"
+    ]
+  },
+  {
+    "talk": "활성 고객이 몇 명인지 물었다고 가정해 보겠습니다. 에이전트는 용어와 계산 규칙을 연결한 컨텍스트 그래프에서 기준을 찾고, 그 조건에 맞는 고객을 셉니다. 사용자는 답변의 출처를 따라가며 근거를 확인할 수 있습니다.",
+    "sources": [
+      "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-context-is-now-generally-available/",
+      "https://aws.amazon.com/blogs/aws/aws-helps-agents-do-more-with-your-data/"
+    ]
+  },
+  {
+    "talk": "담당자는 지표의 뜻과 질의 예시를 등록하고, 변경 사항을 검토할 수 있습니다. 정의를 함께 쓰는 에이전트라도 실제로 읽을 수 있는 자료는 각 사용자의 권한에 따라 달라집니다.",
+    "sources": [
+      "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-context-is-now-generally-available/",
+      "https://aws.amazon.com/blogs/aws/aws-helps-agents-do-more-with-your-data/"
+    ]
+  },
+  {
+    "talk": "앞서 본 활성 고객 예시와 별개로, BBVA는 대출 신청자의 채무 불이행 위험을 평가하는 업무에서 에이전트를 시험했습니다. 여기서 측정한 것은 질문에 맞게 답한 비율입니다. 교정 뒤의 최대값을 다른 은행에서도 기대할 수 있는 평균으로 해석하기는 어렵습니다.",
+    "sources": [
+      "https://aws.amazon.com/blogs/aws/aws-helps-agents-do-more-with-your-data/"
+    ]
+  },
+  {
+    "talk": "AWS는 2026년 12월 1일 AWS Context의 정식 출시를 발표했습니다. 당시 사람이 규칙을 검토해 반영하는 절차는 제공됐고, 에이전트 피드백으로 학습하는 기능은 미리보기였습니다. 사용할 리전과 데이터 연결 방식도 각각 확인해야 합니다.",
+    "sources": [
+      "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-context-is-now-generally-available/"
+    ]
+  }
+]

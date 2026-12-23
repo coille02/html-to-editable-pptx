@@ -183,3 +183,18 @@ test('Korean case particles must not connect incomparable months', async () => {
   assert.equal(canChart({...pair,note:'측정 기준을 변경했습니다.'},'ko'),false);
   assert.ok(monthlyTrend({...data,note:'집계 기준을 변경하지 않았습니다.'},'ko'));
 });
+
+test('LibreOffice mode preserves both axes and units in an editable table, including explicit comparisons', async()=>{
+  const slides=[{...pair,title:'월별 변동',label:'지난달과 이번 달',note:'문의 건수와 오류 비율'},
+    {...pair,layout:'bar-comparison',title:'발표 건수',label:'발표 자료',note:'두 달의 집계'}];
+  const brief={lang:'ko',source:'월별 보고',slides};
+  const original=structuredClone(brief);
+  const {plan,html}=await renderReference(brief,{officeCompat:'libreoffice'});
+  assert.equal(plan.officeCompat,'libreoffice');
+  assert.ok(plan.slides.every(p=>p.replacedChart==='bar-comparison' && p.layout==='number-table'));
+  assert.equal(specs(html).length,0);
+  assert.equal((html.match(/<table\b/g)||[]).length,2);
+  for(const label of pair.rows.flat()) assert.ok(html.includes(label),label);
+  assert.deepEqual(brief,original);
+  await assert.rejects(renderReference(brief,{officeCompat:'unknown'}),/office-compat/);
+});

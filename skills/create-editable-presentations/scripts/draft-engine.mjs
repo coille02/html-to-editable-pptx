@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { copyBudget, longHeading, validateBrief } from './brief-validation.mjs';
 import { monthlyObservations } from './grounding.mjs';
+import { editPresentation } from './presentation-edit.mjs';
 import { normalizeDraft } from './draft-format.mjs';
 
 const digest = data => createHash('sha256').update(data).digest('hex');
@@ -97,7 +98,7 @@ function parseDraft(content, opts, sourceText, result, key) {
 // Do not pass the API key, arbitrary environment variables, or raw child logs
 // to any other stage. The model cannot choose a filename, executable or option.
 const buildEnv = () => Object.fromEntries(['PATH','HOME','USER','TMPDIR','TEMP','TMP','LANG','LC_ALL','SystemRoot',
-  'CHROME_PATH','PLAYWRIGHT_BROWSERS_PATH','PYTHON','FONTCONFIG_PATH','FONTCONFIG_FILE','XDG_CACHE_HOME']
+  'CHROME_PATH','PPTX_RENDER_SERIAL','PLAYWRIGHT_BROWSERS_PATH','PYTHON','FONTCONFIG_PATH','FONTCONFIG_FILE','XDG_CACHE_HOME']
   .filter(k => process.env[k]).map(k => [k,process.env[k]]));
 
 async function sameInputs(api) {
@@ -146,6 +147,8 @@ async function build(api, dir, {brief, notes}, result) {
     ...(api.svgModel?['--svg-model='+api.svgModel]:[]),
     ...(api.svgDir?['--svg-dir='+api.svgDir]:[]),
     ...(api.options.art === undefined ? [] : ['--art=' + api.options.art]),
+    ...(api.options.audience?['--audience='+api.options.audience]:[]),
+    ...(api.options.story?['--story='+api.options.story]:[]),
     ...(api.options.cover === undefined ? [] : ['--cover=' + api.options.cover]),
     ...(theme === undefined ? [] : ['--theme=' + theme]),
     ...(api.facts ? ['--facts=' + api.facts] : []),
@@ -154,6 +157,11 @@ async function build(api, dir, {brief, notes}, result) {
   if (child.error?.code === 'ETIMEDOUT') fail('build_timeout');
   const log = (child.stderr || '') + '\n' + (child.stdout || '');
   if (child.status !== 0) {
+    const render=log.match(/\[render\.(queue_timeout|timeout|failed|missing)\] attempts=([012])\b/);
+    if (render) {
+      result.renderAttempts=Number(render[2]);
+      fail(render[1].endsWith('timeout')?'render_timeout':'render_failed');
+    }
     const slide = log.match(/\bslide \d+(?:\.[a-z]+)?/i)?.[0] ??
       log.match(/\bs\d+-(?:title|body|caption|value|item-\d+|table|label|note)\b/)?.[0] ?? 'slides';
     const code = log.match(/\[((?:facts|native)\.[a-z_-]{1,32})\]/i)?.[1];
@@ -195,8 +203,14 @@ export async function evaluateDraft(content, context, dir) {
     result.copy=draft.brief.slides.map((s,i)=>({page:i+1,...copyBudget(s,draft.brief.lang)}));
     if (context.options.validateOnly) return result;
     const reference=context.options.design==='reference';
-    const titles=draft.brief.slides.flatMap((s,i)=>longHeading(s,draft.brief.lang)?[i+1]:[]);
-    if (context.shorten && (titles.length || !reference)) checkLength(result.copy,titles);
+    if (context.shorten) {
+      const {brief}=reference ? editPresentation(draft.brief,draft.notes,context.sourceText,{theme:context.options.theme}) : draft;
+      const titles=brief.slides.flatMap((s,i)=>longHeading(s,brief.lang)?[i+1]:[]);
+      if (titles.length || !reference) {
+        result.copy=brief.slides.map((s,i)=>({page:i+1,...copyBudget(s,brief.lang)}));
+        checkLength(result.copy,titles);
+      }
+    }
     await build(context, dir, draft, result);
     if (reference) {
       const storyboard=JSON.parse(await readFile(join(dir,'out','storyboard.json'),'utf8'));

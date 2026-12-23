@@ -4,7 +4,6 @@ import argparse
 import copy
 from decimal import Decimal
 import hashlib
-from io import BytesIO
 import json
 from pathlib import Path
 import posixpath
@@ -15,13 +14,15 @@ import subprocess
 import sys
 import tempfile
 import unicodedata
-from xml.dom import minidom
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
 import fitz
 
-native = runpy.run_path(str(Path(__file__).with_name('native-evidence.py')))
+convert = runpy.run_path(str(Path(__file__).with_name('office_render.py')))['convert']
+
+charts = runpy.run_path(str(Path(__file__).with_name('chart_recovery.py')))
+native, copy_parts = charts['native'], charts['copy_parts']
 NS, RID, xml, require = [native[k] for k in ('NS', 'RID', 'xml', 'require')]
 for prefix in ('p', 'a', 'r', 'c'):
     ET.register_namespace(prefix, NS[prefix])
@@ -44,25 +45,12 @@ def target(z, owner, kind, rid=None):
     return posixpath.normpath(posixpath.join(posixpath.dirname(owner), links[0].get('Target'))).lstrip('/')
 
 
-def copy_parts(source, output, changes):
-    with ZipFile(output, 'x') as dest:
-        for info in source.infolist():
-            data = changes.get(info.filename)
-            if data is None:
-                data = source.read(info)
-            elif isinstance(data, ET.Element):
-                data = ET.tostring(data, encoding='utf-8')
-            dest.writestr(copy.copy(info), data)
-
-
 def chart_edit(z, name, book, data, cells, request, changes):
     # Only the exporter's checked dense Sheet1 grid is supported.
     if request:
         ref, value = request
         require(isinstance(cells.get(ref), Decimal), 'Expected a numeric chart cell at ' + ref)
-        new = native['number'](value, 'requested value')
-        require(not new or (-307 <= new.adjusted() <= 307 and len(new.as_tuple().digits) <= 15),
-                'Use at most 15 significant digits within the Excel numeric range')
+        new = charts['excel_number'](value, 'requested value')
     else:
         ref = 'B2'
         peak = max((v for v in cells.values() if isinstance(v, Decimal)), key=abs)
@@ -70,24 +58,7 @@ def chart_edit(z, name, book, data, cells, request, changes):
         if new == cells[ref]:
             new = Decimal(0)
     require(new != cells[ref], 'Chart value did not change')
-    col, row = re.fullmatch(r'([A-Z]+)([0-9]+)', ref).groups()
-    # DOM preserves namespace declarations used only by mc:Ignorable.
-    chart = minidom.parseString(z.read(name))
-    series = next(item for i, item in enumerate(chart.getElementsByTagNameNS(NS['c'], 'ser'))
-                  if native['column'](i + 2) == col)
-    values = series.getElementsByTagNameNS(NS['c'], 'val')[0]
-    points = values.getElementsByTagNameNS(NS['c'], 'pt')
-    point = points[int(row) - 2]
-    point.getElementsByTagNameNS(NS['c'], 'v')[0].firstChild.data = str(new)
-    changes[name] = chart.toxml(encoding='utf-8')
-    sheet = 'xl/worksheets/sheet1.xml'
-    output = BytesIO()
-    with ZipFile(BytesIO(data)) as wb:
-        worksheet = minidom.parseString(wb.read(sheet))
-        cell = next(c for c in worksheet.getElementsByTagNameNS(NS['x'], 'c') if c.getAttribute('r') == ref)
-        cell.getElementsByTagNameNS(NS['x'], 'v')[0].firstChild.data = str(new)
-        copy_parts(wb, output, {sheet: worksheet.toxml(encoding='utf-8')})
-    changes[book] = output.getvalue()
+    charts['write_values'](z, name, book, data, {ref: new}, changes)
     return dict(sheet='Sheet1', cell=ref, before=str(cells[ref]), after=str(new),
                 chartPart=name, workbookPart=book)
 
@@ -237,15 +208,25 @@ def changed_chart_pixels(before, after, bounds):
     return sum(any(abs(a[j] - b[j]) >= 20 for j in range(i, i + 3)) for i in range(0, len(b), 3))
 
 
-def convert(program, profile, dest, fmt, *files):
-    subprocess.run([program, '-env:UserInstallation=' + profile.as_uri(), '--headless', '--convert-to',
-                    fmt, '--outdir', str(dest), *map(str, files)], check=True, capture_output=True, timeout=180)
-    require(all((dest / f.with_suffix('.' + fmt).name).is_file() for f in files), 'Conversion produced no output')
-
-
 def run(args, report):
     path, out = args.deck.resolve(), args.out.resolve()
     report['inputSha256'] = digest(path)
+    if args.recover_charts:
+        saved = args.recover_charts.resolve()
+        report['savedSha256'] = digest(saved)
+        edited = out / 'recovered.pptx'
+        with tempfile.TemporaryDirectory(dir=out) as work:
+            pending = Path(work) / 'candidate.pptx'
+            recovered = charts['recover'](path, saved, pending)
+            require(digest(path) == report['inputSha256'] and digest(saved) == report['savedSha256'],
+                    'Input changed during recovery')
+            pending.rename(edited)
+        report.update(status='recovered', output=edited.name, editedSha256=digest(edited),
+                      chartData='xlsx-cache-verified', recoveredCharts=recovered,
+                      chartFormatting='original', resave='workbooks-lost')
+        if any(chart['changes'] for chart in recovered):
+            report['warnings'] = ['Review slide text and notes. Chart changes do not update written claims.']
+        return
     supplied = bool(args.powerpoint_pdf)
     original = out / 'original.pptx'
     edited = out / ('editable.pptx' if args.edit_chart else 'probe.pptx')
@@ -295,7 +276,7 @@ def run(args, report):
             require('LibreOffice' in version, 'For other renderers supply the PowerPoint exports')
             report['renderer'] = version
             report['renderCheck'] = 'checking'
-            convert(program, profile, out, 'pdf', original, edited)
+            report['conversion'] = convert(program, out, 'pdf', original, edited)
             before, after = original.with_suffix('.pdf'), edited.with_suffix('.pdf')
     a = check_pdf(before, pages, edits, False, supplied)
     b = check_pdf(after, expected, edits, True, supplied)
@@ -320,7 +301,7 @@ def run(args, report):
         report['resave'] = 'checking'
         with tempfile.TemporaryDirectory() as work:
             directory = Path(work).resolve()
-            convert(program, directory / 'lo', directory, 'pptx', edited)
+            report['resaveConversion'] = convert(program, directory, 'pptx', edited)
             saved = directory / edited.name
             report['resaveSha256'] = digest(saved)
             compare_native(saved, expected)
@@ -345,11 +326,15 @@ def main():
     p.add_argument('--prepare-only', action='store_true', help='Prepare edit targets for a manual PowerPoint round trip')
     p.add_argument('--edit-chart', type=parse_chart, metavar='SLIDE:CHART:CELL=VALUE',
                    help='Write a verified editable.pptx without test markers or a renderer save')
+    p.add_argument('--recover-charts', type=Path, metavar='SAVED.pptx',
+                   help='Restore original chart styles and workbooks with saved numeric data in recovered.pptx')
     p.add_argument('--resave', action='store_true', help='Also test a LibreOffice save-as on a disposable copy')
     for name in ['pdf', 'edited', 'edited-pdf']:
         p.add_argument('--powerpoint-' + name, type=Path)
     args = p.parse_args()
     supplied = [args.powerpoint_pdf, args.powerpoint_edited, args.powerpoint_edited_pdf]
+    if args.recover_charts and (args.edit_chart or args.prepare_only or args.resave or any(supplied)):
+        p.error('--recover-charts is a standalone repair')
     if args.edit_chart and (args.prepare_only or args.resave or any(supplied)):
         p.error('--edit-chart is a standalone edit, without rendering or other probes')
     if args.prepare_only and (args.resave or any(supplied)):
@@ -372,7 +357,8 @@ def main():
             report['resave'] = 'failed'
             report['resaveError'] = str(e)
             report['guidance'] = ('Keep the source PPTX. Use --edit-chart on the source to write a separate '
-                                  'verified copy. The marked probe is for testing only.')
+                                  'verified copy. If a save lost chart data links, use --recover-charts SAVED.pptx. '
+                                  'The marked probe is for testing only.')
     result = json.dumps(report, ensure_ascii=False, indent=2)
     (args.out / 'report.json').write_text(result + '\n', encoding='utf-8')
     print(result)

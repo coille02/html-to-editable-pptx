@@ -5,21 +5,25 @@ import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 export const root = fileURLToPath(new URL('../', import.meta.url));
-export const version = '0.6.4';
-export const catalogVersion = 5;
+export const version = '0.6.9';
+export const catalogVersion = 6;
 export const layoutCount = 27;
 export const runtime = [
   'assets/benchmarks.json', 'references/office-check.md','references/benchmark.md',
   'LICENSE', 'references/visualize/LICENSE', 'references/offline.md',
   'references/internal-llm.md','references/svg-art.md','references/replay.md', 'references/fact-review.md',
   ...[
-    'claim-checks.mjs','design-benchmarks.json','office-check.py','benchmark.mjs','score-runs.mjs',
+    'claim-checks.mjs','check-claims.mjs','design-benchmarks.json','office-check.py','chart_recovery.py','office_render.py','benchmark.mjs','score-runs.mjs',
     'adaptive.css','adaptive.mjs','architecture.css','authored-deck.mjs',
     'brief-evidence.mjs','brief-repair.mjs','brief-validation.mjs','brief.css',
     'browser-options.mjs','build-brief.mjs','capture-png.mjs','check-design.py',
+    'editorial-covers.mjs','editorial-covers.css','editorial-figures.mjs','editorial-figures.css',
+    'editorial.mjs','editorial.css','quality-comparison.mjs',
+    'studio-direction.mjs','studio-direction.css','studio-flow.mjs','studio-flow.css','studio-evidence.mjs','studio-evidence.css',
+    'audience-plan.mjs','compare-audiences.mjs','diversity-audit.mjs','reference-sequences.json','stage-styles.mjs','stage-styles.css',
     'create-presentation.mjs','deck-page.mjs','design-review.mjs','evidence-layout.css',
     'evidence-layout.mjs','export-html-editable-deck.mjs','internal-llm.mjs',
-    'draft-engine.mjs','draft-format.mjs','grounding.mjs','replay-responses.mjs',
+    'draft-engine.mjs','copy-flow.mjs','draft-format.mjs','grounding.mjs','replay-responses.mjs',
     'korean-slide-copy.mjs','native-evidence.mjs','native-evidence.py',
     'preflight.mjs','preflight-kit.mjs','qa-design.py','qa-export-manifest.mjs','qa-facts.mjs',
     'qa-html-deck.mjs','qa-korean-copy.mjs','qa-layout.mjs','qa-pptx-package.mjs',

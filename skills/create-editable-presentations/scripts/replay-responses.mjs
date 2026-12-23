@@ -211,7 +211,7 @@ async function replay(attempt, engine, dest) {
   if (!text.trim()) return {...result, category:'empty_response'};
   const draft = await evaluateDraft(text, engine, dest);
   const {parse,schema,build,category,repairs=[],qa,reviewWarnings,calculatedSlides} = draft;
-  return {...result, parse, schema, build, category, repairs, qa, reviewWarnings, calculatedSlides,
+  return {...result, parse, schema, build, category, repairs, qa, reviewWarnings, calculatedSlides, renderAttempts:draft.renderAttempts,
     field:draft.feedback?.match(/^slide \d+(?:\.[a-z]+(?:\[\d+\])*)?/i)?.[0] ?? null};
 }
 
@@ -222,7 +222,7 @@ function summarize(runs, validateOnly) {
     if (!groups.has(key)) groups.set(key, {model:r.model, set:r.set, trials:0, attempts:0,
       missing:0, sourceUnverified:0, originalKnown:0, originalUnknown:0, originalPass:0, firstValid:0, anyValid:0,
       ...validateOnly ? {} : {firstPass:0, anyPass:0, lastPass:0, comparableFailures:0,
-        comparableSuccesses:0, recovered:0, regressed:0}});
+        comparableSuccesses:0, recovered:0, regressed:0, anyPending:0, blockedOnly:0}});
     const group = groups.get(key);
     group.trials++;
     group.attempts += r.attempts.length;
@@ -232,7 +232,7 @@ function summarize(runs, validateOnly) {
     group.originalUnknown += Number(r.originalFinalPass === null);
     group.originalPass += Number(r.originalFinalPass === true);
     if (r.comparable) group[r.originalFinalPass ? 'comparableSuccesses' : 'comparableFailures']++;
-    for (const k of ['firstValid','anyValid','firstPass','anyPass','lastPass','recovered','regressed']) {
+    for (const k of ['firstValid','anyValid','firstPass','anyPass','lastPass','recovered','regressed','anyPending','blockedOnly']) {
       if (r[k]) group[k]++;
     }
   }
@@ -242,11 +242,11 @@ function summarize(runs, validateOnly) {
 function csv(runs) {
   const rows = [['run','set','model','trial','attempt','originalPass','originalCategory','sourceVerified',
     'parse','schema','build','category','field','repairCount','pptx','directory',
-    'runId','originalFinalPass','comparable','recovered','regressed']];
+    'runId','originalFinalPass','comparable','recovered','regressed','approval','renderAttempts']];
   for (const [i,r] of runs.entries()) for (const a of r.attempts) {
     rows.push([i+1,r.set,r.model,r.trial,a.number,a.originalPass,a.originalCategory,a.sourceVerified,
       a.parse,a.schema,a.build,a.category,a.field,a.repairs.length,a.pptx,a.directory,
-      r.runId,r.originalFinalPass,r.comparable,r.recovered,r.regressed]);
+      r.runId,r.originalFinalPass,r.comparable,r.recovered,r.regressed,a.approval,a.renderAttempts]);
   }
   const quote = v => '"' + String(v ?? '').replace(/^[=+@-]/,"'$&").replaceAll('"','""') + '"';
   return '\ufeff' + rows.map(row => row.map(quote).join(',')).join('\r\n') + '\r\n';
@@ -269,7 +269,13 @@ async function main() {
       mkdirSync(dest, {recursive:true, mode:0o700});
       const result = await replay(attempt,{...engine,model:run.model,modelSource:'replay'},dest);
       result.directory = directory;
-      if (result.build === 'passed') result.pptx = directory + '/out/deck.hybrid.pptx';
+      if (result.build === 'passed') {
+        result.pptx = directory + '/out/deck.hybrid.pptx';
+        const facts = JSON.parse(readFileSync(join(dest,'out/facts-report.json'),'utf8'));
+        const visual = JSON.parse(readFileSync(join(dest,'out/visual-review/report.json'),'utf8'));
+        result.approval = facts.approval.status;
+        result.renderAttempts = visual.conversions?.candidate?.attempts ?? null;
+      }
       save(join(dest,'attempt.json'), json(result));
       results.push(result);
     }
@@ -280,6 +286,8 @@ async function main() {
     if (!options.validateOnly) {
       run.firstPass = !!first?.pptx;
       run.anyPass = results.some(a => a.pptx);
+      run.anyPending = results.some(a => a.approval === 'pending');
+      run.blockedOnly = run.anyPass && results.every(a => !a.pptx || a.approval === 'blocked');
       run.lastPass = !!results.at(-1).pptx;
       const checked = results.filter(a => a.parse !== 'skipped');
       run.comparable = run.model !== 'unknown' && run.originalFinalPass !== null &&

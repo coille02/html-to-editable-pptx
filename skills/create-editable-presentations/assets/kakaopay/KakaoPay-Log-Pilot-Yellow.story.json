@@ -8,7 +8,7 @@
       "intent": "opening",
       "evidence": [],
       "question": "어떤 시범을 얼마나 더 진행할까?",
-      "reason": "노란 면의 큰 연장 기간과 대상, 두 실측값, 저장량을 같은 읽기 순서에 배치"
+      "reason": "연장 기간을 큰 숫자로 표시하고 제안 대상과 가상 사례임을 표지에 명시"
     },
     {
       "intent": "benchmark",

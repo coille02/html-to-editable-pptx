@@ -3,6 +3,7 @@
 import {selectDesign} from './design-selector.mjs';
 import {rateBasis} from './cover-direction.mjs';
 import {refineMeaning, refineMeaningNotes} from './presentation-meaning.mjs';
+import {fitCopy,fitHeadings} from './copy-flow.mjs';
 import {restoreScope} from './restore-scope.mjs';
 
 function role(s) {
@@ -98,7 +99,9 @@ function pendingDecision(s,source,slides) {
 // Replay runs must keep the editorial rules of their recorded version.
 export function editPresentation(original,notes,source,{version,theme}={}) {
   if (original.lang!=='ko' || !source?.trim()) return {brief:original,notes};
-  const brief=refineMeaning(original,source);
+  const fit=version===undefined || ['0.6.5','0.6.6','0.6.7','0.6.8','0.6.9'].includes(version);
+  const input=fit ? fitHeadings(original) : original;
+  const brief=refineMeaning(input,source);
   const slides=brief.slides.slice();
   const heading=source.trim().split(/[.。\n]/)[0].trim();
   const sourceName=heading.length<=32 && /(?:사례|기록|회고|검토안|계획안|보고서|자료)$/.test(heading) ? heading : undefined;
@@ -110,10 +113,12 @@ export function editPresentation(original,notes,source,{version,theme}={}) {
     return {...s,label:label && label.length<=12 ? label : s.label};
   })};
   if(brief.source==='원문' && sourceName) view.source=sourceName;
-  const base={brief:view,notes:notes?refineMeaningNotes(notes,original,view):undefined};
+  const base={brief:view,notes:notes?refineMeaningNotes(notes,input,view):undefined};
   if (version==='0.6.1') return base;
   const report=selectDesign(original,{sourceText:source,theme}).theme==='charcoal' ? refineReport(base,source.trim()) : base;
-  return version==='0.6.2' ? report : restoreScope(report,source);
+  if (version==='0.6.2') return report;
+  const scoped=restoreScope(report,source);
+  return fit ? fitCopy(scoped) : scoped;
 }
 
 // Retain the period as the cover label, even if a model abbreviated the

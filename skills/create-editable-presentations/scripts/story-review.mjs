@@ -3,7 +3,7 @@ import {copyBudget,longHeading} from './brief-validation.mjs';
 // Preserve the author's order. A repeated structure can be useful for
 // comparisons, but an example at the end of a process is not another step.
 const guide = [
-  ['request',/결정 요청|판단 요청|제안|승인 여부|검토 요청|\b(?:decision|proposal|approval|request for)\b/i],
+  ['request',/결정 요청|승인 요청|판단 요청|제안|승인 여부|검토 요청|\b(?:decision|proposal|approval|request for)\b/i],
   ['limits',/가설|미확인|한계|조사 중|유실 여부|\b(?:hypothesis|unknown|under investigation)\b/i],
   ['practice',/실습|확인 방법|점검|검증|훈련|\b(?:exercise|practice|check|validation)\b/i],
   ['close',/교훈|정리|기억할|핵심 요약|다음 단계|후속|마무리|인계|\b(?:summary|takeaways?|next steps|handoff)\b/i]

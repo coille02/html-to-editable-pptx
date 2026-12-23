@@ -1,4 +1,4 @@
-// Render from standalone, authored HTML and the current story. The distributed
+// Render from original HTML or a source-checked brief. The distributed
 // presentation is used only for comparing rendered slides, never as input data.
 import { copyFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
@@ -11,7 +11,7 @@ const entry = fileURLToPath(import.meta.url);
 const assets = dirname(entry);
 const root = dirname(assets);
 const read = async f => JSON.parse(await readFile(f, 'utf8'));
-const { examples } = await read(join(assets, 'examples.json'));
+const { version, examples } = await read(join(assets, 'examples.json'));
 
 export async function rebuild(key, directory) {
   if (!Object.hasOwn(examples, key)) {
@@ -20,7 +20,8 @@ export async function rebuild(key, directory) {
   const item = examples[key];
   const home = join(assets, item.directory);
   const dest = directory ? resolve(directory) : join(root, 'dist', key === 'idc' ? 'idc-v2' : key);
-  const plan = planStory(await read(join(home, item.story)));
+  const storyInput = await read(join(home, item.story));
+  const plan = item.brief ? storyInput : planStory(storyInput);
   if (plan.direction !== item.direction || plan.slides.length !== item.pages) {
     throw Error('Example outline changed. Review the direction and length against examples.json.');
   }
@@ -28,9 +29,11 @@ export async function rebuild(key, directory) {
   try {
     const story = join(work, 'plan.json');
     await writeFile(story, JSON.stringify(plan));
+    const mode = item.brief ? ['--design=reference', '--theme=auto'] : ['--plan=' + story];
+    mode.push(item.evidence ? '--source=' + join(home, item.evidence) : '--conversion-only');
     execFileSync(process.execPath, [
-      join(root, 'scripts/create-presentation.mjs'), join(home, item.source), dest,
-      '--conversion-only', '--plan=' + story, '--notes=' + join(home, 'notes.json'),
+      join(root, 'scripts/create-presentation.mjs'), join(home, item.brief ?? item.source), dest,
+      ...mode, '--notes=' + join(home, 'notes.json'),
       '--expected-slides=' + item.pages, '--baseline=' + join(home, item.deck),
       ...(key === 'kakaopay' ? ['--charcoal-review'] : [])
     ], { stdio:'inherit', cwd:root });
@@ -50,7 +53,7 @@ export async function rebuild(key, directory) {
       }
     }
   }
-  console.log('Reference v5 · ' + join(dest, item.output));
+  console.log('Reference v' + version + ' · ' + join(dest, item.output));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === entry) {

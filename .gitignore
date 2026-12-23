@@ -16,6 +16,14 @@ examples/rescene-intro-deck.html
 *.zip
 *.pdf
 *.pptx
+!skills/create-editable-presentations/assets/Reference-Decks-v6.pdf
+!skills/create-editable-presentations/assets/collection67/Collection-v6.7.pdf
+!skills/create-editable-presentations/assets/collection67/*/deck.pptx
+!skills/create-editable-presentations/assets/collection68/*/deck.pptx
+!skills/create-editable-presentations/assets/collection68/Collection-v6.8.pdf
+!skills/create-editable-presentations/assets/snap-gke/Snap-GKE-v6.6.pptx
+!skills/create-editable-presentations/assets/aws-context/AWS-Context-v6.6.pptx
+!skills/create-editable-presentations/assets/gpt-live/GPT-Live-1.2-v6.6.pptx
 *.manifest.json
 *-slides-png/
 *-hybrid-slides-png/

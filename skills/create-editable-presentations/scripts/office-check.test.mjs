@@ -190,3 +190,71 @@ test('native comparisons preserve chart labels and word boundaries in notes', as
     await assert.rejects(compare(chart,changed),/changed native chartLabels|percentage labels/);
   }
 });
+
+test('recover both embedded workbooks from numeric chart caches without undoing saved edits', async t => {
+  const work = await mkdtemp(join(tmpdir(), 'office-recover-'));
+  t.after(() => rm(work, {recursive:true,force:true}));
+  const file = asset('-Yellow');
+  const original = await readFile(file);
+  const zip = await JSZip.loadAsync(original);
+  const slide = 'ppt/slides/slide1.xml';
+  zip.file(slide, (await zip.file(slide).async('string')).replace(/<a:t>[^<]+<\/a:t>/,'<a:t>Edited title</a:t>'));
+  zip.remove('ppt/embeddings/');
+  for (const n of [1, 2]) {
+    const part = 'ppt/charts/chart' + n + '.xml';
+    const xml = (await zip.file(part).async('string'))
+      .replace(/<c:externalData[\s\S]*?<\/c:externalData>/, '')
+      .replace(/<c:f>Sheet1![^<]+<\/c:f>/, '<c:f>label 0</c:f>')
+      .replace(/<c:f>Sheet1![^<]+<\/c:f>/, '<c:f>categories</c:f>')
+      .replace(/<c:f>Sheet1![^<]+<\/c:f>/, '<c:f>0</c:f>')
+      .replace('<c:v>42</c:v>', '<c:v>12.5</c:v>')
+      .replace('<c:v>0.003</c:v>', '<c:v>0.007</c:v>');
+    zip.file(part, xml);
+    zip.remove('ppt/charts/_rels/chart' + n + '.xml.rels');
+  }
+  const recover = async name => {
+    const saved = join(work,name+'.pptx');
+    const input = await zip.generateAsync({type:'nodebuffer'});
+    await writeFile(saved,input);
+    const result = await run(process.env.PYTHON || 'python3',
+      [cli,file,'--out',join(work,name),'--recover-charts',saved]);
+    assert.deepEqual(await readFile(saved),input);
+    return JSON.parse(result.stdout);
+  };
+  const report = await recover('ok');
+  assert.equal(report.status,'recovered');
+  const output = join(work,'ok','recovered.pptx');
+  const result = await JSZip.loadAsync(await readFile(output));
+  const types = await result.file('[Content_Types].xml').async('string');
+  assert.match(types, /<Types xmlns="http:\/\/schemas.openxmlformats.org\/package\/2006\/content-types"/);
+  assert.equal((types.match(/Microsoft_Excel_Worksheet[12]\.xlsx/g) || []).length, 2);
+  const expected = await readNativeEvidence(file);
+  const actual = await readNativeEvidence(output);
+  expected[1].charts[0].series[0].values[0] = 12.5;
+  expected[1].charts[0].displayWarning = 'B2 (12.5) is rounded by chart label format 0"초".';
+  expected[1].charts[1].series[0].values[1] = 0.007;
+  assert.deepEqual(actual[1].charts,expected[1].charts);
+  assert.ok(actual[0].texts.includes('Edited title'));
+  await run(process.env.PYTHON || 'python3',[cli,output,'--out',join(work,'again'),'--edit-chart','2:2:B2=0.006']);
+  const part = 'ppt/charts/chart2.xml';
+  const xml = await zip.file(part).async('string');
+  for (const [name, bad] of [['category',xml.replace('기존 경로','other')],
+      ['column',xml.replace('<c:f>0</c:f>','<c:f>Sheet1!$C$2:$C$3</c:f>')],
+      ['duplicate',xml.replace('<c:f>0</c:f>','<c:f>0</c:f><c:f>1</c:f>')],
+      ['format',xml.replace('0.0%','0.0')],['precision',xml.replace('0.007<','0.1234567890123456<')],['invalid',xml.replace('0.007<','NaN<')],
+      ['missing',xml.replace(/<c:pt idx="1"><c:v>0.007<\/c:v><\/c:pt>/,'')]]) {
+    assert.notEqual(bad,xml);
+    zip.file(part,bad);
+    await assert.rejects(recover(name),{code:1});
+    await assert.rejects(readFile(join(work,name,'recovered.pptx')),{code:'ENOENT'});
+  }
+  zip.file(part,xml);
+  const rels='ppt/slides/_rels/slide2.xml.rels';
+  const links=await zip.file(rels).async('string');
+  const duplicate=links.replace(/Id="[^"]+"/g,'Id="rId1"');
+  assert.notEqual(links,duplicate);
+  zip.file(rels,duplicate);
+  await assert.rejects(recover('ambiguous-id'),{code:1});
+  await assert.rejects(readFile(join(work,'ambiguous-id','recovered.pptx')),{code:'ENOENT'});
+  assert.deepEqual(await readFile(file),original);
+});

@@ -4,8 +4,9 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import runpy
 import shutil
-import subprocess
+import struct
 import sys
 import tempfile
 import unicodedata
@@ -14,9 +15,42 @@ from zipfile import ZipFile
 
 import fitz
 
+convert = runpy.run_path(str(Path(__file__).with_name('office_render.py')))['convert']
+
 
 def compact(s):
     return ''.join(unicodedata.normalize('NFKC', s).split())
+
+
+def native_vectors(slide, width, height):
+    if not width or not height:
+        return []
+    vectors = []
+    # Native shapes paint in document order. A later opaque rectangle can
+    # hide an SVG even if other visible paths remain in its box.
+    for shape in slide.findall('./{*}cSld/{*}spTree/*'):
+        kind = shape.tag.rsplit('}', 1)[-1]
+        svg = kind == 'pic' and shape.find('.//{*}svgBlip') is not None
+        if not svg and not (kind == 'sp' and vectors):
+            continue
+        props = shape.find('{*}spPr')
+        meta = shape.find('./*/{*}cNvPr')
+        if props is None or (meta is not None and meta.get('hidden') in ('1', 'true')):
+            continue
+        off = props.find('./{*}xfrm/{*}off')
+        ext = props.find('./{*}xfrm/{*}ext')
+        if off is None or ext is None:
+            continue
+        x, y = int(off.get('x')) / width, int(off.get('y')) / height
+        box = fitz.Rect(x, y, x + int(ext.get('cx')) / width, y + int(ext.get('cy')) / height)
+        if svg:
+            vectors.append(box)
+        elif (props.find('{*}prstGeom[@prst="rect"]') is not None and props.find('{*}xfrm').get('rot', '0') == '0'
+              and props.find('{*}solidFill') is not None):
+            alpha = props.find('./{*}solidFill/*/{*}alpha')
+            if alpha is None or alpha.get('val') in ('100000', '100%'):
+                vectors = [v for v in vectors if not box.contains(v)]
+    return vectors
 
 
 def native_runs(source):
@@ -27,12 +61,15 @@ def native_runs(source):
                  if not r.get('Target').startswith('/') else r.get('Target').lstrip('/')
                  for r in ElementTree.fromstring(z.read('ppt/_rels/presentation.xml.rels'))}
         pres = ElementTree.fromstring(z.read('ppt/presentation.xml'))
+        size = pres.find('{*}sldSz')
+        width, height = (int(size.get(k)) for k in ('cx', 'cy')) if size is not None else (0, 0)
         pages = []
         for ref in pres.findall('./{*}sldIdLst/{*}sldId'):
             xml = parts[next(v for k, v in ref.items() if k.endswith('}id'))]
             slide = ElementTree.fromstring(z.read(xml))
             if slide.get('show') not in ('0', 'false'):
-                pages.append([compact(t.text) for t in slide.findall('.//{*}t') if t.text and t.text.strip()])
+                text = [compact(t.text) for t in slide.findall('.//{*}t') if t.text and t.text.strip()]
+                pages.append((text, native_vectors(slide, width, height)))
         return pages
 
 
@@ -50,9 +87,7 @@ def render(source, key, work, report):
         office = shutil.which('soffice') or shutil.which('libreoffice')
         if not office:
             raise ValueError('Install LibreOffice or supply an exported PDF.')
-        subprocess.run([office, '-env:UserInstallation=' + (work / ('profile-' + key)).as_uri(),
-                        '--headless', '--convert-to', 'pdf', '--outdir', str(work), str(path)],
-                       capture_output=True, check=True, timeout=180)
+        report.setdefault('conversions', {})[key] = convert(office, work, 'pdf', path)
         path = path.with_suffix('.pdf')
     doc = fitz.open(path)
     if not doc.is_pdf or doc.needs_pass or not len(doc):
@@ -83,7 +118,7 @@ def typography(page, pix, spans):
     occupied, contrasts = set(), []
     text_sizes, families = {}, set()
     lines = 0
-    peak = hidden = 0
+    peak = focus = hidden = 0
     for s in spans:
         box = (fitz.Rect(s['bbox']) * page.rotation_matrix) & rect
         if box.is_empty:
@@ -103,6 +138,8 @@ def typography(page, pix, spans):
                 families.add(s['font'])
                 lines += 1
         peak = max(peak, s['size'])
+        if (box.y0 + box.y1) / 2 < rect.height * (650 / 720):
+            focus = max(focus, s['size'])
         cells = (box * grid).irect
         occupied.update((x,y) for x in range(cells.x0,cells.x1) for y in range(cells.y0,cells.y1))
         # Estimate the background only when one actual color dominates this region.
@@ -120,6 +157,7 @@ def typography(page, pix, spans):
                               fonts=sorted(families), sizes=[dict(ptAtWideScreen=k, characters=v)
                                                            for k,v in sorted(text_sizes.items())]),
                 textAreaPct=round(100*len(occupied)/(160*90),2),
+                focusTypePct=round(100 * focus / rect.height, 2),
                 peakTypePct=round(100 * peak / rect.height, 2), hiddenTextSpans=hidden,
                 contrastSamples=len(contrasts), minContrast=round(min(contrasts),2) if contrasts else None,
                 _body=body)
@@ -159,11 +197,36 @@ def visible_pictures(page):
                     yield box
 
 
-def rendered_regions(page, spans):
+def visible_vectors(page, vectors, pictures):
+    # LibreOffice can expand a native SVG into PDF paths instead of an image XObject.
+    if not vectors or not hasattr(fitz, 'PDF_REDACT_TEXT_NONE'):
+        return
+    for bounds in vectors:
+        box = (fitz.Rect(bounds) * fitz.Matrix(page.rect.width, page.rect.height)) & page.rect
+        if not .08 <= box.get_area() / page.rect.get_area() <= .65 or any(box.intersects(pic) for pic in pictures):
+            continue
+        with fitz.open() as scratch:
+            scratch.insert_pdf(page.parent, from_page=page.number, to_page=page.number)
+            probe = scratch[0]
+            before = probe.get_pixmap(clip=box)
+            if before.color_count() == 1 or not any(box.contains(d['rect']) for d in probe.get_drawings()):
+                continue
+            probe.add_redact_annot(box, fill=False, cross_out=False)
+            probe.apply_redactions(images=fitz.PDF_REDACT_IMAGE_NONE, graphics=fitz.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED,
+                                   text=fitz.PDF_REDACT_TEXT_NONE)
+            # Redaction also removes unrelated decorations inside the SVG bounds.
+            after = probe.get_pixmap(clip=box)
+            pixels = zip(struct.iter_unpack('3s', before.samples), struct.iter_unpack('3s', after.samples))
+            if sum(a != b for a, b in pixels) >= .001 * before.width * before.height:
+                yield box
+
+
+def rendered_regions(page, spans, vectors):
     rect = page.rect
     boxes = [(fitz.Rect(s['bbox']) * page.rotation_matrix) & rect for s in spans if s.get('alpha', 255)]
     boxes = sorted((b for b in boxes if not b.is_empty), key=lambda b: b.y0)
     pictures = list(visible_pictures(page))
+    pictures.extend(visible_vectors(page, vectors, pictures))
     for i, a in enumerate(boxes):
         for j in range(i + 1, len(boxes)):
             b = boxes[j]
@@ -194,15 +257,17 @@ def inspect(page, source, out, key, warnings):
         warnings.append(issue(n, 'no-extracted-text', key + ' needs visual text review'))
     if '\ufffd' in text or '\x00' in text:
         warnings.append(issue(n, 'possible-missing-glyph', key + ' contains a replacement character'))
+    vectors = []
     if source and n <= len(source):
-        missing = sum(run not in text for run in source[n-1])
+        runs, vectors = source[n-1]
+        missing = sum(run not in text for run in runs)
         if missing:
             warnings.append(issue(n, 'check-rendered-text', f'{key} has {missing} unmatched text run(s), check clipping and extraction order'))
     if any(not (rect + (-2, -2, 2, 2)).contains(fitz.Rect(s['bbox']) * page.rotation_matrix) for s in spans):
         warnings.append(issue(n, 'text-edge', key + ' has text bounds outside the page'))
     area = pix.width * pix.height
     metrics = typography(page,pix,spans)
-    overlap, pictures, boxes = rendered_regions(page, spans)
+    overlap, pictures, boxes = rendered_regions(page, spans, vectors)
     if key == 'candidate' and overlap:
         warnings.append(issue(n, 'rendered-text-overlap', 'Text regions overlap in the exported page. Inspect line breaks and font substitution.'))
     metrics['visibleCharacters'] = len(text)
@@ -306,8 +371,13 @@ def review_storyboard(report, path):
             continue
         matched += 1
         slide['reference'] = dict(page=ref,layout=layout,metrics={k:v for k,v in item.items() if k!='layout'})
-        if candidate['peakTypePct'] < .65 * item['peakTypePct']:
-            warnings.append(issue(n,'reference-focus',f'Peak type is under 65% of the relative height on reference page {ref}.'))
+        minimum = round(.65 * item['peakTypePct'], 4)
+        measured = candidate['focusTypePct']
+        slide['reference']['focus'] = dict(measuredPct=measured, minimumPct=minimum)
+        if measured < minimum:
+            warnings.append(issue(n, 'reference-focus',
+                                  f'Largest non-footer text is {measured}% of page height. '
+                                  f'Expected at least {minimum}% based on reference page {ref}.'))
         area, typical = candidate['textAreaPct'], item['textAreaPct']
         if area > max(typical * 1.8, typical + 12) or area < min(typical * .35, typical - 8):
             warnings.append(issue(n,'reference-density',f'Text covers {area}% of the page vs {typical}% on reference page {ref}.'))

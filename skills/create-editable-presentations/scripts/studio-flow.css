@@ -1,0 +1,75 @@
+.slide.edition-flow[data-edition][data-visual] {
+  --paper:#faf9f6; --ink:#191b1e; --muted:#474b50;
+  color:var(--ink); background:var(--paper);
+  & header {left:64px;right:64px;top:42px;height:131px;color:var(--ink)}
+  & .flow-label {font-size:23px;line-height:1.3;font-weight:700;color:var(--muted)}
+  & .flow-title {font-size:56px;line-height:1.23;margin-top:12px;color:var(--ink)}
+  & aside {padding:0;left:64px;right:64px;color:var(--ink)}
+  & .flow-note {font-size:27px;line-height:1.42;font-weight:500}
+  & .flow-accent {background:var(--sun)}
+  & .flow-row {position:relative;display:grid;align-items:center}
+  & .flow-axis {width:3px;top:calc(100% / 6);bottom:calc(100% / 6);left:10px;background:var(--ink)}
+  & .flow-dot {width:23px;height:23px;left:0;top:calc(50% - 11.5px);border-radius:50%;background:var(--sun);border:3px solid var(--ink)}
+  & .flow-who {font-size:28px;font-weight:700}
+  & .flow-action {font-size:38px;font-weight:700;line-height:1.23}
+  & .flow-detail {font-size:27px;line-height:1.4;color:var(--muted)}
+
+  /* A long introductory note stays beside the sequence it describes. */
+  &[data-visual=stages] {
+    --paper:#1b1d20; --ink:#fffefa; --muted:#d1d3d4;
+    & header {top:94px;right:813px;height:265px}
+    & .flow-label {color:var(--sun)}
+    & .flow-title {font-size:67px;margin-top:33px}
+    & aside {top:394px;right:813px;height:207px;padding-top:28px;align-items:flex-start}
+    & .flow-accent {top:0;left:0;width:72px;height:5px}
+    & .flow-note {color:var(--muted);font-size:28px;font-weight:400}
+    & main {left:522px;top:52px;height:567px;display:grid;grid-template-rows:repeat(3,1fr)}
+    & .flow-row {padding-left:58px;grid-template-columns:155px 1fr;grid-template-rows:1fr 1fr}
+    & .flow-axis {background:#84878b}
+    & .flow-dot {background:var(--paper);border-color:var(--sun);border-width:4px}
+    & .flow-row:last-child .flow-dot {background:var(--sun)}
+    & .flow-who {grid-row:span 2;color:var(--sun);font-size:31px}
+    & .flow-action {align-self:end;margin-bottom:5px;font-size:42px}
+    & .flow-detail {align-self:start;margin-top:6px}
+  }
+
+  /* Keep longer instructions in a continuous reading column. */
+  &[data-visual=walkthrough] {
+    & header {right:490px}
+    & aside {left:788px;top:67px;height:90px;padding-left:28px}
+    & .flow-accent {left:0;top:6px;bottom:6px;width:6px}
+    & .flow-note {font-size:28px;font-weight:700}
+    & main {top:198px;height:415px;display:grid;grid-template-rows:repeat(3,1fr)}
+    & .flow-row {padding-left:54px;grid-template-columns:201px 349px 1fr}
+    & .flow-who {color:var(--muted)}
+    & .flow-rule {height:2px;left:54px;right:0;top:0;background:#c8c8c4}
+    & .flow-row:last-child .flow-dot {background:var(--ink)}
+  }
+
+  /* Native cells remain a single editable table. */
+  & table {height:353px}
+  & col:nth-child(1) {width:var(--col0)!important}
+  & col:nth-child(2) {width:var(--col1)!important}
+  & col:nth-child(3) {width:var(--col2)!important}
+  & :is(th,td) {padding:9px 19px;line-height:1.3;border:1px solid #cecfc9}
+  & th {background:var(--ink);color:var(--paper);font-size:25px;height:71px}
+  & td {background:var(--paper);font-size:28px;color:var(--ink)}
+  & main:has(table) {top:196px;height:365px;display:block}
+  &[data-visual=criteria-table] {
+    & main {top:259px;height:363px}
+    & aside {top:162px;height:76px;padding-left:30px}
+    & .flow-note {font-size:28px}
+    & .flow-accent {top:17px;bottom:17px;left:0;width:7px}
+    & th:first-child {background:var(--sun);color:var(--ink)}
+    & td:first-child {background:#eeede8}
+  }
+  &[data-visual=outcomes-table] {
+    & aside {top:560px;height:93px;padding-left:31px}
+    & .flow-accent {top:13px;bottom:13px;left:0;width:7px}
+    & .flow-note {font-size:26px;color:var(--muted)}
+    & th {color:var(--ink);background:#eae9e4}
+    & :is(th,td):nth-child(2) {text-align:center;font-weight:700}
+    & th:nth-child(2) {color:var(--sun);background:var(--ink)}
+    & td:nth-child(2) {font-size:37px}
+  }
+}

@@ -97,10 +97,81 @@ function observations(text, split, quantities) {
   });
 }
 
+// Preserve the order and the governing phrase of a relationship. An
+// endpoint, a subset and a period cannot be inferred from a matching value.
+export function countPair(text,claims) {
+  const [a,b]=claims;
+  return claims.length===2 && /^(?:건|개|회|명|곳|대)$/.test(a.unit) && a.unit===b.unit &&
+    /^(?:중|가운데)$/.test(text.slice(a.end,b.at).trim());
+}
+function relationships(records) {
+  const subsets=[],durations=[],windows=[];
+  let prior;
+  for (const group of records) {
+    const previous=prior;
+    prior=undefined;
+    if (!group.length) continue;
+    const [a,b]=group, sentence=a.sentence;
+    const disputed=/않|아닌|아니|아닙|못[했한하합]|미달|실패|취소|정정|목표|예상|예정|가정|계획|전망|제외/.test(sentence);
+    const prefix=sentence.slice(0,a.at).trim(), suffix=sentence.slice(a.end).trim();
+    if (!disputed && countPair(sentence,group) && a.n>=b.n && b.n>=0 && Number.isInteger(a.n) && Number.isInteger(b.n)) {
+      const actor=/^(?:.*?에서\s+)?([A-Za-z][\w.-]*|[가-힣]{2,12})(?:가|이|은|는)\s+/u.exec(prefix);
+      const subject=prefix.replace(/(?:는|은|가|이)$/,'').split(/\s+/);
+      const noun=subject.at(-1), kind=subject.at(-2);
+      const evaluation=/^(?:평가|시험|벤치마크|테스트)$/.test(noun);
+      const labels=[clean(prefix.replace(/([a-z])(?:은|는|가|이)\s/ig,'$1 '))];
+      if (evaluation && !actor && kind) labels.push(clean(subject.slice(0,-1).join(' ')));
+      if (actor && kind) {
+        const owner=clean(actor[1]);
+        const description=prefix.slice(actor[0].length);
+        if (description.split(/\s+/).length===2) labels.push(clean(owner+' '+description));
+        // Keep attribution only for a direct evaluation or a short active clause.
+        // A reporter may be quoting a different organization's results.
+        if (evaluation && /^(?:(?:발표에서 |직접 )?(?:비교한|실시한|진행한|수행한|공개한) )?\S+ \S+$/.test(description)) {
+          prior={owner,noun};
+          labels.push(clean(owner+' '+kind));
+        }
+      } else if (evaluation && previous?.noun===noun && subject.length===2) {
+        // An adjacent parallel sentence may elide the same evaluator.
+        labels.push(clean(previous.owner+' '+kind));
+      }
+      subsets.push({labels,group});
+    }
+    if (!/^(?:초|분|시간|ms|s|일|주|개월)$/.test(a.unit)) continue;
+    if (group.length===2 && a.unit===b.unit && sentence.slice(a.end,b.at).trim()==='에서' &&
+        /^(?:으)?로\s*(?:줄|늘|단축|감소|증가|개선|변경)/.test(sentence.slice(b.end))) {
+      const phrase=clean(prefix);
+      durations.push({disputed,labels:[phrase,phrase.replace(/(?:소요)?시간$/,'')],group});
+    }
+    if (!disputed && group.length===1 && /(?:이란|란|정의는|기준은)\s*최근$/.test(prefix)) {
+      const event=/^(?:안에|이내에?)\s*([가-힣]{2,12})한\s+[가-힣]+(?:이다|입니다)$/.exec(suffix);
+      if (event) {
+        const subject=prefix.replace(/(?:이란|란|정의는|기준은)\s*최근$/,'').trim();
+        windows.push({label:event[1]+'기록조회기간',subject,claim:a});
+      }
+    }
+  }
+  return (r,c,part,title)=>{
+    if (part!==undefined) return /^(?:공개)?(?:결과|실적|수치|건수|값)$/.test(c)
+      ? subsets.filter(o=>o.labels.includes(r)).map(o=>o.group[part]) : [];
+    if (!c) {
+      const subject=/^(.+?)의\s*(?:기준|정의|조건)$/.exec(title?.trim()??'')?.[1];
+      const matches=o=>!subject || o.subject===subject || o.subject.endsWith(' '+subject);
+      return windows.filter(o=>o.label===r && matches(o)).map(o=>o.claim);
+    }
+    const index=/^(?:기존|변경전|개선전|적용전)$/.test(c)?0:/^(?:변경후|개선후|적용후)$/.test(c)?1:-1;
+    return index<0?[]:durations.filter(o=>o.labels.includes(r)).map(o=>({...o.group[index],disputed:o.disputed}));
+  };
+}
+
 export function factBindings(source, {pages,split,quantities,fail,warnings,links}) {
   const records=observations(source,split,quantities);
   const scoped=evidenceTerms(source,records);
-  const notes=pages.map(p=>({page:p.page,records:observations(p.notes||'',split,quantities)}));
+  const relations=relationships(records);
+  const notes=pages.map(p=>{
+    const observationsInNotes=observations(p.notes||'',split,quantities);
+    return {page:p.page,records:observationsInNotes,relations:relationships(observationsInNotes)};
+  });
   // Short, explicit labels can survive as a sentence, adjacent shapes,
   // or a label plus an explanatory line and a value. A missing brief
   // must not make these observations interchangeable.
@@ -163,7 +234,7 @@ export function factBindings(source, {pages,split,quantities,fail,warnings,links
         });
       });
     }
-    const original=attach(records), spoken=notes.map(p=>({page:p.page,claims:attach(p.records)}));
+    const original=attach(records), spoken=notes.map(p=>({page:p.page,claims:attach(p.records),relations:p.relations}));
     if (chartLocation) {
       const warn=message=>warnings.add('[facts.unresolved] '+chartLocation+' '+message);
       // A temporal suffix is insufficient evidence for the named subject.
@@ -186,7 +257,7 @@ export function factBindings(source, {pages,split,quantities,fail,warnings,links
       if (new Set(repeated.map(o=>o.context)).size>1 && !local.some(o=>o.directRow))
         warn('Speaker notes repeat the measurements with unrecognized labels.');
     }
-    return (q, rowLabel, columnLabel, where, attributed, value) => {
+    return (q, rowLabel, columnLabel, where, attributed, value, title) => {
       const r=clean(rowLabel), c=clean(columnLabel);
       const both=o=>o.r===r && o.c===c;
       function candidates(list) {
@@ -210,6 +281,10 @@ export function factBindings(source, {pages,split,quantities,fail,warnings,links
       const warn=reason=>warnings.add('[facts.unresolved] '+where+' '+name+' '+reason);
       function verify(found, origin) {
         if (!found.length) return false;
+        if (found.some(o=>o.disputed)) {
+          warn('has a negated or qualified endpoint in '+origin+'. '+hints(found.filter(o=>o.disputed)));
+          return false;
+        }
         const same=found.filter(o=>!q.unit || q.unit===o.unit);
         const scope=same.length ? same : found;
         const unique=new Set(scope.map(o=>o.n+o.unit));
@@ -227,11 +302,15 @@ export function factBindings(source, {pages,split,quantities,fail,warnings,links
         }
         return true;
       }
-      const direct=candidates(original);
-      const aliases=chartLocation ? [] : scoped(r,c,value);
-      const evidence=direct.length ? direct : aliases;
+      const linked=chartLocation ? [] : relations(r,c,q.part,title);
+      const structured=q.part!==undefined || linked.length>0;
+      const direct=q.part===undefined ? candidates(original) : [];
+      // Keep contradictory measurements of the same type visible even
+      // when a separate share or count mentions both of the axis labels.
+      const evidence=structured ? linked.concat(direct.filter(d=>linked.some(o=>o.unit===d.unit))) :
+        direct.length || chartLocation ? direct : scoped(r,c,value);
       const verified=verify(evidence,'the source');
-      if (!direct.length && verified) {
+      if ((structured || !direct.length) && verified) {
         const expected=evidence.find(o=>!q.unit || o.unit===q.unit);
         links.push({where,label:name,observation:expected.raw,sentence:expected.index+1});
       }
@@ -241,12 +320,14 @@ export function factBindings(source, {pages,split,quantities,fail,warnings,links
         // other pages only when the source gives a unique, same-unit pair.
         const here=page===note.page;
         if (!here && !verified) continue;
+        if (structured) verify(note.relations(r,c,q.part,title),'the speaker notes section on slide '+note.page);
+        if (q.part!==undefined) continue;
         const local=candidates(note.claims);
         const related=here ? local : local.filter(o=>(o.unit===q.unit || !original.some(v=>v.unit===o.unit && v.r===r)) &&
           ((o.directRow===r && rowLabels.length>1) || (o.directColumn===c && columnLabels.length>1)));
         verify(related,'the speaker notes section on slide '+note.page);
       }
-      if (!evidence.length && (!attributed || /[a-z가-힣]\d/i.test(name))) {
+      if (!evidence.length && (q.part!==undefined || !attributed || /[a-z가-힣]\d/i.test(name))) {
         const possible=literals.filter(o=>o.n===q.n && (!q.unit || o.unit===q.unit));
         warn('cannot be bound to a unique source observation. '+hints(possible));
       }

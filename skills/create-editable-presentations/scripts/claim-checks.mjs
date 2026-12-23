@@ -69,7 +69,8 @@ export function claimChecks(sourceText, records = []) {
     for(const key of literals(text)) if(!allowedLiterals.has(key))
       return 'Use the source service identifier and the correct count with the same unit: '+key+'.';
     const topic = clean(context);
-    for (const part of clauses(text)) {
+    const parts=clauses(text);
+    for (const [index,part] of parts.entries()) {
       // Only carry an explicit request label over to a task, never to an assignment.
       let s = topic + part;
       if (unknownOwner && /담당자|담당팀|담당부서|책임자/.test(part) && !ownerRequest.test(part.replace(requestPrefix,'')))
@@ -99,7 +100,9 @@ export function claimChecks(sourceText, records = []) {
       }
       if (openLoss && /유실(?:이|은|여부|발생)?(?:없|있|발생했|발생확인|되지않|은없|이없)|무손실/.test(s) && !unresolved.test(s))
         return 'The source has not confirmed the presence or absence of data loss.';
-      if (noInstallMeasure && result.test(s) && !unmeasured.test(s) &&
+      const continued = index === parts.length-1 && /^(?:패치)?(?:설치|적용)(?:성공|실패|완료)$/.test(part) &&
+        /^여부(?:는|를|가|이|은)?(?:미조사|미측정|미확인|미검증|(?:조사|확인|측정|검증)하지않)/.test(detail);
+      if (noInstallMeasure && !continued && result.test(s) && !unmeasured.test(s) &&
           (/\d+(?:\.\d+)?%/.test(s) || /(?:성공|실패|완료)(?:했|하였|함|됐다|되었|$)|(?:성공|실패|완료)(?:여부)?(?:가|를|을|는|이|은|으로)?(?:확인|판정)(?:했|하였|됨|됐|되었|완료|$)/.test(s)))
         return 'The source does not measure installation success. Report pre-check completion separately.';
       if (unapproved && /승인(?:을|이|은|이이미)?(?:획득|취득|받았|받음|받아|얻었|나왔|났습|됐|했|되었|됨|확정|완료|통과|가결|결정)/.test(s) &&

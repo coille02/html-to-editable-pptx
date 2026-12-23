@@ -150,3 +150,51 @@ test('a reviewed split in one count series binds each category even if the heade
   assert.deepEqual(run([59,6]).warnings,[]);
   assert.throws(()=>run([6,59]),/facts/);
 });
+
+test('ordered durations stay separate from a share of the same stage',()=>{
+  const src='파일 로딩 시간은 21초에서 8초로 줄었다. 전체 처리 소요 시간은 40초에서 16초로 줄었다. 로딩은 개선 후 전체 처리 시간의 50%를 차지했다.';
+  const table=(before,after)=>({kind:'table',rows:[['단계','기존','개선 후'],['전체 처리',before,after],['파일 로딩','21초','8초']]});
+  ready(src,table('40초','16초'));
+  for(const [a,b] of [['16초','40초'],['40초','8초'],['40초','50%']])
+    assert.throws(()=>audit(src,table(a,b)),/facts\./);
+  held(src+' 전체 처리 개선 후 12초.',table('40초','16초'));
+  for(const negative of ['줄지 못했다','줄었다는 보도는 사실이 아니다'])
+    held(src.replace('16초로 줄었다','16초로 '+negative),table('40초','16초'));
+  held(src+' 전체 처리 소요 시간은 40초에서 12초로 줄었다.',table('40초','16초'));
+});
+test('an ordered subset belongs to one subject, unit and observation',()=>{
+  const src='Nova가 발표에서 비교한 검색 평가는 12개 중 9개에서 앞섰다. 번역 평가는 12개 중 8개에서 앞섰다. Atlas는 검색 요청 33건 중 30건을 처리했다.';
+  const table=(name,value,column='공개 결과')=>({kind:'table',rows:[['분야',column],[name,value]]});
+  ready(src,table('Nova 검색','12개 중 9개'));
+  ready(src,table('Nova 번역','12개 중 8개'));
+  ready(src,table('Atlas 검색 요청','33건 중 30건'));
+  held(src,table('Atlas 번역','12개 중 8개'));
+  held(src,table('Nova 검색 요청','33건 중 30건'));
+  held(src.replace('번역 평가','Atlas가 비교한 번역 평가'),table('Nova 번역','12개 중 8개'));
+  assert.throws(()=>audit(src,table('Nova 검색','12개 중 9개'),'Nova 검색 평가는 12개 중 8개였다.'),/facts.binding/);
+  held(src,table('Nova 검색','12개 중 9개','지난달'));
+  held(src+' Nova가 발표에서 비교한 검색 평가는 13개 중 9개에서 앞섰다.',table('Nova 검색','12개 중 9개'));
+  for (const value of ['9개 중 12개','12개 중 8개','8개 중 9개','33건 중 30건'])
+    assert.throws(()=>audit(src,table('Nova 검색',value)),/facts\./);
+});
+test('a lookback period requires an affirmative event in a definition',()=>{
+  const src='활성 회원이란 최근 45일 안에 주문한 회원이다. 휴면 기준은 최근 120일 안에 방문한 회원이다.';
+  ready(src,lead('주문 기록 조회 기간','45일'));
+  held(src,lead('결제 기록 조회 기간','45일'));
+  held(src,lead('주문 기록 보관 기간','45일'));
+  held(src.replace('주문한','주문하지 않은'),lead('주문 기록 조회 기간','45일'));
+  held(src.replace('최근','향후'),lead('주문 기록 조회 기간','45일'));
+  assert.throws(()=>audit(src,lead('주문 기록 조회 기간','120일')),/facts.binding/);
+});
+
+test('attribution, predicate polarity and definition scope constrain the same number',()=>{
+  const row={kind:'table',rows:[['종류','공개 결과'],['Nova 검색','12개 중 9개']]};
+  held('Nova가 밝힌 바에 따르면 Atlas의 검색 벤치마크는 12개 중 9개에서 앞섰다.',row);
+  held('Nova가 비교한 검색 평가는 12개 중 9개에서 앞서지 못했다.',row);
+  const slide={...lead('주문 기록 조회 기간','45일'),title:'활성 회원의 기준'};
+  const pages=[{page:1,texts:[slide.title,slide.value,slide.caption],tables:[],charts:[],notes:''}];
+  const run=sourceText=>auditSource(pages,{sourceText,brief:{slides:[slide]}});
+  const source='활성 회원이란 최근 45일 안에 주문한 회원이다.';
+  assert.deepEqual(run(source).warnings,[]);
+  assert.ok(run(source.replace('활성','우수')+' 활성 회원이란 최근 30일 안에 방문한 회원이다.').warnings.length);
+});
